@@ -25,7 +25,10 @@ function App() {
     setLoading(true);
 
     try {
-      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      let apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      if (apiUrl.endsWith('/')) {
+        apiUrl = apiUrl.slice(0, -1);
+      }
       const response = await axios.post(
         `${apiUrl}/api/generate`,
         formData,
