@@ -25,8 +25,9 @@ function App() {
     setLoading(true);
 
     try {
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
       const response = await axios.post(
-        'http://localhost:5000/api/generate',
+        `${apiUrl}/api/generate`,
         formData,
         { responseType: 'blob' }  // Important: receive file as binary
       );
