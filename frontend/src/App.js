@@ -87,6 +87,17 @@ function App() {
 
         <div className="form-row">
           <div className="form-group">
+            <label>Teacher Name</label>
+            <input
+              type="text"
+              name="teacherName"
+              value={formData.teacherName}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="form-group">
             <label>Subject Name</label>
             <input
               type="text"
@@ -96,30 +107,9 @@ function App() {
               required
             />
           </div>
-
-          <div className="form-group">
-            <label>Assignment Number</label>
-            <input
-              type="text"
-              name="assignmentNumber"
-              value={formData.assignmentNumber}
-              onChange={handleChange}
-              required
-            />
-          </div>
         </div>
 
         <div className="form-row">
-          <div className="form-group">
-            <label>Section</label>
-            <input
-              type="text"
-              name="section"
-              value={formData.section}
-              onChange={handleChange}
-            />
-          </div>
-
           <div className="form-group">
             <label>Semester</label>
             <input
@@ -129,15 +119,25 @@ function App() {
               onChange={handleChange}
             />
           </div>
+
+          <div className="form-group">
+            <label>Section</label>
+            <input
+              type="text"
+              name="section"
+              value={formData.section}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label>Teacher Name</label>
+            <label>Assignment Number</label>
             <input
               type="text"
-              name="teacherName"
-              value={formData.teacherName}
+              name="assignmentNumber"
+              value={formData.assignmentNumber}
               onChange={handleChange}
               required
             />
