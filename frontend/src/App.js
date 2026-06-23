@@ -18,7 +18,41 @@ function App() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let { name, value } = e.target;
+
+    if (['studentName', 'teacherName', 'subjectName'].includes(name)) {
+      if (/\d/.test(value)) {
+        return;
+      }
+    }
+
+    if (name === 'regNumber') {
+      if (!/^\d*$/.test(value)) {
+        return;
+      }
+    }
+
+    if (name === 'semester') {
+      if (value !== '') {
+        const num = Number(value);
+        if (num === 0) {
+          value = '1';
+        } else if (num < 1 || num > 8 || !Number.isInteger(num)) {
+          return;
+        }
+      }
+    }
+    if (name === 'assignmentNumber') {
+      if (value !== '') {
+        const num = Number(value);
+        if (num === 0) {
+          value = '1';
+        } else if (num < 1 || num > 10 || !Number.isInteger(num)) {
+          return;
+        }
+      }
+    }
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e) => {
@@ -30,9 +64,22 @@ function App() {
       if (apiUrl.endsWith('/')) {
         apiUrl = apiUrl.slice(0, -1);
       }
+
+      let formattedDate = formData.date;
+      if (formattedDate) {
+        const [year, month, day] = formattedDate.split('-');
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        formattedDate = `${parseInt(day, 10)} ${months[parseInt(month, 10) - 1]}, ${year}`;
+      }
+
+      const payload = {
+        ...formData,
+        date: formattedDate
+      };
+
       const response = await axios.post(
         `${apiUrl}/api/generate`,
-        formData,
+        payload,
         { responseType: 'blob' }  // Important: receive file as binary
       );
 
@@ -69,6 +116,7 @@ function App() {
               name="studentName"
               value={formData.studentName}
               onChange={handleChange}
+              placeholder="e.g., John Doe"
               required
             />
           </div>
@@ -80,6 +128,7 @@ function App() {
               name="regNumber"
               value={formData.regNumber}
               onChange={handleChange}
+              placeholder="e.g., 2312280"
               required
             />
           </div>
@@ -93,6 +142,7 @@ function App() {
               name="teacherName"
               value={formData.teacherName}
               onChange={handleChange}
+              placeholder="e.g., Mr. Nadeem Khokhar"
               required
             />
           </div>
@@ -104,6 +154,7 @@ function App() {
               name="subjectName"
               value={formData.subjectName}
               onChange={handleChange}
+              placeholder="e.g., Fundamentals of Programming"
               required
             />
           </div>
@@ -113,21 +164,31 @@ function App() {
           <div className="form-group">
             <label>Semester</label>
             <input
-              type="text"
+              type="number"
               name="semester"
+              min="1"
+              max="8"
               value={formData.semester}
               onChange={handleChange}
+              placeholder="e.g., 1 - 8"
             />
           </div>
 
           <div className="form-group">
             <label>Section</label>
-            <input
-              type="text"
+            <select
               name="section"
               value={formData.section}
               onChange={handleChange}
-            />
+            >
+              <option value="">Select Section</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+            </select>
           </div>
         </div>
 
@@ -135,10 +196,13 @@ function App() {
           <div className="form-group">
             <label>Assignment Number</label>
             <input
-              type="text"
+              type="number"
               name="assignmentNumber"
+              min="1"
+              max="10"
               value={formData.assignmentNumber}
               onChange={handleChange}
+              placeholder="e.g., 1 or 01"
               required
             />
           </div>
