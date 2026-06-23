@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import logo from './szabist-new-logo.png';
 import './App.css';
 
 function App() {
@@ -54,91 +55,103 @@ function App() {
 
   return (
     <div className="container">
-      <h1>📄 Assignment Cover Page Generator</h1>
+      <div className="header-section">
+        <img src={logo} alt="SZABIST Logo" className="app-logo" />
+        <h1>Assignment Front Page</h1>
+        <p className="subtitle">Create assignment front page in seconds.</p>
+      </div>
       <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label>Student Name</label>
-          <input
-            type="text"
-            name="studentName"
-            value={formData.studentName}
-            onChange={handleChange}
-            required
-          />
+        <div className="form-row">
+          <div className="form-group">
+            <label>Student Name</label>
+            <input
+              type="text"
+              name="studentName"
+              value={formData.studentName}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Registration Number</label>
+            <input
+              type="text"
+              name="regNumber"
+              value={formData.regNumber}
+              onChange={handleChange}
+              required
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label>Registration Number</label>
-          <input
-            type="text"
-            name="regNumber"
-            value={formData.regNumber}
-            onChange={handleChange}
-            required
-          />
+        <div className="form-row">
+          <div className="form-group">
+            <label>Teacher Name</label>
+            <input
+              type="text"
+              name="teacherName"
+              value={formData.teacherName}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Subject Name</label>
+            <input
+              type="text"
+              name="subjectName"
+              value={formData.subjectName}
+              onChange={handleChange}
+              required
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label>Assignment Number</label>
-          <input
-            type="text"
-            name="assignmentNumber"
-            value={formData.assignmentNumber}
-            onChange={handleChange}
-            required
-          />
+        <div className="form-row">
+          <div className="form-group">
+            <label>Semester</label>
+            <input
+              type="text"
+              name="semester"
+              value={formData.semester}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Section</label>
+            <input
+              type="text"
+              name="section"
+              value={formData.section}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label>Teacher Name</label>
-          <input
-            type="text"
-            name="teacherName"
-            value={formData.teacherName}
-            onChange={handleChange}
-            required
-          />
-        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label>Assignment Number</label>
+            <input
+              type="text"
+              name="assignmentNumber"
+              value={formData.assignmentNumber}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div className="form-group">
-          <label>Subject Name</label>
-          <input
-            type="text"
-            name="subjectName"
-            value={formData.subjectName}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Section</label>
-          <input
-            type="text"
-            name="section"
-            value={formData.section}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Semester</label>
-          <input
-            type="text"
-            name="semester"
-            value={formData.semester}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Date</label>
-          <input
-            type="date"
-            name="date"
-            value={formData.date}
-            onChange={handleChange}
-          />
+          <div className="form-group">
+            <label>Date</label>
+            <input
+              type="date"
+              name="date"
+              value={formData.date}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
         <button type="submit" disabled={loading}>
