@@ -1,4 +1,4 @@
-const SZABIST_GRADE_SCALE = [
+export const SZABIST_GRADE_SCALE = [
   { grade: 'A+', min: 90, max: 100, points: 4.0 },
   { grade: 'A', min: 85, max: 89, points: 3.75 },
   { grade: 'A-', min: 80, max: 84, points: 3.5 },

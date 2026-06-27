@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
 import './App.css';
-import { calculateSemesterGpa, SZABIST_GRADES } from './gpaUtils';
+import { calculateSemesterGpa, SZABIST_GRADE_SCALE } from './gpaUtils';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -13,61 +13,22 @@ const createEmptyCourse = (id) => ({
   grade: 'A+'
 });
 
-function App() {
-  const [formData, setFormData] = useState({
-    studentName: '',
-    regNumber: '',
-    assignmentNumber: '',
-    teacherName: '',
-    subjectName: '',
-    section: '',
-    semester: '',
-    date: ''
-  });
+const formatMarksRange = (grade) => {
+  if (grade.max === 100) {
+    return `Above ${grade.min - 1}`;
+  }
 
-  const [loading, setLoading] = useState(false);
-  const [showGpaPanel, setShowGpaPanel] = useState(false);
+  if (grade.min === 0) {
+    return `Below ${grade.max + 1}`;
+  }
+
+  return `${grade.min}-${grade.max}`;
+};
+
+function GpaCalculatorPage() {
   const [gpaCourses, setGpaCourses] = useState([createEmptyCourse(1)]);
   const [gpaResult, setGpaResult] = useState(null);
   const [gpaError, setGpaError] = useState('');
-
-  const handleChange = (e) => {
-    let { name, value } = e.target;
-
-    if (['studentName', 'teacherName', 'subjectName'].includes(name)) {
-      if (/\d/.test(value)) {
-        return;
-      }
-    }
-
-    if (name === 'regNumber') {
-      if (!/^\d*$/.test(value)) {
-        return;
-      }
-    }
-
-    if (name === 'semester') {
-      if (value !== '') {
-        const num = Number(value);
-        if (num === 0) {
-          value = '1';
-        } else if (num < 1 || num > 8 || !Number.isInteger(num)) {
-          return;
-        }
-      }
-    }
-    if (name === 'assignmentNumber') {
-      if (value !== '') {
-        const num = Number(value);
-        if (num === 0) {
-          value = '1';
-        } else if (num < 1 || num > 10 || !Number.isInteger(num)) {
-          return;
-        }
-      }
-    }
-    setFormData({ ...formData, [name]: value });
-  };
 
   const updateGpaCourse = (courseId, field, value) => {
     setGpaCourses((currentCourses) =>
@@ -116,9 +77,239 @@ function App() {
     setGpaError('');
   };
 
-  const openGpaPanel = () => {
-    setShowGpaPanel(true);
-    setGpaError('');
+  return (
+    <main className="gpa-page">
+      <section className="gpa-hero">
+        <div>
+          <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
+          <p className="gpa-eyebrow">SZABIST grade scale</p>
+          <h1>SZABIST GPA Calculator</h1>
+          <p className="gpa-lede">
+            Add your courses, choose marks or grades, and calculate your semester GPA instantly.
+          </p>
+        </div>
+
+        <div className="gpa-score-panel" aria-live="polite">
+          <span>Semester GPA</span>
+          <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : '--'}</strong>
+          <small>
+            {gpaResult
+              ? `${gpaResult.totalCredits.toFixed(2)} credits calculated`
+              : 'Waiting for course details'}
+          </small>
+        </div>
+      </section>
+
+      <section className="gpa-workspace" aria-label="GPA calculator">
+        <div className="gpa-courses-panel">
+          <div className="gpa-section-heading">
+            <div>
+              <p className="gpa-eyebrow">Courses</p>
+              <h2>Build your semester</h2>
+            </div>
+            <button type="button" className="gpa-add-button" onClick={addGpaCourse}>
+              Add Course
+            </button>
+          </div>
+
+          <div className="gpa-course-list">
+            {gpaCourses.map((course, index) => (
+              <div className="gpa-course-row" key={course.id}>
+                <div className="gpa-row-head">
+                  <span className="gpa-row-index">Course {index + 1}</span>
+                  <button
+                    type="button"
+                    className="gpa-remove"
+                    onClick={() => removeGpaCourse(course.id)}
+                    disabled={gpaCourses.length === 1}
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={course.name}
+                  onChange={(event) => updateGpaCourse(course.id, 'name', event.target.value)}
+                  placeholder="Course name"
+                />
+
+                <div className="gpa-course-grid">
+                  <input
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    value={course.credits}
+                    onChange={(event) => updateGpaCourse(course.id, 'credits', event.target.value)}
+                    placeholder="Credits"
+                  />
+
+                  <select
+                    value={course.mode}
+                    onChange={(event) => updateGpaCourse(course.id, 'mode', event.target.value)}
+                  >
+                    <option value="marks">Marks</option>
+                    <option value="grade">Grade</option>
+                  </select>
+                </div>
+
+                {course.mode === 'marks' ? (
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={course.marks}
+                    onChange={(event) => updateGpaCourse(course.id, 'marks', event.target.value)}
+                    placeholder="Marks out of 100"
+                  />
+                ) : (
+                  <select
+                    value={course.grade}
+                    onChange={(event) => updateGpaCourse(course.id, 'grade', event.target.value)}
+                  >
+                    {SZABIST_GRADE_SCALE.map((grade) => (
+                      <option key={grade.grade} value={grade.grade}>
+                        {grade.grade}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="gpa-builder-actions">
+            <button type="button" className="gpa-secondary-action" onClick={resetGpaCalculator}>
+              Reset
+            </button>
+            <button type="button" className="gpa-primary-action" onClick={calculateGpa}>
+              Calculate GPA
+            </button>
+          </div>
+
+          {gpaError && <p className="gpa-error">{gpaError}</p>}
+        </div>
+
+        <aside className="gpa-insights-panel">
+          <div className="gpa-result">
+            <div>
+              <span>GPA</span>
+              <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : '--'}</strong>
+            </div>
+            <div>
+              <span>Total Credits</span>
+              <strong>{gpaResult ? gpaResult.totalCredits.toFixed(2) : '--'}</strong>
+            </div>
+            <div>
+              <span>Total Points</span>
+              <strong>{gpaResult ? gpaResult.totalPoints.toFixed(2) : '--'}</strong>
+            </div>
+          </div>
+
+          {gpaResult && (
+            <div className="gpa-breakdown">
+              <h3>Course Breakdown</h3>
+              {gpaResult.breakdown.map((course, index) => (
+                <div key={`${course.name}-${course.credits}-${index}`} className="gpa-breakdown-row">
+                  <span>{course.name}</span>
+                  <span>{course.grade}</span>
+                  <span>{course.credits} cr</span>
+                  <span>{course.weightedPoints.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="gpa-scale-panel">
+            <h3>Grading Scale</h3>
+            <div className="gpa-scale-table-wrap">
+              <table className="gpa-scale-table">
+                <thead>
+                  <tr>
+                    <th>Grade</th>
+                    <th>GPA</th>
+                    <th>Marks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SZABIST_GRADE_SCALE.map((grade) => (
+                    <tr key={grade.grade}>
+                      <td>{grade.grade}</td>
+                      <td>{grade.points.toFixed(2).replace(/\.00$/, '')}</td>
+                      <td>{formatMarksRange(grade)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  );
+}
+
+function App() {
+  const isGpaPage = window.location.pathname.replace(/\/$/, '').endsWith('/gpa');
+  const [formData, setFormData] = useState({
+    studentName: '',
+    regNumber: '',
+    assignmentNumber: '',
+    teacherName: '',
+    subjectName: '',
+    section: '',
+    semester: '',
+    date: ''
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  if (isGpaPage) {
+    return <GpaCalculatorPage />;
+  }
+
+  const handleChange = (e) => {
+    let { name, value } = e.target;
+
+    if (['studentName', 'teacherName', 'subjectName'].includes(name)) {
+      if (/\d/.test(value)) {
+        return;
+      }
+    }
+
+    if (name === 'regNumber') {
+      if (!/^\d*$/.test(value)) {
+        return;
+      }
+    }
+
+    if (name === 'semester') {
+      if (value !== '') {
+        const num = Number(value);
+        if (num === 0) {
+          value = '1';
+        } else if (num < 1 || num > 8 || !Number.isInteger(num)) {
+          return;
+        }
+      }
+    }
+    if (name === 'assignmentNumber') {
+      if (value !== '') {
+        const num = Number(value);
+        if (num === 0) {
+          value = '1';
+        } else if (num < 1 || num > 10 || !Number.isInteger(num)) {
+          return;
+        }
+      }
+    }
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const openGpaPage = () => {
+    const publicPath = process.env.PUBLIC_URL || '';
+    const gpaUrl = new URL(`${publicPath}/gpa`, window.location.origin);
+    window.open(gpaUrl.toString(), '_blank', 'noopener,noreferrer');
   };
 
   const handleSubmit = async (e) => {
@@ -171,165 +362,10 @@ function App() {
       <button
         type="button"
         className="gpa-launcher"
-        onClick={openGpaPanel}
-        aria-haspopup="dialog"
-        aria-expanded={showGpaPanel}
+        onClick={openGpaPage}
       >
         GPA Calculator
       </button>
-
-      <div
-        className={`gpa-drawer ${showGpaPanel ? 'open' : ''}`}
-        role="dialog"
-        aria-label="GPA Calculator"
-        aria-hidden={!showGpaPanel}
-      >
-        <div className="gpa-drawer-header">
-          <div>
-            <p className="gpa-kicker">Quick Navigation</p>
-            <h2>GPA Calculator</h2>
-          </div>
-          <button
-            type="button"
-            className="gpa-close"
-            onClick={() => setShowGpaPanel(false)}
-            aria-label="Close GPA calculator"
-          >
-            ×
-          </button>
-        </div>
-
-        <p className="gpa-copy">
-          Calculate SZABIST semester GPA using either marks or letter grades. Add multiple courses, assign credits, then calculate.
-        </p>
-
-        <div className="gpa-mini-grid">
-          <div className="gpa-card gpa-summary-card">
-            <strong>Grading Scale</strong>
-            <div className="gpa-scale-list">
-              {SZABIST_GRADES.map((grade) => (
-                <span key={grade}>{grade}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="gpa-builder">
-          {gpaCourses.map((course, index) => (
-            <div className="gpa-course-row" key={course.id}>
-              <div className="gpa-row-head">
-                <span className="gpa-row-index">Course {index + 1}</span>
-                <button
-                  type="button"
-                  className="gpa-remove"
-                  onClick={() => removeGpaCourse(course.id)}
-                  disabled={gpaCourses.length === 1}
-                >
-                  Remove
-                </button>
-              </div>
-
-              <input
-                type="text"
-                value={course.name}
-                onChange={(event) => updateGpaCourse(course.id, 'name', event.target.value)}
-                placeholder="Course name"
-              />
-
-              <div className="gpa-course-grid">
-                <input
-                  type="number"
-                  min="0.5"
-                  step="0.5"
-                  value={course.credits}
-                  onChange={(event) => updateGpaCourse(course.id, 'credits', event.target.value)}
-                  placeholder="Credits"
-                />
-
-                <select
-                  value={course.mode}
-                  onChange={(event) => updateGpaCourse(course.id, 'mode', event.target.value)}
-                >
-                  <option value="marks">Marks</option>
-                  <option value="grade">Grade</option>
-                </select>
-              </div>
-
-              {course.mode === 'marks' ? (
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={course.marks}
-                  onChange={(event) => updateGpaCourse(course.id, 'marks', event.target.value)}
-                  placeholder="Marks out of 100"
-                />
-              ) : (
-                <select
-                  value={course.grade}
-                  onChange={(event) => updateGpaCourse(course.id, 'grade', event.target.value)}
-                >
-                  {SZABIST_GRADES.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          ))}
-
-          <div className="gpa-builder-actions">
-            <button type="button" className="gpa-secondary-action" onClick={addGpaCourse}>
-              Add Course
-            </button>
-            <button type="button" className="gpa-secondary-action" onClick={resetGpaCalculator}>
-              Reset
-            </button>
-            <button type="button" className="gpa-primary-action" onClick={calculateGpa}>
-              Calculate GPA
-            </button>
-          </div>
-
-          {gpaError && <p className="gpa-error">{gpaError}</p>}
-
-          {gpaResult && (
-            <div className="gpa-result">
-              <div>
-                <span>GPA</span>
-                <strong>{gpaResult.gpa.toFixed(2)}</strong>
-              </div>
-              <div>
-                <span>Total Credits</span>
-                <strong>{gpaResult.totalCredits.toFixed(2)}</strong>
-              </div>
-              <div>
-                <span>Total Points</span>
-                <strong>{gpaResult.totalPoints.toFixed(2)}</strong>
-              </div>
-            </div>
-          )}
-
-          {gpaResult && (
-            <div className="gpa-breakdown">
-              {gpaResult.breakdown.map((course, index) => (
-                <div key={`${course.name}-${course.credits}-${index}`} className="gpa-breakdown-row">
-                  <span>{course.name}</span>
-                  <span>{course.grade}</span>
-                  <span>{course.credits} cr</span>
-                  <span>{course.weightedPoints.toFixed(2)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <button type="button" className="gpa-primary-action" onClick={() => setShowGpaPanel(false)}>
-          Close Panel
-        </button>
-      </div>
-
-      {showGpaPanel && <div className="gpa-backdrop" onClick={() => setShowGpaPanel(false)} />}
 
       <div className="container">
         <div className="header-section">
