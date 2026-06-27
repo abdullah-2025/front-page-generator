@@ -200,10 +200,6 @@ function GpaCalculatorPage() {
               <span>Total Credits</span>
               <strong>{gpaResult ? gpaResult.totalCredits.toFixed(2) : '--'}</strong>
             </div>
-            <div>
-              <span>Total Points</span>
-              <strong>{gpaResult ? gpaResult.totalPoints.toFixed(2) : '--'}</strong>
-            </div>
           </div>
 
           {gpaResult && (
@@ -214,7 +210,6 @@ function GpaCalculatorPage() {
                   <span>{course.name}</span>
                   <span>{course.grade}</span>
                   <span>{course.credits} cr</span>
-                  <span>{course.weightedPoints.toFixed(2)}</span>
                 </div>
               ))}
             </div>
