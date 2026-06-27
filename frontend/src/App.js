@@ -205,12 +205,6 @@ function App() {
 
         <div className="gpa-mini-grid">
           <div className="gpa-card gpa-summary-card">
-            <span className="gpa-chip">SZABIST</span>
-            <strong>Semester GPA</strong>
-            <span>Weighted by credits using the published grade scale.</span>
-          </div>
-
-          <div className="gpa-card gpa-summary-card">
             <strong>Grading Scale</strong>
             <div className="gpa-scale-list">
               {SZABIST_GRADES.map((grade) => (
@@ -438,7 +432,7 @@ function App() {
                 max="10"
                 value={formData.assignmentNumber}
                 onChange={handleChange}
-                placeholder="e.g., 1 or 01"
+                placeholder="e.g., 1 - 4"
                 required
               />
             </div>
