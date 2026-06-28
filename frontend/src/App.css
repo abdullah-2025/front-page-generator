@@ -72,6 +72,33 @@ body {
   margin-bottom: 24px;
 }
 
+.gpa-hero-actions {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.gpa-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.gpa-back-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-2px);
+}
+
 .gpa-logo {
   width: min(320px, 100%);
   padding: 12px;

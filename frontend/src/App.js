@@ -98,6 +98,12 @@ function GpaCalculatorPage() {
     setGpaError('');
   };
 
+  const goBackToGenerator = () => {
+    const publicPath = process.env.PUBLIC_URL || '';
+    const targetUrl = new URL(`${publicPath}/`, window.location.origin);
+    window.location.assign(targetUrl.toString());
+  };
+
   const renderGradingScale = (className = 'gpa-scale-panel') => (
     <div className={className}>
       <h3>Grading Scale</h3>
@@ -128,6 +134,12 @@ function GpaCalculatorPage() {
     <main className="gpa-page">
       <section className="gpa-hero">
         <div>
+          <div className="gpa-hero-actions">
+            <button type="button" className="gpa-back-button" onClick={goBackToGenerator}>
+              <span aria-hidden="true">←</span>
+              <span>Back</span>
+            </button>
+          </div>
           <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
           <p className="gpa-eyebrow">SZABIST grade scale</p>
           <h1>SZABIST GPA Calculator</h1>
