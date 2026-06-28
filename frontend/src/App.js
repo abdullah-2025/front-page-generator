@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
 import './App.css';
-import { calculateSemesterGpa, SZABIST_GRADE_SCALE } from './gpaUtils';
+import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -84,6 +84,15 @@ function GpaCalculatorPage() {
   };
 
   const updateInputMode = (mode) => {
+    if (mode === 'grade') {
+      setGpaCourses((currentCourses) =>
+        currentCourses.map((course) => ({
+          ...course,
+          grade: course.marks === '' ? course.grade : getGradeFromMarks(course.marks).grade
+        }))
+      );
+    }
+
     setInputMode(mode);
     setGpaResult(null);
     setGpaError('');
@@ -134,13 +143,7 @@ function GpaCalculatorPage() {
       <section className="gpa-workspace" aria-label="GPA calculator">
         <div className="gpa-courses-panel">
           <div className="gpa-section-heading">
-            <div>
-              <p className="gpa-eyebrow">Courses</p>
-              <h2>Build your semester</h2>
-            </div>
-            <button type="button" className="gpa-add-button" onClick={addGpaCourse}>
-              Add Course
-            </button>
+            <div />
           </div>
 
           <label className="gpa-mode-toggle">
@@ -216,6 +219,10 @@ function GpaCalculatorPage() {
             ))}
           </div>
 
+          <button type="button" className="gpa-add-button" onClick={addGpaCourse}>
+            Add Course
+          </button>
+
           <div className="gpa-builder-actions">
             <button type="button" className="gpa-secondary-action" onClick={resetGpaCalculator}>
               Reset
@@ -239,19 +246,6 @@ function GpaCalculatorPage() {
               <strong>{gpaResult ? gpaResult.totalCredits.toFixed(2) : '--'}</strong>
             </div>
           </div>
-
-          {gpaResult && (
-            <div className="gpa-breakdown">
-              <h3>Course Breakdown</h3>
-              {gpaResult.breakdown.map((course, index) => (
-                <div key={`${course.name}-${course.credits}-${index}`} className="gpa-breakdown-row">
-                  <span>{course.name}</span>
-                  <span>{course.grade}</span>
-                  <span>{course.credits} cr</span>
-                </div>
-              ))}
-            </div>
-          )}
 
           {renderGradingScale('gpa-scale-panel gpa-sidebar-scale-panel')}
         </aside>

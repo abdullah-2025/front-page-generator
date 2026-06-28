@@ -163,8 +163,11 @@ body {
 }
 
 .gpa-add-button {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
   padding: 12px 16px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--accent);
   box-shadow: 0 12px 24px rgba(217, 119, 6, 0.24);
   white-space: nowrap;
@@ -278,8 +281,7 @@ body {
   transform: translateY(-2px);
 }
 
-.gpa-scale-panel h3,
-.gpa-breakdown h3 {
+.gpa-scale-panel h3 {
   color: var(--primary);
   font-size: 18px;
   margin-bottom: 12px;
@@ -718,8 +720,7 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .gpa-course-fields,
-  .gpa-breakdown-row {
+  .gpa-course-fields {
     grid-template-columns: 1fr;
   }
 }

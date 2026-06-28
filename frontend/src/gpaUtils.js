@@ -44,7 +44,7 @@ export function calculateSemesterGpa(courses) {
   let totalCredits = 0;
   let totalPoints = 0;
 
-  const breakdown = courses.map((course, index) => {
+  courses.forEach((course, index) => {
     const courseName = String(course.name || `Course ${index + 1}`).trim() || `Course ${index + 1}`;
     const credits = Number(course.credits);
 
@@ -61,16 +61,6 @@ export function calculateSemesterGpa(courses) {
 
     totalCredits += credits;
     totalPoints += credits * gradeEntry.points;
-
-    return {
-      name: courseName,
-      credits,
-      mode: course.mode === 'grade' ? 'grade' : 'marks',
-      marks: course.mode === 'grade' ? '' : Number(course.marks),
-      grade: gradeEntry.grade,
-      gradePoints: gradeEntry.points,
-      weightedPoints: Number((credits * gradeEntry.points).toFixed(2))
-    };
   });
 
   const gpa = totalCredits === 0 ? 0 : totalPoints / totalCredits;
@@ -78,7 +68,6 @@ export function calculateSemesterGpa(courses) {
   return {
     totalCredits: Number(totalCredits.toFixed(2)),
     totalPoints: Number(totalPoints.toFixed(2)),
-    gpa: Number(gpa.toFixed(2)),
-    breakdown
+    gpa: Number(gpa.toFixed(2))
   };
 }
