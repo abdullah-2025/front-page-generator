@@ -104,36 +104,12 @@ body {
   line-height: 1.7;
 }
 
-.gpa-score-panel {
-  display: grid;
-  gap: 8px;
-  padding: 24px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.96);
-  color: var(--text-main);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 28px 52px -24px rgba(0, 0, 0, 0.55);
-}
-
-.gpa-score-panel span,
 .gpa-result span {
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.gpa-score-panel strong {
-  color: var(--primary);
-  font-size: 58px;
-  line-height: 1;
-}
-
-.gpa-score-panel small {
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .gpa-workspace {
@@ -307,6 +283,10 @@ body {
   color: var(--primary);
   font-size: 18px;
   margin-bottom: 12px;
+}
+
+.gpa-mobile-scale-panel {
+  display: none;
 }
 
 .gpa-scale-table-wrap {
@@ -677,16 +657,26 @@ button:disabled {
     gap: 18px;
   }
 
+  .gpa-mobile-scale-panel {
+    display: block;
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: var(--shadow);
+  }
+
+  .gpa-sidebar-scale-panel {
+    display: none;
+  }
+
   .gpa-hero h1 {
     font-size: 36px;
   }
 
   .gpa-lede {
     font-size: 15px;
-  }
-
-  .gpa-score-panel strong {
-    font-size: 46px;
   }
 
   .gpa-courses-panel,

@@ -89,6 +89,32 @@ function GpaCalculatorPage() {
     setGpaError('');
   };
 
+  const renderGradingScale = (className = 'gpa-scale-panel') => (
+    <div className={className}>
+      <h3>Grading Scale</h3>
+      <div className="gpa-scale-table-wrap">
+        <table className="gpa-scale-table">
+          <thead>
+            <tr>
+              <th>Grade</th>
+              <th>GPA</th>
+              <th>Percentage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SZABIST_GRADE_SCALE.map((grade) => (
+              <tr key={grade.grade}>
+                <td>{grade.grade}</td>
+                <td>{grade.points.toFixed(2).replace(/\.00$/, '')}</td>
+                <td>{formatMarksRange(grade)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
   return (
     <main className="gpa-page">
       <section className="gpa-hero">
@@ -101,15 +127,8 @@ function GpaCalculatorPage() {
           </p>
         </div>
 
-        <div className="gpa-score-panel" aria-live="polite">
-          <span>Semester GPA</span>
-          <strong>{gpaResult ? gpaResult.gpa.toFixed(2) : '--'}</strong>
-          <small>
-            {gpaResult
-              ? `${gpaResult.totalCredits.toFixed(2)} credits calculated`
-              : 'Waiting for course details'}
-          </small>
-        </div>
+        {renderGradingScale('gpa-scale-panel gpa-mobile-scale-panel')}
+
       </section>
 
       <section className="gpa-workspace" aria-label="GPA calculator">
@@ -234,29 +253,7 @@ function GpaCalculatorPage() {
             </div>
           )}
 
-          <div className="gpa-scale-panel">
-            <h3>Grading Scale</h3>
-            <div className="gpa-scale-table-wrap">
-              <table className="gpa-scale-table">
-                <thead>
-                  <tr>
-                    <th>Grade</th>
-                    <th>GPA</th>
-                    <th>Percentage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {SZABIST_GRADE_SCALE.map((grade) => (
-                    <tr key={grade.grade}>
-                      <td>{grade.grade}</td>
-                      <td>{grade.points.toFixed(2).replace(/\.00$/, '')}</td>
-                      <td>{formatMarksRange(grade)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {renderGradingScale('gpa-scale-panel gpa-sidebar-scale-panel')}
         </aside>
       </section>
     </main>
