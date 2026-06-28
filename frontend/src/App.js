@@ -26,6 +26,7 @@ const formatMarksRange = (grade) => {
 };
 
 function GpaCalculatorPage() {
+  const [inputMode, setInputMode] = useState('marks');
   const [gpaCourses, setGpaCourses] = useState([createEmptyCourse(1)]);
   const [gpaResult, setGpaResult] = useState(null);
   const [gpaError, setGpaError] = useState('');
@@ -62,7 +63,12 @@ function GpaCalculatorPage() {
 
   const calculateGpa = () => {
     try {
-      const result = calculateSemesterGpa(gpaCourses);
+      const result = calculateSemesterGpa(
+        gpaCourses.map((course) => ({
+          ...course,
+          mode: inputMode
+        }))
+      );
       setGpaResult(result);
       setGpaError('');
     } catch (error) {
@@ -77,6 +83,12 @@ function GpaCalculatorPage() {
     setGpaError('');
   };
 
+  const updateInputMode = (mode) => {
+    setInputMode(mode);
+    setGpaResult(null);
+    setGpaError('');
+  };
+
   return (
     <main className="gpa-page">
       <section className="gpa-hero">
@@ -85,7 +97,7 @@ function GpaCalculatorPage() {
           <p className="gpa-eyebrow">SZABIST grade scale</p>
           <h1>SZABIST GPA Calculator</h1>
           <p className="gpa-lede">
-            Add your courses, choose marks or grades, and calculate your semester GPA instantly.
+            Add your courses, choose percentage or grades, and calculate your semester GPA instantly.
           </p>
         </div>
 
@@ -111,6 +123,17 @@ function GpaCalculatorPage() {
               Add Course
             </button>
           </div>
+
+          <label className="gpa-mode-toggle">
+            <span className={inputMode === 'grade' ? 'active' : ''}>Grade</span>
+            <input
+              type="checkbox"
+              checked={inputMode === 'marks'}
+              onChange={(event) => updateInputMode(event.target.checked ? 'marks' : 'grade')}
+              aria-label="Switch between grade and percentage input"
+            />
+            <span className={inputMode === 'marks' ? 'active' : ''}>Percentage</span>
+          </label>
 
           <div className="gpa-course-list">
             {gpaCourses.map((course, index) => (
@@ -143,24 +166,16 @@ function GpaCalculatorPage() {
                     onChange={(event) => updateGpaCourse(course.id, 'credits', event.target.value)}
                     placeholder="Credits"
                   />
-
-                  <select
-                    value={course.mode}
-                    onChange={(event) => updateGpaCourse(course.id, 'mode', event.target.value)}
-                  >
-                    <option value="marks">Marks</option>
-                    <option value="grade">Grade</option>
-                  </select>
                 </div>
 
-                {course.mode === 'marks' ? (
+                {inputMode === 'marks' ? (
                   <input
                     type="number"
                     min="0"
                     max="100"
                     value={course.marks}
                     onChange={(event) => updateGpaCourse(course.id, 'marks', event.target.value)}
-                    placeholder="Marks out of 100"
+                    placeholder="Percentage out of 100"
                   />
                 ) : (
                   <select
@@ -223,7 +238,7 @@ function GpaCalculatorPage() {
                   <tr>
                     <th>Grade</th>
                     <th>GPA</th>
-                    <th>Marks</th>
+                    <th>Percentage</th>
                   </tr>
                 </thead>
                 <tbody>

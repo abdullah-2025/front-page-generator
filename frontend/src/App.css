@@ -204,6 +204,88 @@ body {
   gap: 14px;
 }
 
+.gpa-mode-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  cursor: pointer;
+}
+
+.gpa-mode-toggle span {
+  color: var(--text-muted);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+
+.gpa-mode-toggle span.active {
+  color: var(--primary);
+}
+
+.gpa-mode-toggle input {
+  position: relative;
+  width: 56px;
+  height: 30px;
+  flex: 0 0 56px;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  appearance: none;
+  background: #1e88e5;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  transition: background 0.2s ease;
+}
+
+.gpa-mode-toggle input::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+  transition: transform 0.2s ease;
+}
+
+.gpa-mode-toggle input:checked::before {
+  transform: translateX(26px);
+}
+
+.gpa-mode-toggle input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(30, 136, 229, 0.22);
+}
+
+.gpa-mode-toggle input:hover {
+  background: #1976d2;
+}
+
+.gpa-mode-toggle input:checked {
+  background: #1e88e5;
+}
+
+.gpa-mode-toggle input:checked:hover {
+  background: #1976d2;
+}
+
+.gpa-mode-toggle input:not(:checked) {
+  background: var(--primary);
+}
+
+.gpa-mode-toggle input:not(:checked):hover {
+  background: var(--primary-hover);
+}
+
 .gpa-primary-action {
   background: var(--primary);
 }
@@ -305,7 +387,7 @@ body {
 
 .gpa-course-grid {
   display: grid;
-  grid-template-columns: 1fr 120px;
+  grid-template-columns: minmax(160px, 220px);
   gap: 10px;
 }
 
@@ -607,6 +689,15 @@ button:disabled {
   .gpa-section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .gpa-mode-toggle {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .gpa-mode-toggle span {
+    font-size: 16px;
   }
 
   .gpa-add-button,

@@ -17,7 +17,7 @@ export function getGradeFromMarks(marks) {
   const numericMarks = Number(marks);
 
   if (!Number.isFinite(numericMarks) || numericMarks < 0 || numericMarks > 100) {
-    throw new Error('Marks must be a number between 0 and 100.');
+    throw new Error('Percentage must be a number between 0 and 100.');
   }
 
   const gradeEntry = SZABIST_GRADE_SCALE.find(({ min, max }) => numericMarks >= min && numericMarks <= max);
