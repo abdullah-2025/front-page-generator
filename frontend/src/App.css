@@ -387,9 +387,10 @@ body {
 
 .gpa-course-fields {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(96px, 130px) minmax(150px, 190px);
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 0.28fr) minmax(112px, 0.34fr);
   gap: 10px;
   align-items: center;
+  min-width: 0;
 }
 
 .gpa-course-row input,
@@ -639,6 +640,16 @@ button:disabled {
   color: #94a3b8;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .gpa-course-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 140px);
+  }
+
+  .gpa-course-name-input {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
