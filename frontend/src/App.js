@@ -150,15 +150,17 @@ function GpaCalculatorPage() {
                   </button>
                 </div>
 
-                <input
-                  type="text"
-                  value={course.name}
-                  onChange={(event) => updateGpaCourse(course.id, 'name', event.target.value)}
-                  placeholder="Course name"
-                />
-
-                <div className="gpa-course-grid">
+                <div className="gpa-course-fields">
                   <input
+                    className="gpa-course-name-input"
+                    type="text"
+                    value={course.name}
+                    onChange={(event) => updateGpaCourse(course.id, 'name', event.target.value)}
+                    placeholder="Course name"
+                  />
+
+                  <input
+                    className="gpa-course-credit-input"
                     type="number"
                     min="0.5"
                     step="0.5"
@@ -166,29 +168,31 @@ function GpaCalculatorPage() {
                     onChange={(event) => updateGpaCourse(course.id, 'credits', event.target.value)}
                     placeholder="Credits"
                   />
-                </div>
 
-                {inputMode === 'marks' ? (
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={course.marks}
-                    onChange={(event) => updateGpaCourse(course.id, 'marks', event.target.value)}
-                    placeholder="Percentage out of 100"
-                  />
-                ) : (
-                  <select
-                    value={course.grade}
-                    onChange={(event) => updateGpaCourse(course.id, 'grade', event.target.value)}
-                  >
-                    {SZABIST_GRADE_SCALE.map((grade) => (
-                      <option key={grade.grade} value={grade.grade}>
-                        {grade.grade}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                  {inputMode === 'marks' ? (
+                    <input
+                      className="gpa-course-score-input"
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={course.marks}
+                      onChange={(event) => updateGpaCourse(course.id, 'marks', event.target.value)}
+                      placeholder="Percentage"
+                    />
+                  ) : (
+                    <select
+                      className="gpa-course-score-input"
+                      value={course.grade}
+                      onChange={(event) => updateGpaCourse(course.id, 'grade', event.target.value)}
+                    >
+                      {SZABIST_GRADE_SCALE.map((grade) => (
+                        <option key={grade.grade} value={grade.grade}>
+                          {grade.grade}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               </div>
             ))}
           </div>
