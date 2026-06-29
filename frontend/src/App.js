@@ -193,15 +193,17 @@ function GpaCalculatorPage() {
                     placeholder="Course name"
                   />
 
-                  <input
+                  <select
                     className="gpa-course-credit-input"
-                    type="number"
-                    min="0.5"
-                    step="0.5"
                     value={course.credits}
                     onChange={(event) => updateGpaCourse(course.id, 'credits', event.target.value)}
-                    placeholder="Credits"
-                  />
+                  >
+                    <option value="">Credits</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
 
                   {inputMode === 'marks' ? (
                     <input
