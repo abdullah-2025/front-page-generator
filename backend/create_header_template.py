@@ -6,6 +6,8 @@ It updates the footer section with placeholders and updates the body with placeh
 """
 from docx import Document
 from docx.shared import Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 
 # Load sample
@@ -13,6 +15,15 @@ doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.d
 
 # 1. Update the Footer section with placeholders
 section = doc.sections[0]
+
+# Normalize header text spacing so the university title stays on one line.
+header = section.header
+for para in header.paragraphs:
+    if "Shaheed Zulfikar Ali Bhutto Institute of Science & Technology" in para.text:
+        para.paragraph_format.left_indent = Pt(0)
+        para.paragraph_format.first_line_indent = Pt(0)
+        para.paragraph_format.space_after = Pt(12)
+
 footer = section.footer
 if len(footer.paragraphs) > 0:
     foot_para = footer.paragraphs[0]
@@ -74,6 +85,28 @@ for p in doc.paragraphs:
             p.runs[0].text = 'Reg Number:\t{{ reg_number }}'
             for r in p.runs[1:]:
                 r.text = ''
+
+# 3. Normalize marks labels to always remain right-aligned.
+for table in doc.tables:
+    table_text = "\n".join(cell.text for row in table.rows for cell in row.cells)
+    if 'Total Marks:' in table_text or 'Obtained Marks:' in table_text:
+        table.alignment = WD_TABLE_ALIGNMENT.RIGHT
+
+    for row in table.rows:
+        for cell in row.cells:
+            cell_text = cell.text or ''
+            if 'Total Marks:' in cell_text or 'Obtained Marks:' in cell_text:
+                label = 'Total Marks:' if 'Total Marks:' in cell_text else 'Obtained Marks:'
+                cell.text = ''
+                para = cell.paragraphs[0]
+                para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+                para.paragraph_format.left_indent = Pt(0)
+                para.paragraph_format.first_line_indent = Pt(0)
+                para.paragraph_format.space_after = Pt(24) if label == 'Total Marks:' else Pt(0)
+                run = para.add_run(label)
+                run.bold = True
+                run.font.name = 'Times New Roman'
+                run.font.size = Pt(16)
 
 # Save the updated template
 output_path = '/Users/macpro/Documents/front-page-generator/backend/templates/template.docx'

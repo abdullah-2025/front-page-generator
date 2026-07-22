@@ -704,17 +704,6 @@ form {
   padding: 0;
 }
 
-.preview-body table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.preview-body td,
-.preview-body th {
-  border: 1px solid #d1d5db;
-  padding: 8px;
-}
-
 /* Button Styling */
 button {
   width: 100%;
