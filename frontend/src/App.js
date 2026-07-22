@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { renderAsync } from 'docx-preview';
 import logo from './szabist-new-logo.png';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
@@ -23,6 +24,16 @@ const formatMarksRange = (grade) => {
   }
 
   return `${grade.min}-${grade.max}`;
+};
+
+const formatDateForTemplate = (rawDate) => {
+  if (!rawDate) {
+    return '';
+  }
+
+  const [year, month, day] = rawDate.split('-');
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${parseInt(day, 10)} ${months[parseInt(month, 10) - 1]}, ${year}`;
 };
 
 function GpaCalculatorPage() {
@@ -282,10 +293,11 @@ function App() {
   });
 
   const [loading, setLoading] = useState(false);
-
-  if (isGpaPage) {
-    return <GpaCalculatorPage />;
-  }
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewBlob, setPreviewBlob] = useState(null);
+  const [previewError, setPreviewError] = useState('');
+  const previewContainerRef = useRef(null);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -331,42 +343,111 @@ function App() {
     window.open(gpaUrl.toString(), '_blank', 'noopener,noreferrer');
   };
 
+  const getApiUrl = () => {
+    let apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+    if (apiUrl.endsWith('/')) {
+      apiUrl = apiUrl.slice(0, -1);
+    }
+    return apiUrl;
+  };
+
+  const buildPayload = () => ({
+    ...formData,
+    date: formatDateForTemplate(formData.date)
+  });
+
+  const requestGeneratedDoc = async () => {
+    const response = await axios.post(
+      `${getApiUrl()}/api/generate`,
+      buildPayload(),
+      { responseType: 'blob' }
+    );
+
+    return response.data;
+  };
+
+  const closePreview = () => {
+    if (previewContainerRef.current) {
+      previewContainerRef.current.innerHTML = '';
+    }
+    setPreviewBlob(null);
+    setPreviewOpen(false);
+    setPreviewLoading(false);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const renderPreview = async () => {
+      if (!previewOpen || !previewBlob || !previewContainerRef.current) {
+        return;
+      }
+
+      try {
+        const arrayBuffer = await previewBlob.arrayBuffer();
+        const previewContainer = previewContainerRef.current;
+        previewContainer.innerHTML = '';
+
+        await renderAsync(arrayBuffer, previewContainer, undefined, {
+          inWrapper: true,
+          breakPages: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          useBase64URL: true
+        });
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Error rendering preview:', error);
+          setPreviewError('Failed to render in-app preview. Please try again.');
+        }
+      } finally {
+        if (!cancelled) {
+          setPreviewLoading(false);
+        }
+      }
+    }
+
+    renderPreview();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [previewOpen, previewBlob]);
+
+  const handlePreview = async () => {
+    setPreviewLoading(true);
+    setPreviewError('');
+
+    try {
+      const docBlob = await requestGeneratedDoc();
+      setPreviewBlob(docBlob);
+      setPreviewOpen(true);
+    } catch (error) {
+      console.error('Error previewing cover:', error);
+      setPreviewError('Failed to generate preview. Please try again.');
+      setPreviewLoading(false);
+    } finally {
+      // previewLoading is completed by the render effect when preview is opened.
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setPreviewError('');
 
     try {
-      let apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-      if (apiUrl.endsWith('/')) {
-        apiUrl = apiUrl.slice(0, -1);
-      }
-
-      let formattedDate = formData.date;
-      if (formattedDate) {
-        const [year, month, day] = formattedDate.split('-');
-        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        formattedDate = `${parseInt(day, 10)} ${months[parseInt(month, 10) - 1]}, ${year}`;
-      }
-
-      const payload = {
-        ...formData,
-        date: formattedDate
-      };
-
-      const response = await axios.post(
-        `${apiUrl}/api/generate`,
-        payload,
-        { responseType: 'blob' }  // Important: receive file as binary
-      );
+      const docBlob = await requestGeneratedDoc();
 
       // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(docBlob);
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', 'Assignment_Cover.docx');
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
 
     } catch (error) {
       console.error('Error generating cover:', error);
@@ -375,6 +456,10 @@ function App() {
       setLoading(false);
     }
   };
+
+  if (isGpaPage) {
+    return <GpaCalculatorPage />;
+  }
 
   return (
     <>
@@ -503,11 +588,42 @@ function App() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? 'Generating...' : 'Generate Cover Page'}
-          </button>
+          <div className="form-actions">
+            <button type="button" onClick={handlePreview} disabled={previewLoading || loading}>
+              {previewLoading ? 'Generating Preview...' : 'Preview Word File'}
+            </button>
+            <button type="submit" disabled={loading || previewLoading}>
+              {loading ? 'Generating...' : 'Generate Cover Page'}
+            </button>
+          </div>
+
+          {previewError && <p className="preview-error">{previewError}</p>}
         </form>
       </div>
+
+      {previewOpen && (
+        <div className="preview-backdrop" onClick={closePreview}>
+          <div className="preview-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="preview-header">
+              <h2>Word File Preview</h2>
+              <button
+                type="button"
+                className="preview-close"
+                onClick={closePreview}
+                aria-label="Close preview"
+              >
+                ×
+              </button>
+            </div>
+            <div className="preview-body">
+              <div
+                className="preview-docx-container"
+                ref={previewContainerRef}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
