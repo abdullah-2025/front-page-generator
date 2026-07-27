@@ -4,14 +4,20 @@ This leaves the header section completely untouched so that the logo remains flo
 and the university text remains centered in the header.
 It updates the footer section with placeholders and updates the body with placeholders.
 """
+import os
 from docx import Document
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(BASE_DIR)
+SAMPLE_PATH = os.path.join(PROJECT_ROOT, 'Sample-Front-Page.docx')
+OUTPUT_PATH = os.path.join(BASE_DIR, 'templates', 'template.docx')
+
 # Load sample
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document(SAMPLE_PATH)
 
 # 1. Update the Footer section with placeholders
 section = doc.sections[0]
@@ -83,6 +89,7 @@ for p in doc.paragraphs:
         # We replace it with 'Reg Number:\t{{ reg_number }}'
         if len(p.runs) > 0:
             p.runs[0].text = 'Reg Number:\t{{ reg_number }}'
+            p.paragraph_format.space_after = Pt(0)
             for r in p.runs[1:]:
                 r.text = ''
 
@@ -102,13 +109,13 @@ for table in doc.tables:
                 para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
                 para.paragraph_format.left_indent = Pt(0)
                 para.paragraph_format.first_line_indent = Pt(0)
-                para.paragraph_format.space_after = Pt(24) if label == 'Total Marks:' else Pt(0)
+                para.paragraph_format.space_after = Pt(0)
                 run = para.add_run(label)
                 run.bold = True
                 run.font.name = 'Times New Roman'
                 run.font.size = Pt(16)
 
 # Save the updated template
-output_path = '/Users/macpro/Documents/front-page-generator/backend/templates/template.docx'
-doc.save(output_path)
-print(f"✅ Template recreated successfully at {output_path} with logo in header!")
+doc.save(OUTPUT_PATH)
+print(f"✅ Template recreated successfully at {OUTPUT_PATH} with logo in header!")
+
