@@ -268,8 +268,53 @@ function GpaCalculatorPage() {
   );
 }
 
+function MainScreen() {
+  const openFeature = (path) => {
+    const publicPath = process.env.PUBLIC_URL || '';
+    const targetUrl = new URL(`${publicPath}${path}`, window.location.origin);
+    window.location.assign(targetUrl.toString());
+  };
+
+  return (
+    <main className="main-screen">
+      <section className="main-screen-header">
+        <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
+        <p className="main-screen-eyebrow">Welcome, juniors</p>
+        <h1>Your university toolkit</h1>
+        <p className="subtitle">Simple tools to make assignments and semester planning a little easier.</p>
+      </section>
+
+      <div className="feature-grid" aria-label="Available tools">
+        <button type="button" className="feature-card assignment-card" onClick={() => openFeature('/assignment')}>
+          <span className="feature-icon assignment-icon" aria-hidden="true">
+            <span />
+          </span>
+          <span className="feature-card-name">Assignment Front Page</span>
+          <span className="feature-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button type="button" className="feature-card gpa-card" onClick={() => openFeature('/gpa')}>
+          <span className="feature-icon gpa-icon" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="feature-card-name">GPA Calculator</span>
+          <span className="feature-card-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <footer className="main-screen-footer">
+        <span>Created and published by Abdullah Khan</span>
+        <a href="mailto:abdullah.devolp@gmail.com">abdullah.devolp@gmail.com</a>
+      </footer>
+    </main>
+  );
+}
+
 function App() {
   const isGpaPage = window.location.pathname.replace(/\/$/, '').endsWith('/gpa');
+  const isAssignmentPage = window.location.pathname.replace(/\/$/, '').endsWith('/assignment');
   const [formData, setFormData] = useState({
     studentName: '',
     regNumber: '',
@@ -285,6 +330,10 @@ function App() {
 
   if (isGpaPage) {
     return <GpaCalculatorPage />;
+  }
+
+  if (!isAssignmentPage) {
+    return <MainScreen />;
   }
 
   const handleChange = (e) => {
@@ -325,10 +374,10 @@ function App() {
     setFormData({ ...formData, [name]: value });
   };
 
-  const openGpaPage = () => {
+  const goBackToMainScreen = () => {
     const publicPath = process.env.PUBLIC_URL || '';
-    const gpaUrl = new URL(`${publicPath}/gpa`, window.location.origin);
-    window.open(gpaUrl.toString(), '_blank', 'noopener,noreferrer');
+    const targetUrl = new URL(`${publicPath}/`, window.location.origin);
+    window.location.assign(targetUrl.toString());
   };
 
   const handleSubmit = async (e) => {
@@ -378,12 +427,9 @@ function App() {
 
   return (
     <>
-      <button
-        type="button"
-        className="gpa-launcher"
-        onClick={openGpaPage}
-      >
-        GPA Calculator
+      <button type="button" className="gpa-back-button assignment-back-button" onClick={goBackToMainScreen}>
+          <span aria-hidden="true">←</span>
+          <span>Back</span>
       </button>
 
       <div className="container">
