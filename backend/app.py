@@ -144,10 +144,12 @@ def generate_cover():
         clean_bytes = sanitise_docx(raw.getvalue())
 
         # Return as downloadable file
+        filename = f"{data.get('regNumber', '')}_Assignment_{data.get('assignmentNumber', '')}.docx"
+
         return send_file(
             io.BytesIO(clean_bytes),
             as_attachment=True,
-            download_name='Assignment_Cover.docx',
+            download_name=filename,
             mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         )
 

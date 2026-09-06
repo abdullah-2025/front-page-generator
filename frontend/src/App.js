@@ -412,7 +412,7 @@ function App() {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', 'Assignment_Cover.docx');
+      link.setAttribute('download', `${formData.regNumber}_Assignment_${formData.assignmentNumber}.docx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
