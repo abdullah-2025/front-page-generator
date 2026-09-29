@@ -306,7 +306,7 @@ function MainScreen() {
 
       <footer className="main-screen-footer">
         <span>Created and published by Abdullah Khan</span>
-        <a href="mailto:abdullah.devolp@gmail.com">abdullah.devolp@gmail.com</a>
+        <a href="mailto:abdulllah.develop@gmail.com">abdulllah.develop@gmail.com</a>
       </footer>
     </main>
   );
