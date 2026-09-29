@@ -134,7 +134,7 @@ def generate_cover():
         }
 
         # Render the template with data
-        doc.render(context)
+        doc.render(context, autoescape=True)
 
         # Save to in-memory bytes
         raw = io.BytesIO()
