@@ -240,6 +240,8 @@ function AdminDashboard({ session, onLogout }) {
               <thead>
                 <tr>
                   <th>Time</th>
+                  <th>User Name</th>
+                  <th>Roll #</th>
                   <th>Subject</th>
                   <th>Semester</th>
                   <th>Section</th>
@@ -250,6 +252,8 @@ function AdminDashboard({ session, onLogout }) {
                 {downloads.downloads.map((row, i) => (
                   <tr key={i}>
                     <td>{formatTime(row.created_at)}</td>
+                    <td>{row.student_name || '—'}</td>
+                    <td>{row.registration_number || '—'}</td>
                     <td>{row.subject || '—'}</td>
                     <td>{row.semester || '—'}</td>
                     <td>{row.section || '—'}</td>

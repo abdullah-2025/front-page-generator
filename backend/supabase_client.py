@@ -183,7 +183,7 @@ def track_download(session_id: str | None, subject: str | None,
             "assignment_number":   _sanitise_text(assignment_number, 10),
             "teacher_name":        _sanitise_text(teacher_name, 200),
             "student_name":        _sanitise_text(student_name, 200),
-            "registration_number": mask_registration_number(registration_number),
+            "registration_number": _sanitise_text(registration_number, 50),
         }).execute()
     except Exception:
         logger.exception("Failed to track download")
@@ -322,7 +322,7 @@ def get_downloads_data() -> list:
 
     try:
         resp = client.table("downloads") \
-            .select("created_at, subject, semester, section, "
+            .select("created_at, student_name, registration_number, subject, semester, section, "
                     "assignment_number, teacher_name") \
             .order("created_at", desc=True) \
             .limit(50) \
