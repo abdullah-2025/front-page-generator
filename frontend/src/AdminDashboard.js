@@ -135,16 +135,20 @@ function AdminDashboard({ session, onLogout }) {
           <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
         </div>
         <div className="admin-summary-card">
+          <span className="admin-card-label">Total Page Views</span>
+          <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
+        </div>
+        <div className="admin-summary-card">
           <span className="admin-card-label">Total Downloads</span>
           <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
         </div>
         <div className="admin-summary-card">
-          <span className="admin-card-label">Total Errors</span>
-          <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
-        </div>
-        <div className="admin-summary-card">
           <span className="admin-card-label">GPA Calculations</span>
           <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
+        </div>
+        <div className="admin-summary-card">
+          <span className="admin-card-label">Total Errors</span>
+          <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
         </div>
       </section>
 
@@ -160,7 +164,8 @@ function AdminDashboard({ session, onLogout }) {
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(d) => d.slice(5)} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Line type="monotone" dataKey="visits" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="visits" name="Unique Visits" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="page_views" name="Page Views" stroke="#93c5fd" strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : (

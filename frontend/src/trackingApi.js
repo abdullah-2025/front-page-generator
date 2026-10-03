@@ -31,11 +31,24 @@ function fireAndForget(endpoint, payload) {
   }
 }
 
-/** Track a page visit. */
+let lastTrackedRoute = null;
+let lastTrackedTime = 0;
+
+/** Track a page visit (deduplicated against rapid re-renders / StrictMode). */
 export function trackVisit(route) {
+  const normalizedRoute = route || '/';
+  const now = Date.now();
+
+  // Prevent duplicate tracking within 1.5 seconds for the same route
+  if (lastTrackedRoute === normalizedRoute && (now - lastTrackedTime < 1500)) {
+    return;
+  }
+  lastTrackedRoute = normalizedRoute;
+  lastTrackedTime = now;
+
   fireAndForget('/api/track/visit', {
     session_id: getSessionId(),
-    route: route || '/',
+    route: normalizedRoute,
     referrer: document.referrer || null,
     device_type: getDeviceType(),
   });

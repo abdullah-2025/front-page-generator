@@ -252,10 +252,13 @@ def require_admin(fn):
 # ─── Admin data queries ─────────────────────────────────────────────────────
 
 def get_summary() -> dict:
-    """Return total counts for all four tables."""
+    """Return total counts for all tables and metrics.
+    total_visits represents unique visitor sessions.
+    total_page_views represents total route views.
+    """
     client = _get_client()
     if not client:
-        return {"total_visits": 0, "total_downloads": 0,
+        return {"total_visits": 0, "total_page_views": 0, "total_downloads": 0,
                 "total_errors": 0, "total_gpa_calculations": 0}
 
     def _count(table: str) -> int:
@@ -266,8 +269,20 @@ def get_summary() -> dict:
             logger.exception("Failed to count %s", table)
             return 0
 
+    def _count_unique_sessions() -> int:
+        try:
+            resp = client.table("page_visits").select("session_id").execute()
+            if not resp.data:
+                return 0
+            unique = {row["session_id"] for row in resp.data if row.get("session_id")}
+            return len(unique)
+        except Exception:
+            logger.exception("Failed to count unique sessions")
+            return 0
+
     return {
-        "total_visits":           _count("page_visits"),
+        "total_visits":           _count_unique_sessions(),
+        "total_page_views":       _count("page_visits"),
         "total_downloads":        _count("downloads"),
         "total_errors":           _count("error_logs"),
         "total_gpa_calculations": _count("gpa_calculations"),
@@ -275,7 +290,7 @@ def get_summary() -> dict:
 
 
 def get_visits_data() -> dict:
-    """Return daily visits (30 days) and route popularity."""
+    """Return daily visits (unique sessions), daily page views (30 days), and route popularity."""
     client = _get_client()
     if not client:
         return {"daily_visits": [], "route_popularity": []}
@@ -287,23 +302,35 @@ def get_visits_data() -> dict:
         ) - timedelta(days=30)
 
         resp = client.table("page_visits") \
-            .select("created_at, route") \
+            .select("created_at, route, session_id") \
             .gte("created_at", thirty_days_ago.isoformat()) \
             .order("created_at", desc=False) \
             .execute()
 
         rows = resp.data or []
 
-        # Aggregate daily visits
-        daily = {}
+        # Aggregate daily unique visits and total views
+        daily_sessions = {}
+        daily_views = {}
         route_counts = {}
         for row in rows:
             date_str = row["created_at"][:10]  # YYYY-MM-DD
-            daily[date_str] = daily.get(date_str, 0) + 1
+            sess = row.get("session_id")
+            if sess:
+                daily_sessions.setdefault(date_str, set()).add(sess)
+            daily_views[date_str] = daily_views.get(date_str, 0) + 1
             route = row.get("route", "/")
             route_counts[route] = route_counts.get(route, 0) + 1
 
-        daily_visits = [{"date": d, "visits": c} for d, c in sorted(daily.items())]
+        all_dates = sorted(set(daily_sessions.keys()) | set(daily_views.keys()))
+        daily_visits = [
+            {
+                "date": d,
+                "visits": len(daily_sessions.get(d, set())),
+                "page_views": daily_views.get(d, 0),
+            }
+            for d in all_dates
+        ]
         route_popularity = [{"route": r, "count": c}
                             for r, c in sorted(route_counts.items(),
                                                key=lambda x: x[1], reverse=True)]
