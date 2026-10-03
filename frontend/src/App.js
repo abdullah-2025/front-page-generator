@@ -345,13 +345,13 @@ function AssignmentPage() {
     let { name, value } = e.target;
 
     if (['studentName', 'teacherName', 'subjectName'].includes(name)) {
-      if (/\d/.test(value)) {
+      if (/[^\p{L}\s]/u.test(value)) {
         return;
       }
     }
 
     if (name === 'regNumber') {
-      if (!/^\d*$/.test(value)) {
+      if (!/^\d{0,12}$/.test(value)) {
         return;
       }
     }
@@ -359,9 +359,7 @@ function AssignmentPage() {
     if (name === 'semester') {
       if (value !== '') {
         const num = Number(value);
-        if (num === 0) {
-          value = '1';
-        } else if (num < 1 || num > 8 || !Number.isInteger(num)) {
+        if (num < 1 || num > 8 || !Number.isInteger(num)) {
           return;
         }
       }
@@ -369,9 +367,7 @@ function AssignmentPage() {
     if (name === 'assignmentNumber') {
       if (value !== '') {
         const num = Number(value);
-        if (num === 0) {
-          value = '1';
-        } else if (num < 1 || num > 10 || !Number.isInteger(num)) {
+        if (num < 1 || num > 4 || !Number.isInteger(num)) {
           return;
         }
       }
@@ -381,6 +377,9 @@ function AssignmentPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!e.currentTarget.checkValidity()) {
+      return;
+    }
     setLoading(true);
 
     try {
@@ -438,35 +437,37 @@ function AssignmentPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-row">
             <div className="form-group">
-              <label>Student Name</label>
+              <label htmlFor="studentName">Student Name</label>
               <input
                 type="text"
+                id="studentName"
                 name="studentName"
                 value={formData.studentName}
                 onChange={handleChange}
                 placeholder="e.g., John Doe"
-                required
               />
             </div>
 
             <div className="form-group">
-              <label>Registration Number</label>
+              <label htmlFor="regNumber">Registration Number</label>
               <input
                 type="text"
+                id="regNumber"
                 name="regNumber"
                 value={formData.regNumber}
                 onChange={handleChange}
                 placeholder="e.g., 2312280"
-                required
+                maxLength="12"
               />
             </div>
           </div>
 
           <div className="form-row">
             <div className="form-group">
-              <label>Teacher Name</label>
+              <label htmlFor="teacherName">Teacher Name</label>
               <input
                 type="text"
+                id="teacherName"
                 name="teacherName"
                 value={formData.teacherName}
                 onChange={handleChange}
@@ -476,9 +477,10 @@ function AssignmentPage() {
             </div>
 
             <div className="form-group">
-              <label>Subject Name</label>
+              <label htmlFor="subjectName">Subject Name</label>
               <input
                 type="text"
+                id="subjectName"
                 name="subjectName"
                 value={formData.subjectName}
                 onChange={handleChange}
@@ -490,9 +492,10 @@ function AssignmentPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Semester</label>
+              <label htmlFor="semester">Semester</label>
               <input
                 type="number"
+                id="semester"
                 name="semester"
                 min="1"
                 max="8"
@@ -503,11 +506,13 @@ function AssignmentPage() {
             </div>
 
             <div className="form-group">
-              <label>Section</label>
+              <label htmlFor="section">Section</label>
               <select
+                id="section"
                 name="section"
                 value={formData.section}
                 onChange={handleChange}
+                required
               >
                 <option value="">Select Section</option>
                 <option value="A">A</option>
@@ -522,23 +527,25 @@ function AssignmentPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Assignment Number</label>
+              <label htmlFor="assignmentNumber">Assignment Number</label>
               <input
                 type="number"
+                id="assignmentNumber"
                 name="assignmentNumber"
                 min="1"
-                max="10"
                 value={formData.assignmentNumber}
                 onChange={handleChange}
                 placeholder="e.g., 1 - 4"
+                max="4"
                 required
               />
             </div>
 
             <div className="form-group">
-              <label>Date</label>
+              <label htmlFor="date">Date</label>
               <input
                 type="date"
+                id="date"
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
