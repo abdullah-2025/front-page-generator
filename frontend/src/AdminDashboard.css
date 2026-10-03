@@ -80,30 +80,58 @@
 
 .admin-password-wrapper {
   position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
 }
 
 .admin-password-wrapper input {
-  padding-right: 58px;
+  width: 100%;
+  padding-right: 48px !important;
 }
 
-.admin-password-toggle {
+button.admin-password-toggle {
   position: absolute;
-  right: 10px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto !important;
+  height: auto !important;
+  min-width: unset !important;
+  margin: 0 !important;
+  padding: 6px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: #64748b !important;
   cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 6px;
-  transition: color 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  transition: color 0.2s ease, background-color 0.2s ease;
+  z-index: 2;
 }
 
-.admin-password-toggle:hover {
-  color: var(--primary);
+button.admin-password-toggle:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.07) !important;
+  color: var(--primary) !important;
+  transform: translateY(-50%) !important;
+  box-shadow: none !important;
+}
+
+button.admin-password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) !important;
+  background: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: none !important;
+}
+
+button.admin-password-toggle:focus,
+button.admin-password-toggle:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .admin-login-submit {
