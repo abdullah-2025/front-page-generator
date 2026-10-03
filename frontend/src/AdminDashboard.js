@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  AreaChart, Area,
+  LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell,
   BarChart, Bar,
 } from 'recharts';
@@ -8,7 +10,30 @@ import { supabase } from './supabaseClient';
 import { getApiUrl } from './env';
 import './AdminDashboard.css';
 
-const PIE_COLORS = ['#3b82f6', '#d97706', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4'];
+const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+const AdminCustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="admin-tooltip">
+      {label && <p className="admin-tooltip-title">{label}</p>}
+      <div className="admin-tooltip-rows">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="admin-tooltip-row">
+            <span
+              className="admin-tooltip-bullet"
+              style={{ backgroundColor: entry.color || entry.stroke || entry.fill || '#3b82f6' }}
+            />
+            <span className="admin-tooltip-name">{entry.name || entry.dataKey}:</span>
+            <span className="admin-tooltip-value">
+              {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 function AdminDashboard({ session, onLogout }) {
   const [summary, setSummary] = useState(null);
@@ -130,110 +155,292 @@ function AdminDashboard({ session, onLogout }) {
 
       {/* ─── Summary Cards ────────────────────────────────────────── */}
       <section className="admin-summary-grid">
-        <div className="admin-summary-card">
-          <span className="admin-card-label">Total Visits</span>
-          <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
+        <div className="admin-summary-card card-visits">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Unique Visits</span>
+            <div className="admin-card-icon icon-visits" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Unique visitors</span>
+          </div>
         </div>
-        <div className="admin-summary-card">
-          <span className="admin-card-label">Total Page Views</span>
-          <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
+
+        <div className="admin-summary-card card-views">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Page Views</span>
+            <div className="admin-card-icon icon-views" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Total route hits</span>
+          </div>
         </div>
-        <div className="admin-summary-card">
-          <span className="admin-card-label">Total Downloads</span>
-          <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
+
+        <div className="admin-summary-card card-downloads">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Downloads</span>
+            <div className="admin-card-icon icon-downloads" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Generated cover pages</span>
+          </div>
         </div>
-        <div className="admin-summary-card">
-          <span className="admin-card-label">GPA Calculations</span>
-          <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
+
+        <div className="admin-summary-card card-gpa">
+          <div className="admin-card-header">
+            <span className="admin-card-label">GPA Calculated</span>
+            <div className="admin-card-icon icon-gpa" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Calculations completed</span>
+          </div>
         </div>
-        <div className="admin-summary-card">
-          <span className="admin-card-label">Total Errors</span>
-          <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
+
+        <div className="admin-summary-card card-errors">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Error Logs</span>
+            <div className="admin-card-icon icon-errors" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Tracked incidents</span>
+          </div>
         </div>
       </section>
 
       {/* ─── Charts ───────────────────────────────────────────────── */}
       <section className="admin-charts-grid">
-        {/* Daily Visits Line Chart */}
+        {/* Daily Visits & Views Area Chart */}
         <div className="admin-chart-card admin-chart-wide">
-          <h3>Daily Visits <span className="admin-chart-subtitle">(Last 30 days)</span></h3>
+          <div className="admin-chart-header">
+            <div>
+              <h3>Daily Traffic Trends</h3>
+              <span className="admin-chart-subtitle">Unique visitors and total page views over the last 30 days</span>
+            </div>
+            <div className="admin-chart-legend">
+              <span className="admin-legend-pill">
+                <span className="admin-legend-dot dot-blue" /> Unique Visits
+              </span>
+              <span className="admin-legend-pill">
+                <span className="admin-legend-dot dot-indigo" /> Page Views
+              </span>
+            </div>
+          </div>
           {visits?.daily_visits?.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={visits.daily_visits}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(d) => d.slice(5)} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="visits" name="Unique Visits" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="page_views" name="Page Views" stroke="#93c5fd" strokeWidth={1.5} strokeDasharray="3 3" dot={false} />
-              </LineChart>
+            <ResponsiveContainer width="100%" height={290}>
+              <AreaChart data={visits.daily_visits} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="visitsGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#818cf8" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#818cf8" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.45)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tickFormatter={(d) => d.slice(5)}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="visits"
+                  name="Unique Visits"
+                  stroke="#3b82f6"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#visitsGradient)"
+                  activeDot={{ r: 6, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="page_views"
+                  name="Page Views"
+                  stroke="#818cf8"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  fillOpacity={1}
+                  fill="url(#viewsGradient)"
+                  activeDot={{ r: 5, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+              </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <p className="admin-empty">No visit data yet.</p>
+            <p className="admin-empty">No visit data recorded yet.</p>
           )}
         </div>
 
-        {/* Route Popularity Pie Chart */}
+        {/* Route Popularity Donut Chart */}
         <div className="admin-chart-card">
-          <h3>Route Popularity</h3>
+          <div className="admin-chart-header">
+            <div>
+              <h3>Route Popularity</h3>
+              <span className="admin-chart-subtitle">Distribution of traffic across features</span>
+            </div>
+          </div>
           {visits?.route_popularity?.length > 0 ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie
-                  data={visits.route_popularity}
-                  dataKey="count"
-                  nameKey="route"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={90}
-                  label={({ route, count }) => `${route} (${count})`}
-                  labelLine={false}
-                >
-                  {visits.route_popularity.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="admin-donut-container">
+              <ResponsiveContainer width="100%" height={210}>
+                <PieChart>
+                  <Tooltip content={<AdminCustomTooltip />} />
+                  <Pie
+                    data={visits.route_popularity}
+                    dataKey="count"
+                    nameKey="route"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={58}
+                    outerRadius={88}
+                    paddingAngle={3}
+                    cornerRadius={5}
+                  >
+                    {visits.route_popularity.map((_, i) => (
+                      <Cell
+                        key={i}
+                        fill={PIE_COLORS[i % PIE_COLORS.length]}
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="admin-route-legend">
+                {visits.route_popularity.map((item, idx) => {
+                  const total = visits.route_popularity.reduce((acc, c) => acc + (c.count || 0), 0);
+                  const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+                  return (
+                    <div key={idx} className="admin-route-legend-item">
+                      <span
+                        className="admin-route-legend-dot"
+                        style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                      />
+                      <span className="admin-route-legend-name">{item.route}</span>
+                      <span className="admin-route-legend-count">{item.count}</span>
+                      <span className="admin-route-legend-pct">({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
-            <p className="admin-empty">No route data yet.</p>
+            <p className="admin-empty">No route data recorded yet.</p>
           )}
         </div>
 
         {/* Top Subjects Bar Chart */}
         <div className="admin-chart-card">
-          <h3>Top Subjects</h3>
+          <div className="admin-chart-header">
+            <div>
+              <h3>Top Subjects</h3>
+              <span className="admin-chart-subtitle">Most frequent assignment subjects</span>
+            </div>
+          </div>
           {downloads?.subject_distribution?.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={downloads.subject_distribution.slice(0, 8)} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="subject" tick={{ fontSize: 11 }} width={140} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#d97706" radius={[0, 6, 6, 0]} />
+              <BarChart
+                data={downloads.subject_distribution.slice(0, 7)}
+                layout="vertical"
+                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+              >
+                <defs>
+                  <linearGradient id="subjectBarGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.85} />
+                    <stop offset="100%" stopColor="#d97706" stopOpacity={1} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis
+                  type="category"
+                  dataKey="subject"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11, fill: '#475569' }}
+                  width={130}
+                />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 8, 8, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="admin-empty">No subject data yet.</p>
+            <p className="admin-empty">No subject data recorded yet.</p>
           )}
         </div>
 
         {/* Semester Distribution Bar Chart */}
         <div className="admin-chart-card">
-          <h3>Semester Distribution</h3>
+          <div className="admin-chart-header">
+            <div>
+              <h3>Semester Distribution</h3>
+              <span className="admin-chart-subtitle">Downloads grouped by academic semester</span>
+            </div>
+          </div>
           {downloads?.semester_distribution?.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={downloads.semester_distribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                <XAxis dataKey="semester" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#10b981" radius={[6, 6, 0, 0]} />
+              <BarChart
+                data={downloads.semester_distribution}
+                margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+              >
+                <defs>
+                  <linearGradient id="semesterBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
+                    <stop offset="100%" stopColor="#059669" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" vertical={false} />
+                <XAxis dataKey="semester" tickLine={false} axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Bar dataKey="count" name="Downloads" fill="url(#semesterBarGrad)" radius={[8, 8, 0, 0]} barSize={26} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="admin-empty">No semester data yet.</p>
+            <p className="admin-empty">No semester data recorded yet.</p>
           )}
         </div>
       </section>
