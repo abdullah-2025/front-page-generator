@@ -1,0 +1,407 @@
+"""
+Supabase client module for the backend.
+
+Provides:
+  - A shared Supabase client initialised with the SERVICE ROLE key.
+  - Helper functions for inserting tracking records (fire-and-forget).
+  - An admin-auth decorator that validates Supabase JWTs and checks
+    the caller's email against ADMIN_EMAIL.
+
+Environment variables required:
+  SUPABASE_URL              — e.g. https://xxxx.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY — the secret service-role key (NEVER expose to frontend)
+  ADMIN_EMAIL               — the single admin email address
+"""
+
+import os
+import re
+import logging
+import functools
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from flask import request, jsonify
+from supabase import create_client, Client
+
+logger = logging.getLogger(__name__)
+
+# ─── Client initialisation ──────────────────────────────────────────────────
+
+def _load_env():
+    """Load backend/.env if SUPABASE_URL is not set."""
+    if os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
+        return
+    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, _, v = line.partition("=")
+                        k = k.strip()
+                        v = v.strip().strip("'\"")
+                        if k and k not in os.environ:
+                            os.environ[k] = v
+        except Exception as e:
+            logger.warning("Failed to load .env file: %s", e)
+
+_load_env()
+
+_supabase_url: str = os.environ.get("SUPABASE_URL", "")
+_supabase_key: str = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+_admin_email:  str = os.environ.get("ADMIN_EMAIL", "")
+
+_client: Client | None = None
+
+
+def _get_client() -> Client | None:
+    """Lazily initialise and return the Supabase client."""
+    global _client, _supabase_url, _supabase_key, _admin_email
+    if _client is not None:
+        return _client
+    if not _supabase_url:
+        _supabase_url = os.environ.get("SUPABASE_URL", "")
+    if not _supabase_key:
+        _supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not _admin_email:
+        _admin_email = os.environ.get("ADMIN_EMAIL", "")
+
+    if not _supabase_url or not _supabase_key:
+        logger.warning("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set; "
+                       "tracking and admin features are disabled.")
+        return None
+    _client = create_client(_supabase_url, _supabase_key)
+    return _client
+
+
+# ─── Sanitisation helpers ───────────────────────────────────────────────────
+
+# Patterns that should never be persisted
+_SECRET_PATTERNS = re.compile(
+    r"(eyJ[A-Za-z0-9_-]{10,})"           # JWTs / bearer tokens
+    r"|(sk_live_[A-Za-z0-9]+)"            # Stripe-style keys
+    r"|(SUPABASE_SERVICE_ROLE_KEY)"
+    r"|(service_role)"
+    r"|(password|passwd|secret|token)",
+    re.IGNORECASE,
+)
+
+
+def _sanitise_text(value: str | None, max_len: int = 2000) -> str | None:
+    """Strip secrets and truncate."""
+    if not value:
+        return value
+    cleaned = _SECRET_PATTERNS.sub("[REDACTED]", value)
+    return cleaned[:max_len]
+
+
+def _sanitise_params(params: dict | None) -> dict | None:
+    """Remove sensitive keys from an input-params dict."""
+    if not params or not isinstance(params, dict):
+        return params
+    blocked = {"password", "passwd", "secret", "token", "authorization",
+               "cookie", "supabase_service_role_key", "service_role"}
+    return {
+        k: ("[REDACTED]" if k.lower() in blocked else v)
+        for k, v in params.items()
+    }
+
+
+def mask_registration_number(reg: str | None) -> str | None:
+    """Truncate a registration number to first 3 chars + '****'."""
+    if not reg:
+        return reg
+    reg = str(reg).strip()
+    if len(reg) <= 3:
+        return "****"
+    return reg[:3] + "****"
+
+
+# ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
+
+def track_visit(session_id: str, route: str, referrer: str | None,
+                device_type: str | None) -> None:
+    client = _get_client()
+    if not client:
+        return
+    try:
+        client.table("page_visits").insert({
+            "session_id":  session_id or "unknown",
+            "route":       route or "/",
+            "referrer":    _sanitise_text(referrer, 500),
+            "device_type": _sanitise_text(device_type, 100),
+        }).execute()
+    except Exception:
+        logger.exception("Failed to track visit")
+
+
+def track_error(source: str, error_message: str, stack_trace: str | None,
+                input_params: dict | None) -> None:
+    client = _get_client()
+    if not client:
+        return
+    try:
+        client.table("error_logs").insert({
+            "source":        source if source in ("frontend", "backend") else "backend",
+            "error_message": _sanitise_text(error_message, 2000),
+            "stack_trace":   _sanitise_text(stack_trace, 5000),
+            "input_params":  _sanitise_params(input_params),
+        }).execute()
+    except Exception:
+        logger.exception("Failed to track error")
+
+
+def track_gpa(mode: str, courses_count: int, calculated_gpa: float) -> None:
+    client = _get_client()
+    if not client:
+        return
+    try:
+        client.table("gpa_calculations").insert({
+            "mode":           mode if mode in ("percentage", "grade") else "percentage",
+            "courses_count":  int(courses_count),
+            "calculated_gpa": round(float(calculated_gpa), 2),
+        }).execute()
+    except Exception:
+        logger.exception("Failed to track GPA calculation")
+
+
+def track_download(session_id: str | None, subject: str | None,
+                   semester: str | None, section: str | None,
+                   assignment_number: str | None, teacher_name: str | None,
+                   student_name: str | None,
+                   registration_number: str | None) -> None:
+    client = _get_client()
+    if not client:
+        return
+    try:
+        client.table("downloads").insert({
+            "session_id":          session_id or "unknown",
+            "subject":             _sanitise_text(subject, 200),
+            "semester":            _sanitise_text(semester, 10),
+            "section":             _sanitise_text(section, 10),
+            "assignment_number":   _sanitise_text(assignment_number, 10),
+            "teacher_name":        _sanitise_text(teacher_name, 200),
+            "student_name":        _sanitise_text(student_name, 200),
+            "registration_number": mask_registration_number(registration_number),
+        }).execute()
+    except Exception:
+        logger.exception("Failed to track download")
+
+
+# ─── Admin authorisation ────────────────────────────────────────────────────
+
+def _get_jwt_secret() -> str | None:
+    """Derive the JWT secret from the service-role key's payload."""
+    # Supabase JWTs are signed with the project's JWT secret which is
+    # available as SUPABASE_JWT_SECRET env var if set, otherwise we
+    # verify via the Supabase auth.getUser() API using the service client.
+    return os.environ.get("SUPABASE_JWT_SECRET", "")
+
+
+def _verify_admin_token() -> tuple[dict | None, str | None]:
+    """
+    Extract and validate the Supabase access token from the Authorization
+    header.  Returns (user_dict, None) on success or (None, error_message)
+    on failure.
+    """
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None, "Missing or malformed Authorization header"
+
+    access_token = auth_header[7:]
+    client = _get_client()
+    if not client:
+        return None, "Server is not configured for authentication"
+
+    try:
+        # Use Supabase's auth.getUser to validate the token server-side.
+        # This calls Supabase's GoTrue API and verifies the JWT.
+        user_response = client.auth.get_user(access_token)
+        user = user_response.user
+        if not user:
+            return None, "Invalid or expired token"
+        return {"email": user.email, "id": user.id}, None
+    except Exception as exc:
+        logger.warning("Token verification failed: %s", exc)
+        return None, "Invalid or expired token"
+
+
+def require_admin(fn):
+    """
+    Decorator for Flask route handlers that require admin authentication.
+    Returns 401 for missing/invalid tokens, 403 for non-admin users.
+    """
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        user, error = _verify_admin_token()
+        if error:
+            return jsonify({"error": error}), 401
+
+        admin_email = _admin_email or os.environ.get("ADMIN_EMAIL", "")
+        if not admin_email:
+            return jsonify({"error": "Admin email not configured"}), 500
+
+        if user["email"].lower() != admin_email.lower():
+            return jsonify({"error": "Access denied"}), 403
+
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+# ─── Admin data queries ─────────────────────────────────────────────────────
+
+def get_summary() -> dict:
+    """Return total counts for all four tables."""
+    client = _get_client()
+    if not client:
+        return {"total_visits": 0, "total_downloads": 0,
+                "total_errors": 0, "total_gpa_calculations": 0}
+
+    def _count(table: str) -> int:
+        try:
+            resp = client.table(table).select("id", count="exact").execute()
+            return resp.count or 0
+        except Exception:
+            logger.exception("Failed to count %s", table)
+            return 0
+
+    return {
+        "total_visits":           _count("page_visits"),
+        "total_downloads":        _count("downloads"),
+        "total_errors":           _count("error_logs"),
+        "total_gpa_calculations": _count("gpa_calculations"),
+    }
+
+
+def get_visits_data() -> dict:
+    """Return daily visits (30 days) and route popularity."""
+    client = _get_client()
+    if not client:
+        return {"daily_visits": [], "route_popularity": []}
+
+    try:
+        # Fetch visits from the last 30 days
+        thirty_days_ago = datetime.now(timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        ) - timedelta(days=30)
+
+        resp = client.table("page_visits") \
+            .select("created_at, route") \
+            .gte("created_at", thirty_days_ago.isoformat()) \
+            .order("created_at", desc=False) \
+            .execute()
+
+        rows = resp.data or []
+
+        # Aggregate daily visits
+        daily = {}
+        route_counts = {}
+        for row in rows:
+            date_str = row["created_at"][:10]  # YYYY-MM-DD
+            daily[date_str] = daily.get(date_str, 0) + 1
+            route = row.get("route", "/")
+            route_counts[route] = route_counts.get(route, 0) + 1
+
+        daily_visits = [{"date": d, "visits": c} for d, c in sorted(daily.items())]
+        route_popularity = [{"route": r, "count": c}
+                            for r, c in sorted(route_counts.items(),
+                                               key=lambda x: x[1], reverse=True)]
+
+        return {"daily_visits": daily_visits, "route_popularity": route_popularity}
+    except Exception:
+        logger.exception("Failed to fetch visits data")
+        return {"daily_visits": [], "route_popularity": []}
+
+
+def get_downloads_data() -> list:
+    """Return the latest 50 downloads with safe fields only."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        resp = client.table("downloads") \
+            .select("created_at, subject, semester, section, "
+                    "assignment_number, teacher_name") \
+            .order("created_at", desc=True) \
+            .limit(50) \
+            .execute()
+        return resp.data or []
+    except Exception:
+        logger.exception("Failed to fetch downloads data")
+        return []
+
+
+def get_errors_data(source_filter: str = "all") -> list:
+    """Return recent error logs, optionally filtered by source."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        query = client.table("error_logs") \
+            .select("id, source, error_message, stack_trace, created_at")
+
+        if source_filter in ("frontend", "backend"):
+            query = query.eq("source", source_filter)
+
+        resp = query.order("created_at", desc=True).limit(100).execute()
+        return resp.data or []
+    except Exception:
+        logger.exception("Failed to fetch errors data")
+        return []
+
+
+def get_subject_distribution() -> list:
+    """Return subject counts for downloads."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        resp = client.table("downloads") \
+            .select("subject") \
+            .not_.is_("subject", "null") \
+            .execute()
+
+        counts = {}
+        for row in (resp.data or []):
+            subj = row.get("subject", "").strip()
+            if subj:
+                counts[subj] = counts.get(subj, 0) + 1
+
+        return sorted(
+            [{"subject": s, "count": c} for s, c in counts.items()],
+            key=lambda x: x["count"], reverse=True
+        )[:15]  # Top 15
+    except Exception:
+        logger.exception("Failed to fetch subject distribution")
+        return []
+
+
+def get_semester_distribution() -> list:
+    """Return semester counts for downloads."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        resp = client.table("downloads") \
+            .select("semester") \
+            .not_.is_("semester", "null") \
+            .execute()
+
+        counts = {}
+        for row in (resp.data or []):
+            sem = row.get("semester", "").strip()
+            if sem:
+                counts[sem] = counts.get(sem, 0) + 1
+
+        return sorted(
+            [{"semester": f"Semester {s}", "count": c} for s, c in counts.items()],
+            key=lambda x: x["semester"]
+        )
+    except Exception:
+        logger.exception("Failed to fetch semester distribution")
+        return []
