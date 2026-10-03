@@ -325,7 +325,7 @@ def get_downloads_data() -> list:
             .select("created_at, student_name, registration_number, subject, semester, section, "
                     "assignment_number, teacher_name") \
             .order("created_at", desc=True) \
-            .limit(50) \
+            .limit(100) \
             .execute()
         return resp.data or []
     except Exception:

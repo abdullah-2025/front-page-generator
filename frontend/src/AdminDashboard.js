@@ -16,6 +16,8 @@ function AdminDashboard({ session, onLogout }) {
   const [downloads, setDownloads] = useState(null);
   const [errors, setErrors] = useState(null);
   const [errorFilter, setErrorFilter] = useState('all');
+  const [downloadPage, setDownloadPage] = useState(1);
+  const DOWNLOADS_PER_PAGE = 10;
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
 
@@ -233,39 +235,95 @@ function AdminDashboard({ session, onLogout }) {
 
       {/* ─── Recent Downloads Table ───────────────────────────────── */}
       <section className="admin-table-section">
-        <h3>Recent Downloads</h3>
-        {downloads?.downloads?.length > 0 ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>User Name</th>
-                  <th>Roll #</th>
-                  <th>Subject</th>
-                  <th>Semester</th>
-                  <th>Section</th>
-                  <th>Assignment #</th>
-                </tr>
-              </thead>
-              <tbody>
-                {downloads.downloads.map((row, i) => (
-                  <tr key={i}>
-                    <td>{formatTime(row.created_at)}</td>
-                    <td>{row.student_name || '—'}</td>
-                    <td>{row.registration_number || '—'}</td>
-                    <td>{row.subject || '—'}</td>
-                    <td>{row.semester || '—'}</td>
-                    <td>{row.section || '—'}</td>
-                    <td>{row.assignment_number || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="admin-empty">No downloads recorded yet.</p>
-        )}
+        {(() => {
+          const allDownloads = downloads?.downloads || [];
+          const totalDownloads = allDownloads.length;
+          const totalDownloadPages = Math.ceil(totalDownloads / DOWNLOADS_PER_PAGE) || 1;
+          const downloadStartIndex = (downloadPage - 1) * DOWNLOADS_PER_PAGE;
+          const paginatedDownloads = allDownloads.slice(
+            downloadStartIndex,
+            downloadStartIndex + DOWNLOADS_PER_PAGE
+          );
+
+          return (
+            <>
+              <div className="admin-table-header">
+                <h3>Recent Downloads</h3>
+                {totalDownloads > 0 && (
+                  <span className="admin-count-badge">{totalDownloads} total</span>
+                )}
+              </div>
+              {totalDownloads > 0 ? (
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>User Name</th>
+                        <th>Roll #</th>
+                        <th>Subject</th>
+                        <th>Semester</th>
+                        <th>Section</th>
+                        <th>Assignment #</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedDownloads.map((row, i) => (
+                        <tr key={i}>
+                          <td>{formatTime(row.created_at)}</td>
+                          <td>{row.student_name || '—'}</td>
+                          <td>{row.registration_number || '—'}</td>
+                          <td>{row.subject || '—'}</td>
+                          <td>{row.semester || '—'}</td>
+                          <td>{row.section || '—'}</td>
+                          <td>{row.assignment_number || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {totalDownloads > DOWNLOADS_PER_PAGE && (
+                    <div className="admin-pagination">
+                      <span className="admin-pagination-info">
+                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalDownloads)} of {totalDownloads}
+                      </span>
+                      <div className="admin-pagination-controls">
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={downloadPage === 1}
+                          onClick={() => setDownloadPage((p) => Math.max(1, p - 1))}
+                        >
+                          ← Previous
+                        </button>
+                        {Array.from({ length: totalDownloadPages }, (_, idx) => idx + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            className={`admin-pagination-btn ${downloadPage === pageNum ? 'active' : ''}`}
+                            onClick={() => setDownloadPage(pageNum)}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={downloadPage === totalDownloadPages}
+                          onClick={() => setDownloadPage((p) => Math.min(totalDownloadPages, p + 1))}
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="admin-empty">No downloads recorded yet.</p>
+              )}
+            </>
+          );
+        })()}
       </section>
 
       {/* ─── Error Logs Table ─────────────────────────────────────── */}
