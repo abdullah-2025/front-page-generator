@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "build": "npm run build --prefix frontend",
+    "start": "./start.sh"
+  },
   "devDependencies": {
     "supabase": "^2.119.0"
   }
