@@ -8,10 +8,13 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^13.5.0",
     "@vercel/analytics": "^2.0.1",
+    "@supabase/supabase-js": "^2.117.2",
     "axios": "^1.18.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "react-router-dom": "^7.18.4",
     "react-scripts": "5.0.1",
+    "recharts": "^3.10.1",
     "web-vitals": "^2.1.4"
   },
   "overrides": {

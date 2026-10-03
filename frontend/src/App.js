@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
+import { trackVisit, trackGpa } from './trackingApi';
+import { getSessionId } from './sessionId';
+import { supabase } from './supabaseClient';
+import { getApiUrl, getAdminEmail } from './env';
+import AdminLogin from './AdminLogin';
+import AdminDashboard from './AdminDashboard';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -71,6 +78,13 @@ function GpaCalculatorPage() {
       );
       setGpaResult(result);
       setGpaError('');
+
+      // Track the calculation (fire-and-forget)
+      trackGpa(
+        inputMode === 'marks' ? 'percentage' : 'grade',
+        gpaCourses.length,
+        result.gpa
+      );
     } catch (error) {
       setGpaResult(null);
       setGpaError(error.message || 'Unable to calculate GPA.');
@@ -98,10 +112,10 @@ function GpaCalculatorPage() {
     setGpaError('');
   };
 
+  const navigate = useNavigate();
+
   const goBackToGenerator = () => {
-    const publicPath = process.env.PUBLIC_URL || '';
-    const targetUrl = new URL(`${publicPath}/`, window.location.origin);
-    window.location.assign(targetUrl.toString());
+    navigate('/');
   };
 
   const renderGradingScale = (className = 'gpa-scale-panel') => (
@@ -269,11 +283,9 @@ function GpaCalculatorPage() {
 }
 
 function MainScreen() {
-  const openFeature = (path) => {
-    const publicPath = process.env.PUBLIC_URL || '';
-    const targetUrl = new URL(`${publicPath}${path}`, window.location.origin);
-    window.location.assign(targetUrl.toString());
-  };
+  const navigate = useNavigate();
+
+  useEffect(() => { trackVisit('/'); }, []);
 
   return (
     <main className="main-screen">
@@ -285,7 +297,7 @@ function MainScreen() {
       </section>
 
       <div className="feature-grid" aria-label="Available tools">
-        <button type="button" className="feature-card assignment-card" onClick={() => openFeature('/assignment')}>
+        <button type="button" className="feature-card assignment-card" onClick={() => navigate('/assignment')}>
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
@@ -293,7 +305,7 @@ function MainScreen() {
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
-        <button type="button" className="feature-card gpa-card" onClick={() => openFeature('/gpa')}>
+        <button type="button" className="feature-card gpa-card" onClick={() => navigate('/gpa')}>
           <span className="feature-icon gpa-icon" aria-hidden="true">
             <span />
             <span />
@@ -312,9 +324,8 @@ function MainScreen() {
   );
 }
 
-function App() {
-  const isGpaPage = window.location.pathname.replace(/\/$/, '').endsWith('/gpa');
-  const isAssignmentPage = window.location.pathname.replace(/\/$/, '').endsWith('/assignment');
+function AssignmentPage() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
     regNumber: '',
@@ -328,13 +339,7 @@ function App() {
 
   const [loading, setLoading] = useState(false);
 
-  if (isGpaPage) {
-    return <GpaCalculatorPage />;
-  }
-
-  if (!isAssignmentPage) {
-    return <MainScreen />;
-  }
+  useEffect(() => { trackVisit('/assignment'); }, []);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -374,21 +379,12 @@ function App() {
     setFormData({ ...formData, [name]: value });
   };
 
-  const goBackToMainScreen = () => {
-    const publicPath = process.env.PUBLIC_URL || '';
-    const targetUrl = new URL(`${publicPath}/`, window.location.origin);
-    window.location.assign(targetUrl.toString());
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      let apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-      if (apiUrl.endsWith('/')) {
-        apiUrl = apiUrl.slice(0, -1);
-      }
+      const apiUrl = getApiUrl();
 
       let formattedDate = formData.date;
       if (formattedDate) {
@@ -399,7 +395,8 @@ function App() {
 
       const payload = {
         ...formData,
-        date: formattedDate
+        date: formattedDate,
+        sessionId: getSessionId(),
       };
 
       const response = await axios.post(
@@ -427,7 +424,7 @@ function App() {
 
   return (
     <>
-      <button type="button" className="gpa-back-button assignment-back-button" onClick={goBackToMainScreen}>
+      <button type="button" className="gpa-back-button assignment-back-button" onClick={() => navigate('/')}>
           <span aria-hidden="true">←</span>
           <span>Back</span>
       </button>
@@ -555,6 +552,103 @@ function App() {
         </form>
       </div>
     </>
+  );
+}
+
+
+function AdminPage() {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+      if (existingSession) {
+        const adminEmail = getAdminEmail();
+        if (adminEmail && existingSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
+          setAccessDenied(true);
+        } else {
+          setSession(existingSession);
+        }
+      }
+      setLoading(false);
+    });
+
+    // Listen for auth state changes (sign-in, sign-out, token refresh)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, newSession) => {
+        if (newSession) {
+          const adminEmail = getAdminEmail();
+          if (adminEmail && newSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
+            setAccessDenied(true);
+            setSession(null);
+          } else {
+            setSession(newSession);
+            setAccessDenied(false);
+          }
+        } else {
+          setSession(null);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="admin-page">
+        <div className="admin-loading">
+          <div className="admin-spinner" />
+          <p>Checking authentication…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="admin-access-denied">
+        <h1>Access Denied</h1>
+        <p>Your account is not authorised to access the admin dashboard.</p>
+        <a href="/">← Back to Home</a>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AdminLogin onLoginSuccess={() => {}} />;
+  }
+
+  return (
+    <AdminDashboard
+      session={session}
+      onLogout={() => setSession(null)}
+    />
+  );
+}
+
+
+function GpaPageWrapper() {
+  useEffect(() => { trackVisit('/gpa'); }, []);
+  return <GpaCalculatorPage />;
+}
+
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<MainScreen />} />
+      <Route path="/assignment" element={<AssignmentPage />} />
+      <Route path="/gpa" element={<GpaPageWrapper />} />
+      <Route path="/admin" element={<AdminPage />} />
+    </Routes>
   );
 }
 

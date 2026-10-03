@@ -1,0 +1,589 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  AreaChart, Area,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell,
+  BarChart, Bar,
+} from 'recharts';
+import { supabase } from './supabaseClient';
+import { getApiUrl } from './env';
+import './AdminDashboard.css';
+
+const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+const AdminCustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="admin-tooltip">
+      {label && <p className="admin-tooltip-title">{label}</p>}
+      <div className="admin-tooltip-rows">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="admin-tooltip-row">
+            <span
+              className="admin-tooltip-bullet"
+              style={{ backgroundColor: entry.color || entry.stroke || entry.fill || '#3b82f6' }}
+            />
+            <span className="admin-tooltip-name">{entry.name || entry.dataKey}:</span>
+            <span className="admin-tooltip-value">
+              {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+function AdminDashboard({ session, onLogout }) {
+  const [summary, setSummary] = useState(null);
+  const [visits, setVisits] = useState(null);
+  const [downloads, setDownloads] = useState(null);
+  const [errors, setErrors] = useState(null);
+  const [errorFilter, setErrorFilter] = useState('all');
+  const [downloadPage, setDownloadPage] = useState(1);
+  const DOWNLOADS_PER_PAGE = 10;
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
+
+  const fetchWithAuth = useCallback(async (endpoint) => {
+    const token = session?.access_token;
+    if (!token) throw new Error('No access token');
+    const resp = await fetch(`${getApiUrl()}${endpoint}`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    if (resp.status === 401) throw new Error('Unauthorized');
+    if (resp.status === 403) throw new Error('Access denied');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return resp.json();
+  }, [session]);
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setFetchError('');
+    try {
+      const [summaryData, visitsData, downloadsData, errorsData] = await Promise.all([
+        fetchWithAuth('/api/admin/summary'),
+        fetchWithAuth('/api/admin/visits'),
+        fetchWithAuth('/api/admin/downloads'),
+        fetchWithAuth(`/api/admin/errors?source=${errorFilter}`),
+      ]);
+      setSummary(summaryData);
+      setVisits(visitsData);
+      setDownloads(downloadsData);
+      setErrors(errorsData);
+    } catch (err) {
+      setFetchError(err.message || 'Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchWithAuth, errorFilter]);
+
+  useEffect(() => { loadDashboard(); }, [loadDashboard]);
+
+  // Reload errors when filter changes
+  const handleErrorFilterChange = async (filter) => {
+    setErrorFilter(filter);
+    try {
+      const errorsData = await fetchWithAuth(`/api/admin/errors?source=${filter}`);
+      setErrors(errorsData);
+    } catch {
+      // keep existing data on failure
+    }
+  };
+
+  const handleLogout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    onLogout();
+  };
+
+  const formatTime = (timestamp) => {
+    if (!timestamp) return '—';
+    try {
+      return new Date(timestamp).toLocaleString('en-PK', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return timestamp;
+    }
+  };
+
+  if (loading && !summary) {
+    return (
+      <main className="admin-page">
+        <div className="admin-loading">
+          <div className="admin-spinner" />
+          <p>Loading dashboard…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (fetchError && !summary) {
+    return (
+      <main className="admin-page">
+        <div className="admin-error-state">
+          <h2>Unable to load dashboard</h2>
+          <p>{fetchError}</p>
+          <button onClick={loadDashboard}>Retry</button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="admin-page">
+      <header className="admin-header">
+        <div>
+          <p className="admin-eyebrow">Admin Panel</p>
+          <h1>Dashboard</h1>
+        </div>
+        <div className="admin-header-actions">
+          <button className="admin-refresh-btn" onClick={loadDashboard} disabled={loading}>
+            {loading ? 'Loading…' : '↻ Refresh'}
+          </button>
+          <button className="admin-logout-btn" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </header>
+
+      {/* ─── Summary Cards ────────────────────────────────────────── */}
+      <section className="admin-summary-grid">
+        <div className="admin-summary-card card-visits">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Unique Visits</span>
+            <div className="admin-card-icon icon-visits" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Unique visitors</span>
+          </div>
+        </div>
+
+        <div className="admin-summary-card card-views">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Page Views</span>
+            <div className="admin-card-icon icon-views" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Total route hits</span>
+          </div>
+        </div>
+
+        <div className="admin-summary-card card-downloads">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Downloads</span>
+            <div className="admin-card-icon icon-downloads" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Generated cover pages</span>
+          </div>
+        </div>
+
+        <div className="admin-summary-card card-gpa">
+          <div className="admin-card-header">
+            <span className="admin-card-label">GPA Calculated</span>
+            <div className="admin-card-icon icon-gpa" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Calculations completed</span>
+          </div>
+        </div>
+
+        <div className="admin-summary-card card-errors">
+          <div className="admin-card-header">
+            <span className="admin-card-label">Error Logs</span>
+            <div className="admin-card-icon icon-errors" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
+            <span className="admin-card-hint">Tracked incidents</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Charts ───────────────────────────────────────────────── */}
+      <section className="admin-charts-grid">
+        {/* Daily Visits & Views Area Chart */}
+        <div className="admin-chart-card admin-chart-wide">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Daily Traffic Trends</h3>
+              <span className="admin-chart-subtitle">Unique visitors and total page views over the last 30 days</span>
+            </div>
+            <div className="admin-chart-legend">
+              <span className="admin-legend-pill">
+                <span className="admin-legend-dot dot-blue" /> Unique Visits
+              </span>
+              <span className="admin-legend-pill">
+                <span className="admin-legend-dot dot-indigo" /> Page Views
+              </span>
+            </div>
+          </div>
+          {visits?.daily_visits?.length > 0 ? (
+            <ResponsiveContainer width="100%" height={290}>
+              <AreaChart data={visits.daily_visits} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="visitsGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#818cf8" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#818cf8" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.45)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tickFormatter={(d) => d.slice(5)}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="visits"
+                  name="Unique Visits"
+                  stroke="#3b82f6"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#visitsGradient)"
+                  activeDot={{ r: 6, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="page_views"
+                  name="Page Views"
+                  stroke="#818cf8"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  fillOpacity={1}
+                  fill="url(#viewsGradient)"
+                  activeDot={{ r: 5, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="admin-empty">No visit data recorded yet.</p>
+          )}
+        </div>
+
+        {/* Route Popularity Donut Chart */}
+        <div className="admin-chart-card">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Route Popularity</h3>
+              <span className="admin-chart-subtitle">Distribution of traffic across features</span>
+            </div>
+          </div>
+          {visits?.route_popularity?.length > 0 ? (
+            <div className="admin-donut-container">
+              <ResponsiveContainer width="100%" height={210}>
+                <PieChart>
+                  <Tooltip content={<AdminCustomTooltip />} />
+                  <Pie
+                    data={visits.route_popularity}
+                    dataKey="count"
+                    nameKey="route"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={58}
+                    outerRadius={88}
+                    paddingAngle={3}
+                    cornerRadius={5}
+                  >
+                    {visits.route_popularity.map((_, i) => (
+                      <Cell
+                        key={i}
+                        fill={PIE_COLORS[i % PIE_COLORS.length]}
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="admin-route-legend">
+                {visits.route_popularity.map((item, idx) => {
+                  const total = visits.route_popularity.reduce((acc, c) => acc + (c.count || 0), 0);
+                  const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+                  return (
+                    <div key={idx} className="admin-route-legend-item">
+                      <span
+                        className="admin-route-legend-dot"
+                        style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                      />
+                      <span className="admin-route-legend-name">{item.route}</span>
+                      <span className="admin-route-legend-count">{item.count}</span>
+                      <span className="admin-route-legend-pct">({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <p className="admin-empty">No route data recorded yet.</p>
+          )}
+        </div>
+
+        {/* Top Subjects Bar Chart */}
+        <div className="admin-chart-card">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Top Subjects</h3>
+              <span className="admin-chart-subtitle">Most frequent assignment subjects</span>
+            </div>
+          </div>
+          {downloads?.subject_distribution?.length > 0 ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart
+                data={downloads.subject_distribution.slice(0, 7)}
+                layout="vertical"
+                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+              >
+                <defs>
+                  <linearGradient id="subjectBarGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.85} />
+                    <stop offset="100%" stopColor="#d97706" stopOpacity={1} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis
+                  type="category"
+                  dataKey="subject"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11, fill: '#475569' }}
+                  width={130}
+                />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 8, 8, 0]} barSize={16} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="admin-empty">No subject data recorded yet.</p>
+          )}
+        </div>
+
+        {/* Semester Distribution Bar Chart */}
+        <div className="admin-chart-card">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Semester Distribution</h3>
+              <span className="admin-chart-subtitle">Downloads grouped by academic semester</span>
+            </div>
+          </div>
+          {downloads?.semester_distribution?.length > 0 ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart
+                data={downloads.semester_distribution}
+                margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+              >
+                <defs>
+                  <linearGradient id="semesterBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
+                    <stop offset="100%" stopColor="#059669" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" vertical={false} />
+                <XAxis dataKey="semester" tickLine={false} axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip content={<AdminCustomTooltip />} />
+                <Bar dataKey="count" name="Downloads" fill="url(#semesterBarGrad)" radius={[8, 8, 0, 0]} barSize={26} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="admin-empty">No semester data recorded yet.</p>
+          )}
+        </div>
+      </section>
+
+      {/* ─── Recent Downloads Table ───────────────────────────────── */}
+      <section className="admin-table-section">
+        {(() => {
+          const allDownloads = downloads?.downloads || [];
+          const totalDownloads = allDownloads.length;
+          const totalDownloadPages = Math.ceil(totalDownloads / DOWNLOADS_PER_PAGE) || 1;
+          const downloadStartIndex = (downloadPage - 1) * DOWNLOADS_PER_PAGE;
+          const paginatedDownloads = allDownloads.slice(
+            downloadStartIndex,
+            downloadStartIndex + DOWNLOADS_PER_PAGE
+          );
+
+          return (
+            <>
+              <div className="admin-table-header">
+                <h3>Recent Downloads</h3>
+                {totalDownloads > 0 && (
+                  <span className="admin-count-badge">{totalDownloads} total</span>
+                )}
+              </div>
+              {totalDownloads > 0 ? (
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>User Name</th>
+                        <th>Roll #</th>
+                        <th>Subject</th>
+                        <th>Semester</th>
+                        <th>Section</th>
+                        <th>Assignment #</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedDownloads.map((row, i) => (
+                        <tr key={i}>
+                          <td>{formatTime(row.created_at)}</td>
+                          <td>{row.student_name || '—'}</td>
+                          <td>{row.registration_number || '—'}</td>
+                          <td>{row.subject || '—'}</td>
+                          <td>{row.semester || '—'}</td>
+                          <td>{row.section || '—'}</td>
+                          <td>{row.assignment_number || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {totalDownloads > DOWNLOADS_PER_PAGE && (
+                    <div className="admin-pagination">
+                      <span className="admin-pagination-info">
+                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalDownloads)} of {totalDownloads}
+                      </span>
+                      <div className="admin-pagination-controls">
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={downloadPage === 1}
+                          onClick={() => setDownloadPage((p) => Math.max(1, p - 1))}
+                        >
+                          ← Previous
+                        </button>
+                        {Array.from({ length: totalDownloadPages }, (_, idx) => idx + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            className={`admin-pagination-btn ${downloadPage === pageNum ? 'active' : ''}`}
+                            onClick={() => setDownloadPage(pageNum)}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={downloadPage === totalDownloadPages}
+                          onClick={() => setDownloadPage((p) => Math.min(totalDownloadPages, p + 1))}
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="admin-empty">No downloads recorded yet.</p>
+              )}
+            </>
+          );
+        })()}
+      </section>
+
+      {/* ─── Error Logs Table ─────────────────────────────────────── */}
+      <section className="admin-table-section">
+        <div className="admin-table-header">
+          <h3>Error Logs</h3>
+          <div className="admin-error-filters">
+            {['all', 'frontend', 'backend'].map((f) => (
+              <button
+                key={f}
+                className={`admin-filter-btn ${errorFilter === f ? 'active' : ''}`}
+                onClick={() => handleErrorFilterChange(f)}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {errors?.errors?.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Message</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {errors.errors.map((row, i) => (
+                  <tr key={row.id || i}>
+                    <td>
+                      <span className={`admin-error-badge ${row.source}`}>
+                        {row.source}
+                      </span>
+                    </td>
+                    <td className="admin-error-msg">{row.error_message}</td>
+                    <td>{formatTime(row.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="admin-empty">No errors recorded yet.</p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default AdminDashboard;

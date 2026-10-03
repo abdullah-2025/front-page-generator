@@ -2,9 +2,19 @@ from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
 from docxtpl import DocxTemplate
 import io
+import logging
 import os
 import re
 import zipfile
+
+from supabase_client import (
+    track_visit, track_error, track_gpa, track_download,
+    require_admin, get_summary, get_visits_data,
+    get_downloads_data, get_errors_data,
+    get_subject_distribution, get_semester_distribution,
+)
+
+logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
 CORS(app)  # Enable cross-origin requests from React
@@ -108,8 +118,9 @@ def sanitise_docx(raw_bytes: bytes) -> bytes:
 
 @app.route('/api/generate', methods=['POST'])
 def generate_cover():
+    data = None
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
 
         # Load the template using absolute path relative to this script
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -143,6 +154,21 @@ def generate_cover():
         # Post-process: remove XML schema violations that cause Word warnings
         clean_bytes = sanitise_docx(raw.getvalue())
 
+        # Track the successful download (fire-and-forget)
+        try:
+            track_download(
+                session_id=data.get('sessionId'),
+                subject=data.get('subjectName'),
+                semester=data.get('semester'),
+                section=data.get('section'),
+                assignment_number=data.get('assignmentNumber'),
+                teacher_name=data.get('teacherName'),
+                student_name=data.get('studentName'),
+                registration_number=data.get('regNumber'),
+            )
+        except Exception:
+            logging.exception("Download tracking failed (non-blocking)")
+
         # Return as downloadable file
         filename = f"{data.get('regNumber', '')}_Assignment_{data.get('assignmentNumber', '')}.docx"
 
@@ -154,12 +180,104 @@ def generate_cover():
         )
 
     except Exception as e:
+        # Log the generation error to Supabase (fire-and-forget)
+        try:
+            track_error(
+                source='backend',
+                error_message=str(e),
+                stack_trace=None,
+                input_params={'endpoint': '/api/generate'} if not data else {
+                    'endpoint': '/api/generate',
+                    'subject': data.get('subjectName'),
+                    'semester': data.get('semester'),
+                },
+            )
+        except Exception:
+            pass
         return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
     return jsonify({'status': 'ok'})
+
+
+# ─── TRACKING API ENDPOINTS (public, fire-and-forget) ────────────────────────
+
+@app.route('/api/track/visit', methods=['POST'])
+def api_track_visit():
+    try:
+        data = request.get_json(force=True)
+        track_visit(
+            session_id=data.get('session_id', ''),
+            route=data.get('route', '/'),
+            referrer=data.get('referrer'),
+            device_type=data.get('device_type'),
+        )
+    except Exception:
+        logging.exception("Visit tracking endpoint failed")
+    return jsonify({'ok': True})
+
+
+@app.route('/api/track/error', methods=['POST'])
+def api_track_error():
+    try:
+        data = request.get_json(force=True)
+        track_error(
+            source=data.get('source', 'frontend'),
+            error_message=data.get('error_message', 'Unknown error'),
+            stack_trace=data.get('stack_trace'),
+            input_params=data.get('input_params'),
+        )
+    except Exception:
+        logging.exception("Error tracking endpoint failed")
+    return jsonify({'ok': True})
+
+
+@app.route('/api/track/gpa', methods=['POST'])
+def api_track_gpa():
+    try:
+        data = request.get_json(force=True)
+        track_gpa(
+            mode=data.get('mode', 'percentage'),
+            courses_count=data.get('courses_count', 0),
+            calculated_gpa=data.get('calculated_gpa', 0),
+        )
+    except Exception:
+        logging.exception("GPA tracking endpoint failed")
+    return jsonify({'ok': True})
+
+
+# ─── ADMIN API ENDPOINTS (protected) ────────────────────────────────────────
+
+@app.route('/api/admin/summary', methods=['GET'])
+@require_admin
+def api_admin_summary():
+    return jsonify(get_summary())
+
+
+@app.route('/api/admin/visits', methods=['GET'])
+@require_admin
+def api_admin_visits():
+    return jsonify(get_visits_data())
+
+
+@app.route('/api/admin/downloads', methods=['GET'])
+@require_admin
+def api_admin_downloads():
+    data = get_downloads_data()
+    return jsonify({
+        'downloads': data,
+        'subject_distribution': get_subject_distribution(),
+        'semester_distribution': get_semester_distribution(),
+    })
+
+
+@app.route('/api/admin/errors', methods=['GET'])
+@require_admin
+def api_admin_errors():
+    source_filter = request.args.get('source', 'all')
+    return jsonify({'errors': get_errors_data(source_filter)})
 
 
 if __name__ == '__main__':
