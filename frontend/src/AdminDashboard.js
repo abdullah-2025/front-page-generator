@@ -53,6 +53,9 @@ function AdminDashboard({ session, onLogout }) {
   const [downloads, setDownloads] = useState(null);
   const [errors, setErrors] = useState(null);
   const [errorFilter, setErrorFilter] = useState('all');
+  const [errorSearch, setErrorSearch] = useState('');
+  const [selectedError, setSelectedError] = useState(null);
+  const [copiedError, setCopiedError] = useState(false);
   const [downloadPage, setDownloadPage] = useState(1);
   const [downloadSearch, setDownloadSearch] = useState('');
   const [downloadViewMode, setDownloadViewMode] = useState('auto'); // 'auto' | 'cards' | 'table'
@@ -63,6 +66,14 @@ function AdminDashboard({ session, onLogout }) {
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
+
+  const copyToClipboard = (text) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedError(true);
+      setTimeout(() => setCopiedError(false), 2000);
+    });
+  };
 
   useEffect(() => {
     const handleResize = () => {
@@ -831,51 +842,252 @@ function AdminDashboard({ session, onLogout }) {
         })()}
       </section>
 
-      {/* ─── Error Logs Table ─────────────────────────────────────── */}
-      <section className="admin-table-section">
-        <div className="admin-table-header">
-          <h3>Error Logs</h3>
-          <div className="admin-error-filters">
-            {['all', 'frontend', 'backend'].map((f) => (
+      {/* ─── Incident & Error Logs Section ──────────────────────── */}
+      <section className="admin-table-section" aria-label="System Incident and Error Logs">
+        {(() => {
+          const allErrors = errors?.errors || [];
+          const searchLower = errorSearch.trim().toLowerCase();
+          const filteredErrors = searchLower
+            ? allErrors.filter(
+                (row) =>
+                  (row.error_message && row.error_message.toLowerCase().includes(searchLower)) ||
+                  (row.source && row.source.toLowerCase().includes(searchLower)) ||
+                  (row.stack_trace && row.stack_trace.toLowerCase().includes(searchLower))
+              )
+            : allErrors;
+
+          return (
+            <>
+              <div className="admin-table-header">
+                <div className="admin-table-title-group">
+                  <h3>Incident Logs</h3>
+                  {allErrors.length > 0 && (
+                    <span className="admin-count-badge">
+                      {searchLower ? `${filteredErrors.length} of ${allErrors.length}` : `${allErrors.length} total`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="admin-error-tools">
+                  <div className="admin-search-box">
+                    <svg className="admin-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Filter errors…"
+                      value={errorSearch}
+                      onChange={(e) => setErrorSearch(e.target.value)}
+                      aria-label="Filter error logs"
+                    />
+                    {errorSearch && (
+                      <button
+                        type="button"
+                        className="admin-search-clear"
+                        onClick={() => setErrorSearch('')}
+                        aria-label="Clear error search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="admin-error-filters" role="tablist" aria-label="Error source filter">
+                    {['all', 'frontend', 'backend'].map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={`admin-filter-btn ${errorFilter === f ? 'active' : ''}`}
+                        onClick={() => handleErrorFilterChange(f)}
+                      >
+                        {f.charAt(0).toUpperCase() + f.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {filteredErrors.length > 0 ? (
+                <>
+                  {isMobile ? (
+                    <div className="admin-error-cards-list">
+                      {filteredErrors.map((row, i) => (
+                        <div
+                          key={row.id || i}
+                          className={`admin-error-card ${row.source}`}
+                          onClick={() => setSelectedError(row)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`View error: ${row.error_message}`}
+                          onKeyDown={(e) => { if (e.key === 'Enter') setSelectedError(row); }}
+                        >
+                          <div className="admin-error-card-top">
+                            <span className={`admin-error-badge ${row.source}`}>
+                              {row.source}
+                            </span>
+                            <span className="admin-error-card-time">{formatTime(row.created_at)}</span>
+                          </div>
+                          <p className="admin-error-card-msg">{row.error_message}</p>
+                          <div className="admin-error-card-action">
+                            <span>Tap to view details & stack trace →</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="admin-table-wrap">
+                      <table className="admin-table admin-errors-table">
+                        <thead>
+                          <tr>
+                            <th>Source</th>
+                            <th>Message</th>
+                            <th>Time</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredErrors.map((row, i) => (
+                            <tr
+                              key={row.id || i}
+                              className="admin-error-row-clickable"
+                              onClick={() => setSelectedError(row)}
+                            >
+                              <td>
+                                <span className={`admin-error-badge ${row.source}`}>
+                                  {row.source}
+                                </span>
+                              </td>
+                              <td className="admin-error-msg" title={row.error_message}>
+                                {row.error_message}
+                              </td>
+                              <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="admin-inspect-btn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedError(row);
+                                  }}
+                                  aria-label="Inspect error details"
+                                >
+                                  Inspect
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="admin-empty">
+                  {searchLower ? `No error logs matching "${errorSearch}".` : 'No errors recorded. System healthy!'}
+                </p>
+              )}
+            </>
+          );
+        })()}
+      </section>
+
+      {/* ─── Error Details Modal / Bottom Drawer ─────────────────── */}
+      {selectedError && (
+        <div
+          className="admin-modal-backdrop"
+          onClick={() => setSelectedError(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-modal-title"
+        >
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div className="admin-modal-title-wrap">
+                <span className={`admin-error-badge ${selectedError.source}`}>
+                  {selectedError.source}
+                </span>
+                <h3 id="admin-modal-title">Incident Details</h3>
+              </div>
               <button
-                key={f}
-                className={`admin-filter-btn ${errorFilter === f ? 'active' : ''}`}
-                onClick={() => handleErrorFilterChange(f)}
+                type="button"
+                className="admin-modal-close-btn"
+                onClick={() => setSelectedError(null)}
+                aria-label="Close dialog"
               >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
+                ✕
               </button>
-            ))}
+            </div>
+
+            <div className="admin-modal-body">
+              <div className="admin-modal-meta-row">
+                <span className="admin-modal-meta-item">
+                  <strong>Logged At:</strong> {formatTime(selectedError.created_at)}
+                </span>
+                {selectedError.id && (
+                  <span className="admin-modal-meta-item">
+                    <strong>Incident ID:</strong> #{selectedError.id}
+                  </span>
+                )}
+              </div>
+
+              <div className="admin-modal-section">
+                <div className="admin-modal-sec-header">
+                  <span className="admin-modal-sec-title">Error Message</span>
+                  <button
+                    type="button"
+                    className="admin-copy-btn"
+                    onClick={() => copyToClipboard(selectedError.error_message)}
+                  >
+                    {copiedError ? '✓ Copied' : 'Copy'}
+                  </button>
+                </div>
+                <div className="admin-modal-code-box">
+                  <code>{selectedError.error_message}</code>
+                </div>
+              </div>
+
+              {selectedError.stack_trace && (
+                <div className="admin-modal-section">
+                  <div className="admin-modal-sec-header">
+                    <span className="admin-modal-sec-title">Stack Trace</span>
+                    <button
+                      type="button"
+                      className="admin-copy-btn"
+                      onClick={() => copyToClipboard(selectedError.stack_trace)}
+                    >
+                      Copy Stack
+                    </button>
+                  </div>
+                  <pre className="admin-modal-stack-box">
+                    <code>{selectedError.stack_trace}</code>
+                  </pre>
+                </div>
+              )}
+
+              {selectedError.input_params && (
+                <div className="admin-modal-section">
+                  <span className="admin-modal-sec-title">Input Parameters</span>
+                  <pre className="admin-modal-stack-box">
+                    <code>{JSON.stringify(selectedError.input_params, null, 2)}</code>
+                  </pre>
+                </div>
+              )}
+            </div>
+
+            <div className="admin-modal-footer">
+              <button
+                type="button"
+                className="admin-modal-done-btn"
+                onClick={() => setSelectedError(null)}
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
-        {errors?.errors?.length > 0 ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Source</th>
-                  <th>Message</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {errors.errors.map((row, i) => (
-                  <tr key={row.id || i}>
-                    <td>
-                      <span className={`admin-error-badge ${row.source}`}>
-                        {row.source}
-                      </span>
-                    </td>
-                    <td className="admin-error-msg">{row.error_message}</td>
-                    <td>{formatTime(row.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="admin-empty">No errors recorded yet.</p>
-        )}
-      </section>
+      )}
     </main>
   );
 }
