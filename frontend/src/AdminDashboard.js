@@ -44,6 +44,7 @@ function AdminDashboard({ session, onLogout }) {
   const DOWNLOADS_PER_PAGE = 10;
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const fetchWithAuth = useCallback(async (endpoint) => {
     const token = session?.access_token;
@@ -71,6 +72,7 @@ function AdminDashboard({ session, onLogout }) {
       setVisits(visitsData);
       setDownloads(downloadsData);
       setErrors(errorsData);
+      setLastUpdated(new Date());
     } catch (err) {
       setFetchError(err.message || 'Failed to load dashboard data');
     } finally {
@@ -138,16 +140,86 @@ function AdminDashboard({ session, onLogout }) {
   return (
     <main className="admin-page">
       <header className="admin-header">
-        <div>
-          <p className="admin-eyebrow">Admin Panel</p>
-          <h1>Dashboard</h1>
+        <div className="admin-header-branding">
+          <div className="admin-header-top-meta">
+            <a href="/" className="admin-home-link" title="Return to Front Page Generator">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Main App</span>
+            </a>
+            <span className="admin-status-indicator">
+              <span className="admin-status-dot" aria-hidden="true" />
+              Admin Portal
+            </span>
+            {session?.user?.email && (
+              <span className="admin-user-pill" title={session.user.email}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span className="admin-user-email">{session.user.email}</span>
+              </span>
+            )}
+          </div>
+          <div className="admin-header-title-row">
+            <h1>Dashboard</h1>
+            {lastUpdated && (
+              <span className="admin-last-sync">
+                Synced {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
         </div>
         <div className="admin-header-actions">
-          <button className="admin-refresh-btn" onClick={loadDashboard} disabled={loading}>
-            {loading ? 'Loading…' : '↻ Refresh'}
+          <button
+            type="button"
+            className="admin-refresh-btn"
+            onClick={loadDashboard}
+            disabled={loading}
+            aria-label="Refresh dashboard data"
+          >
+            <svg
+              className={`admin-btn-icon ${loading ? 'spinning' : ''}`}
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
-          <button className="admin-logout-btn" onClick={handleLogout}>
-            Logout
+          <button
+            type="button"
+            className="admin-logout-btn"
+            onClick={handleLogout}
+            aria-label="Log out of admin panel"
+          >
+            <svg
+              className="admin-btn-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>Logout</span>
           </button>
         </div>
       </header>
