@@ -1,0 +1,251 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import AdminLogin from './AdminLogin';
+import AdminDashboard from './AdminDashboard';
+
+// Mock Recharts ResponsiveContainer to avoid size calculation errors in jsdom
+jest.mock('recharts', () => {
+  const Original = jest.requireActual('recharts');
+  return {
+    ...Original,
+    ResponsiveContainer: ({ children }) => <div className="recharts-mock">{children}</div>,
+  };
+});
+
+describe('AdminLogin Component', () => {
+  test('renders login header, inputs, and action buttons', () => {
+    render(<AdminLogin onLoginSuccess={jest.fn()} />);
+
+    expect(screen.getByRole('heading', { name: /admin portal/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/admin email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /return to main app/i })).toBeInTheDocument();
+  });
+
+  test('toggles password visibility when eye button is clicked', () => {
+    render(<AdminLogin onLoginSuccess={jest.fn()} />);
+
+    const passwordInput = screen.getByLabelText(/^password/i);
+    const toggleButton = screen.getByRole('button', { name: /show password/i });
+
+    expect(passwordInput).toHaveAttribute('type', 'password');
+    fireEvent.click(toggleButton);
+    expect(passwordInput).toHaveAttribute('type', 'text');
+    fireEvent.click(toggleButton);
+    expect(passwordInput).toHaveAttribute('type', 'password');
+  });
+});
+
+describe('AdminDashboard Component', () => {
+  const mockSession = {
+    access_token: 'fake-token-123',
+    user: { email: 'admin@szabist.pk' },
+  };
+
+  const mockSummary = {
+    total_visits: 1250,
+    total_page_views: 4500,
+    total_downloads: 320,
+    total_gpa_calculations: 85,
+    total_errors: 2,
+  };
+
+  const mockVisits = {
+    daily_visits: [
+      { date: '2026-10-01', visits: 40, page_views: 120 },
+      { date: '2026-10-02', visits: 55, page_views: 180 },
+    ],
+    route_popularity: [
+      { route: '/', count: 250 },
+      { route: '/assignment', count: 180 },
+      { route: '/gpa', count: 65 },
+    ],
+  };
+
+  const mockDownloads = {
+    downloads: [
+      {
+        id: 1,
+        student_name: 'Muhammad Ali',
+        registration_number: '2012100',
+        subject: 'Data Structures',
+        semester: '3',
+        section: 'A',
+        assignment_number: '1',
+        created_at: '2026-10-04T10:00:00Z',
+      },
+      {
+        id: 2,
+        student_name: 'Sara Khan',
+        registration_number: '2012101',
+        subject: 'Calculus',
+        semester: '1',
+        section: 'B',
+        assignment_number: '2',
+        created_at: '2026-10-04T11:30:00Z',
+      },
+    ],
+    subject_distribution: [
+      { subject: 'Data Structures', count: 45 },
+      { subject: 'Calculus', count: 30 },
+    ],
+    semester_distribution: [
+      { semester: '1', count: 60 },
+      { semester: '3', count: 80 },
+    ],
+  };
+
+  const mockErrors = {
+    errors: [
+      {
+        id: 101,
+        source: 'frontend',
+        error_message: 'TypeError: Cannot read property of undefined',
+        stack_trace: 'TypeError: Cannot read property\n    at Component.render (App.js:10)',
+        created_at: '2026-10-04T12:00:00Z',
+      },
+      {
+        id: 102,
+        source: 'backend',
+        error_message: 'DocxGenerationError: Template missing key',
+        stack_trace: 'Traceback (most recent call last):\n  File "app.py", line 45',
+        created_at: '2026-10-04T13:00:00Z',
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    global.fetch = jest.fn((url) => {
+      if (url.includes('/api/admin/summary')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockSummary) });
+      }
+      if (url.includes('/api/admin/visits')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockVisits) });
+      }
+      if (url.includes('/api/admin/downloads')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockDownloads) });
+      }
+      if (url.includes('/api/admin/errors')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockErrors) });
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('renders header with email badge, refresh, and logout buttons', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('admin@szabist.pk')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /refresh/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /main app/i })).toBeInTheDocument();
+  });
+
+  test('renders all 5 summary metric cards with formatted numbers', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('1,250')).toBeInTheDocument();
+      expect(screen.getByText('4,500')).toBeInTheDocument();
+      expect(screen.getByText('320')).toBeInTheDocument();
+      expect(screen.getByText('85')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Unique Visits')).toBeInTheDocument();
+    expect(screen.getByText('Page Views')).toBeInTheDocument();
+    expect(screen.getByText('System Health')).toBeInTheDocument();
+  });
+
+  test('filters downloads by search query and toggles views', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+      expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+    });
+
+    // Filter by student name
+    const searchInput = screen.getByPlaceholderText(/filter student, roll, subject/i);
+    fireEvent.change(searchInput, { target: { value: 'Sara' } });
+
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+    expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
+
+    // Clear search
+    const clearBtn = screen.getByRole('button', { name: /clear search/i });
+    fireEvent.click(clearBtn);
+
+    expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+
+    // Switch view mode to Table
+    const tableToggle = screen.getByRole('button', { name: /table view/i });
+    fireEvent.click(tableToggle);
+    expect(screen.getAllByRole('table').length).toBeGreaterThanOrEqual(1);
+
+    // Switch back to Cards
+    const cardToggle = screen.getByRole('button', { name: /card view/i });
+    fireEvent.click(cardToggle);
+    expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+  });
+
+  test('opens and closes error inspection modal dialog', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/TypeError: Cannot read property of undefined/i)).toBeInTheDocument();
+    });
+
+    // Click the Inspect button for the error
+    const inspectButtons = screen.getAllByRole('button', { name: /inspect/i });
+    fireEvent.click(inspectButtons[0]);
+
+    // Modal should be open
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /incident details/i })).toBeInTheDocument();
+    expect(screen.getByText(/Stack Trace/i)).toBeInTheDocument();
+
+    // Close modal
+    const closeBtn = screen.getByRole('button', { name: /close dialog/i });
+    fireEvent.click(closeBtn);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('renders mobile swipe hint and maintains table container when toggling table view on mobile', async () => {
+    window.innerWidth = 375;
+    window.dispatchEvent(new Event('resize'));
+
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+    });
+
+    // On mobile, default view mode is cards
+    expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+
+    // Toggle to Table view
+    const tableToggle = screen.getByRole('button', { name: /table view/i });
+    fireEvent.click(tableToggle);
+
+    // Table wrapper is rendered with mobile scroll hint
+    const tableWrap = document.querySelector('.admin-table-wrap');
+    expect(tableWrap).toBeInTheDocument();
+    expect(screen.getAllByText(/swipe horizontally to view full table/i).length).toBeGreaterThanOrEqual(1);
+
+    // Switch back to Cards
+    const cardToggle = screen.getByRole('button', { name: /card view/i });
+    fireEvent.click(cardToggle);
+    expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+  });
+});

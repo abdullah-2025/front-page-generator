@@ -34,16 +34,63 @@ const AdminCustomTooltip = ({ active, payload, label }) => {
   );
 };
 
+const getVisiblePageNumbers = (current, total) => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, '...', total];
+  }
+  if (current >= total - 2) {
+    return [1, '...', total - 3, total - 2, total - 1, total];
+  }
+  return [1, '...', current - 1, current, current + 1, '...', total];
+};
+
 function AdminDashboard({ session, onLogout }) {
   const [summary, setSummary] = useState(null);
   const [visits, setVisits] = useState(null);
   const [downloads, setDownloads] = useState(null);
   const [errors, setErrors] = useState(null);
   const [errorFilter, setErrorFilter] = useState('all');
+  const [errorSearch, setErrorSearch] = useState('');
+  const [selectedError, setSelectedError] = useState(null);
+  const [copiedError, setCopiedError] = useState(false);
   const [downloadPage, setDownloadPage] = useState(1);
+  const [downloadSearch, setDownloadSearch] = useState('');
+  const [downloadViewMode, setDownloadViewMode] = useState('auto'); // 'auto' | 'cards' | 'table'
   const DOWNLOADS_PER_PAGE = 10;
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  const copyToClipboard = (text) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedError(true);
+      setTimeout(() => setCopiedError(false), 2000);
+    });
+  };
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const getRouteLabel = (route) => {
+    if (!route) return 'Other';
+    if (route === '/') return 'Home';
+    if (route === '/assignment') return 'Cover Page';
+    if (route === '/gpa') return 'GPA Calc';
+    if (route === '/admin') return 'Admin';
+    return route;
+  };
 
   const fetchWithAuth = useCallback(async (endpoint) => {
     const token = session?.access_token;
@@ -71,6 +118,7 @@ function AdminDashboard({ session, onLogout }) {
       setVisits(visitsData);
       setDownloads(downloadsData);
       setErrors(errorsData);
+      setLastUpdated(new Date());
     } catch (err) {
       setFetchError(err.message || 'Failed to load dashboard data');
     } finally {
@@ -138,22 +186,92 @@ function AdminDashboard({ session, onLogout }) {
   return (
     <main className="admin-page">
       <header className="admin-header">
-        <div>
-          <p className="admin-eyebrow">Admin Panel</p>
-          <h1>Dashboard</h1>
+        <div className="admin-header-branding">
+          <div className="admin-header-top-meta">
+            <a href="/" className="admin-home-link" title="Return to Front Page Generator">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Main App</span>
+            </a>
+            <span className="admin-status-indicator">
+              <span className="admin-status-dot" aria-hidden="true" />
+              Admin Portal
+            </span>
+            {session?.user?.email && (
+              <span className="admin-user-pill" title={session.user.email}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span className="admin-user-email">{session.user.email}</span>
+              </span>
+            )}
+          </div>
+          <div className="admin-header-title-row">
+            <h1>Dashboard</h1>
+            {lastUpdated && (
+              <span className="admin-last-sync">
+                Synced {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
         </div>
         <div className="admin-header-actions">
-          <button className="admin-refresh-btn" onClick={loadDashboard} disabled={loading}>
-            {loading ? 'Loading…' : '↻ Refresh'}
+          <button
+            type="button"
+            className="admin-refresh-btn"
+            onClick={loadDashboard}
+            disabled={loading}
+            aria-label="Refresh dashboard data"
+          >
+            <svg
+              className={`admin-btn-icon ${loading ? 'spinning' : ''}`}
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
-          <button className="admin-logout-btn" onClick={handleLogout}>
-            Logout
+          <button
+            type="button"
+            className="admin-logout-btn"
+            onClick={handleLogout}
+            aria-label="Log out of admin panel"
+          >
+            <svg
+              className="admin-btn-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>Logout</span>
           </button>
         </div>
       </header>
 
       {/* ─── Summary Cards ────────────────────────────────────────── */}
-      <section className="admin-summary-grid">
+      <section className="admin-summary-grid" aria-label="Key Performance Metrics">
         <div className="admin-summary-card card-visits">
           <div className="admin-card-header">
             <span className="admin-card-label">Unique Visits</span>
@@ -168,7 +286,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Unique visitors</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Unique visitors</span>
+              <span className="admin-metric-pill pill-blue">Audience</span>
+            </div>
           </div>
         </div>
 
@@ -184,7 +305,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Total route hits</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Total route hits</span>
+              <span className="admin-metric-pill pill-indigo">Traffic</span>
+            </div>
           </div>
         </div>
 
@@ -201,7 +325,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Generated cover pages</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Cover pages</span>
+              <span className="admin-metric-pill pill-amber">Files</span>
+            </div>
           </div>
         </div>
 
@@ -217,13 +344,16 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Calculations completed</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Calculations</span>
+              <span className="admin-metric-pill pill-emerald">Tools</span>
+            </div>
           </div>
         </div>
 
-        <div className="admin-summary-card card-errors">
+        <div className={`admin-summary-card card-errors ${summary?.total_errors > 0 ? 'has-errors' : 'healthy'}`}>
           <div className="admin-card-header">
-            <span className="admin-card-label">Error Logs</span>
+            <span className="admin-card-label">System Health</span>
             <div className="admin-card-icon icon-errors" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
@@ -233,33 +363,43 @@ function AdminDashboard({ session, onLogout }) {
             </div>
           </div>
           <div className="admin-card-body">
-            <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Tracked incidents</span>
+            <strong>{summary?.total_errors?.toLocaleString() ?? '0'}</strong>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">
+                {summary?.total_errors > 0 ? 'Tracked incidents' : 'Zero reported issues'}
+              </span>
+              <span className={`admin-metric-pill ${summary?.total_errors > 0 ? 'pill-rose' : 'pill-healthy'}`}>
+                {summary?.total_errors > 0 ? 'Attention' : 'Healthy'}
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ─── Charts ───────────────────────────────────────────────── */}
-      <section className="admin-charts-grid">
+      <section className="admin-charts-grid" aria-label="Analytics and Charts">
         {/* Daily Visits & Views Area Chart */}
         <div className="admin-chart-card admin-chart-wide">
           <div className="admin-chart-header">
             <div>
               <h3>Daily Traffic Trends</h3>
-              <span className="admin-chart-subtitle">Unique visitors and total page views over the last 30 days</span>
+              <span className="admin-chart-subtitle">Unique visitors and total page views (last 30 days)</span>
             </div>
             <div className="admin-chart-legend">
               <span className="admin-legend-pill">
-                <span className="admin-legend-dot dot-blue" /> Unique Visits
+                <span className="admin-legend-dot dot-blue" /> Visits
               </span>
               <span className="admin-legend-pill">
-                <span className="admin-legend-dot dot-indigo" /> Page Views
+                <span className="admin-legend-dot dot-indigo" /> Views
               </span>
             </div>
           </div>
           {visits?.daily_visits?.length > 0 ? (
-            <ResponsiveContainer width="100%" height={290}>
-              <AreaChart data={visits.daily_visits} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
+            <ResponsiveContainer width="100%" height={isMobile ? 240 : 290}>
+              <AreaChart
+                data={visits.daily_visits}
+                margin={{ top: 10, right: 10, left: isMobile ? -22 : -15, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="visitsGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.38} />
@@ -275,14 +415,17 @@ function AdminDashboard({ session, onLogout }) {
                   dataKey="date"
                   tickLine={false}
                   axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
                   tickFormatter={(d) => d.slice(5)}
+                  minTickGap={22}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   allowDecimals={false}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
+                  width={isMobile ? 32 : 40}
                 />
                 <Tooltip content={<AdminCustomTooltip />} />
                 <Area
@@ -293,7 +436,7 @@ function AdminDashboard({ session, onLogout }) {
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#visitsGradient)"
-                  activeDot={{ r: 6, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
                 />
                 <Area
                   type="monotone"
@@ -304,7 +447,7 @@ function AdminDashboard({ session, onLogout }) {
                   strokeDasharray="4 4"
                   fillOpacity={1}
                   fill="url(#viewsGradient)"
-                  activeDot={{ r: 5, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -318,12 +461,12 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Route Popularity</h3>
-              <span className="admin-chart-subtitle">Distribution of traffic across features</span>
+              <span className="admin-chart-subtitle">Distribution across features</span>
             </div>
           </div>
           {visits?.route_popularity?.length > 0 ? (
             <div className="admin-donut-container">
-              <ResponsiveContainer width="100%" height={210}>
+              <ResponsiveContainer width="100%" height={isMobile ? 190 : 210}>
                 <PieChart>
                   <Tooltip content={<AdminCustomTooltip />} />
                   <Pie
@@ -332,8 +475,8 @@ function AdminDashboard({ session, onLogout }) {
                     nameKey="route"
                     cx="50%"
                     cy="50%"
-                    innerRadius={58}
-                    outerRadius={88}
+                    innerRadius={isMobile ? 44 : 58}
+                    outerRadius={isMobile ? 70 : 88}
                     paddingAngle={3}
                     cornerRadius={5}
                   >
@@ -358,7 +501,7 @@ function AdminDashboard({ session, onLogout }) {
                         className="admin-route-legend-dot"
                         style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
                       />
-                      <span className="admin-route-legend-name">{item.route}</span>
+                      <span className="admin-route-legend-name">{getRouteLabel(item.route)}</span>
                       <span className="admin-route-legend-count">{item.count}</span>
                       <span className="admin-route-legend-pct">({pct}%)</span>
                     </div>
@@ -384,7 +527,7 @@ function AdminDashboard({ session, onLogout }) {
               <BarChart
                 data={downloads.subject_distribution.slice(0, 7)}
                 layout="vertical"
-                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+                margin={{ top: 5, right: 15, left: isMobile ? -5 : 10, bottom: 5 }}
               >
                 <defs>
                   <linearGradient id="subjectBarGrad" x1="0" y1="0" x2="1" y2="0">
@@ -393,17 +536,22 @@ function AdminDashboard({ session, onLogout }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} />
                 <YAxis
                   type="category"
                   dataKey="subject"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  width={130}
+                  tick={{ fontSize: isMobile ? 10.5 : 11, fill: '#475569' }}
+                  tickFormatter={(val) => {
+                    if (!val) return '—';
+                    const maxLen = isMobile ? 11 : 18;
+                    return val.length > maxLen ? `${val.slice(0, maxLen - 1)}…` : val;
+                  }}
+                  width={isMobile ? 85 : 130}
                 />
                 <Tooltip content={<AdminCustomTooltip />} />
-                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 8, 8, 0]} barSize={16} />
+                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 6, 6, 0]} barSize={15} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -416,14 +564,14 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Semester Distribution</h3>
-              <span className="admin-chart-subtitle">Downloads grouped by academic semester</span>
+              <span className="admin-chart-subtitle">Downloads by academic semester</span>
             </div>
           </div>
           {downloads?.semester_distribution?.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
                 data={downloads.semester_distribution}
-                margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                margin={{ top: 10, right: 15, left: isMobile ? -22 : -15, bottom: 5 }}
               >
                 <defs>
                   <linearGradient id="semesterBarGrad" x1="0" y1="0" x2="0" y2="1">
@@ -432,10 +580,28 @@ function AdminDashboard({ session, onLogout }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" vertical={false} />
-                <XAxis dataKey="semester" tickLine={false} axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }} tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis
+                  dataKey="semester"
+                  tickLine={false}
+                  axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tickFormatter={(s) => isMobile ? `S${s}` : `Sem ${s}`}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
+                  width={isMobile ? 30 : 40}
+                />
                 <Tooltip content={<AdminCustomTooltip />} />
-                <Bar dataKey="count" name="Downloads" fill="url(#semesterBarGrad)" radius={[8, 8, 0, 0]} barSize={26} />
+                <Bar
+                  dataKey="count"
+                  name="Downloads"
+                  fill="url(#semesterBarGrad)"
+                  radius={[6, 6, 0, 0]}
+                  barSize={isMobile ? 18 : 26}
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -444,59 +610,196 @@ function AdminDashboard({ session, onLogout }) {
         </div>
       </section>
 
-      {/* ─── Recent Downloads Table ───────────────────────────────── */}
-      <section className="admin-table-section">
+      {/* ─── Recent Downloads Section ─────────────────────────────── */}
+      <section className="admin-table-section" aria-label="Recent Cover Page Downloads">
         {(() => {
           const allDownloads = downloads?.downloads || [];
-          const totalDownloads = allDownloads.length;
-          const totalDownloadPages = Math.ceil(totalDownloads / DOWNLOADS_PER_PAGE) || 1;
+          const searchLower = downloadSearch.trim().toLowerCase();
+          const filteredDownloads = searchLower
+            ? allDownloads.filter(
+                (row) =>
+                  (row.student_name && row.student_name.toLowerCase().includes(searchLower)) ||
+                  (row.registration_number && row.registration_number.toLowerCase().includes(searchLower)) ||
+                  (row.subject && row.subject.toLowerCase().includes(searchLower)) ||
+                  (row.section && row.section.toLowerCase().includes(searchLower))
+              )
+            : allDownloads;
+
+          const totalFiltered = filteredDownloads.length;
+          const totalDownloadPages = Math.ceil(totalFiltered / DOWNLOADS_PER_PAGE) || 1;
           const downloadStartIndex = (downloadPage - 1) * DOWNLOADS_PER_PAGE;
-          const paginatedDownloads = allDownloads.slice(
+          const paginatedDownloads = filteredDownloads.slice(
             downloadStartIndex,
             downloadStartIndex + DOWNLOADS_PER_PAGE
           );
 
+          const isCardView = downloadViewMode === 'cards' || (downloadViewMode === 'auto' && isMobile);
+
           return (
             <>
               <div className="admin-table-header">
-                <h3>Recent Downloads</h3>
-                {totalDownloads > 0 && (
-                  <span className="admin-count-badge">{totalDownloads} total</span>
-                )}
-              </div>
-              {totalDownloads > 0 ? (
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Time</th>
-                        <th>User Name</th>
-                        <th>Roll #</th>
-                        <th>Subject</th>
-                        <th>Semester</th>
-                        <th>Section</th>
-                        <th>Assignment #</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedDownloads.map((row, i) => (
-                        <tr key={i}>
-                          <td>{formatTime(row.created_at)}</td>
-                          <td>{row.student_name || '—'}</td>
-                          <td>{row.registration_number || '—'}</td>
-                          <td>{row.subject || '—'}</td>
-                          <td>{row.semester || '—'}</td>
-                          <td>{row.section || '—'}</td>
-                          <td>{row.assignment_number || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="admin-table-title-group">
+                  <h3>Recent Downloads</h3>
+                  {allDownloads.length > 0 && (
+                    <span className="admin-count-badge">
+                      {searchLower ? `${totalFiltered} of ${allDownloads.length}` : `${allDownloads.length} total`}
+                    </span>
+                  )}
+                </div>
 
-                  {totalDownloads > DOWNLOADS_PER_PAGE && (
+                <div className="admin-downloads-toolbar">
+                  <div className="admin-search-box">
+                    <svg className="admin-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Filter student, roll, subject…"
+                      value={downloadSearch}
+                      onChange={(e) => {
+                        setDownloadSearch(e.target.value);
+                        setDownloadPage(1);
+                      }}
+                      aria-label="Filter downloads"
+                    />
+                    {downloadSearch && (
+                      <button
+                        type="button"
+                        className="admin-search-clear"
+                        onClick={() => {
+                          setDownloadSearch('');
+                          setDownloadPage(1);
+                        }}
+                        aria-label="Clear search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="admin-view-switcher" role="group" aria-label="Layout view mode">
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${isCardView ? 'active' : ''}`}
+                      onClick={() => setDownloadViewMode('cards')}
+                      title="Card View (best for mobile)"
+                      aria-label="Card View"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                      </svg>
+                      <span className="admin-toggle-label">Cards</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${!isCardView ? 'active' : ''}`}
+                      onClick={() => setDownloadViewMode('table')}
+                      title="Table View (best for wide screens)"
+                      aria-label="Table View"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                      </svg>
+                      <span className="admin-toggle-label">Table</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {totalFiltered > 0 ? (
+                <>
+                  {isCardView ? (
+                    <div className="admin-download-cards-list">
+                      {paginatedDownloads.map((row, i) => (
+                        <div key={row.id || i} className="admin-download-card">
+                          <div className="admin-dl-card-head">
+                            <div className="admin-dl-student-avatar" aria-hidden="true">
+                              {(row.student_name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <div className="admin-dl-student-meta">
+                              <span className="admin-dl-student-name">
+                                {row.student_name || 'Unnamed Student'}
+                              </span>
+                              <span className="admin-dl-roll-tag">
+                                {row.registration_number || 'No Roll #'}
+                              </span>
+                            </div>
+                            <span className="admin-dl-time">{formatTime(row.created_at)}</span>
+                          </div>
+
+                          <div className="admin-dl-subject-box">
+                            <span className="admin-dl-subject-label">Subject</span>
+                            <span className="admin-dl-subject-name">{row.subject || '—'}</span>
+                          </div>
+
+                          <div className="admin-dl-pills-row">
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Semester</span> {row.semester || '—'}
+                            </span>
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Section</span> {row.section || '—'}
+                            </span>
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Assign #</span> {row.assignment_number || '—'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {isMobile && (
+                        <div className="admin-table-scroll-hint" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="18 8 22 12 18 16" />
+                            <polyline points="6 8 2 12 6 16" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Swipe horizontally to view full table</span>
+                        </div>
+                      )}
+                      <div className="admin-table-wrap">
+                        <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Time</th>
+                            <th>Student Name</th>
+                            <th>Roll #</th>
+                            <th>Subject</th>
+                            <th>Semester</th>
+                            <th>Section</th>
+                            <th>Assignment #</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedDownloads.map((row, i) => (
+                            <tr key={row.id || i}>
+                              <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                              <td className="admin-cell-strong">{row.student_name || '—'}</td>
+                              <td><span className="admin-roll-badge">{row.registration_number || '—'}</span></td>
+                              <td className="admin-cell-subject">{row.subject || '—'}</td>
+                              <td>{row.semester || '—'}</td>
+                              <td>{row.section || '—'}</td>
+                              <td>{row.assignment_number || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    </>
+                  )}
+
+                  {totalFiltered > DOWNLOADS_PER_PAGE && (
                     <div className="admin-pagination">
                       <span className="admin-pagination-info">
-                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalDownloads)} of {totalDownloads}
+                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalFiltered)} of {totalFiltered}
                       </span>
                       <div className="admin-pagination-controls">
                         <button
@@ -504,84 +807,311 @@ function AdminDashboard({ session, onLogout }) {
                           className="admin-pagination-btn"
                           disabled={downloadPage === 1}
                           onClick={() => setDownloadPage((p) => Math.max(1, p - 1))}
+                          aria-label="Previous page"
                         >
-                          ← Previous
+                          ← Prev
                         </button>
-                        {Array.from({ length: totalDownloadPages }, (_, idx) => idx + 1).map((pageNum) => (
-                          <button
-                            key={pageNum}
-                            type="button"
-                            className={`admin-pagination-btn ${downloadPage === pageNum ? 'active' : ''}`}
-                            onClick={() => setDownloadPage(pageNum)}
-                          >
-                            {pageNum}
-                          </button>
-                        ))}
+                        {isMobile ? (
+                          <span className="admin-pagination-indicator">
+                            Page {downloadPage} / {totalDownloadPages}
+                          </span>
+                        ) : (
+                          getVisiblePageNumbers(downloadPage, totalDownloadPages).map((p, idx) =>
+                            p === '...' ? (
+                              <span key={`el-${idx}`} className="admin-pagination-ellipsis">…</span>
+                            ) : (
+                              <button
+                                key={p}
+                                type="button"
+                                className={`admin-pagination-btn ${downloadPage === p ? 'active' : ''}`}
+                                onClick={() => setDownloadPage(p)}
+                              >
+                                {p}
+                              </button>
+                            )
+                          )
+                        )}
                         <button
                           type="button"
                           className="admin-pagination-btn"
-                          disabled={downloadPage === totalDownloadPages}
+                          disabled={downloadPage >= totalDownloadPages}
                           onClick={() => setDownloadPage((p) => Math.min(totalDownloadPages, p + 1))}
+                          aria-label="Next page"
                         >
                           Next →
                         </button>
                       </div>
                     </div>
                   )}
-                </div>
+                </>
               ) : (
-                <p className="admin-empty">No downloads recorded yet.</p>
+                <p className="admin-empty">
+                  {searchLower ? `No downloads matching "${downloadSearch}".` : 'No downloads recorded yet.'}
+                </p>
               )}
             </>
           );
         })()}
       </section>
 
-      {/* ─── Error Logs Table ─────────────────────────────────────── */}
-      <section className="admin-table-section">
-        <div className="admin-table-header">
-          <h3>Error Logs</h3>
-          <div className="admin-error-filters">
-            {['all', 'frontend', 'backend'].map((f) => (
+      {/* ─── Incident & Error Logs Section ──────────────────────── */}
+      <section className="admin-table-section" aria-label="System Incident and Error Logs">
+        {(() => {
+          const allErrors = errors?.errors || [];
+          const searchLower = errorSearch.trim().toLowerCase();
+          const filteredErrors = searchLower
+            ? allErrors.filter(
+                (row) =>
+                  (row.error_message && row.error_message.toLowerCase().includes(searchLower)) ||
+                  (row.source && row.source.toLowerCase().includes(searchLower)) ||
+                  (row.stack_trace && row.stack_trace.toLowerCase().includes(searchLower))
+              )
+            : allErrors;
+
+          return (
+            <>
+              <div className="admin-table-header">
+                <div className="admin-table-title-group">
+                  <h3>Incident Logs</h3>
+                  {allErrors.length > 0 && (
+                    <span className="admin-count-badge">
+                      {searchLower ? `${filteredErrors.length} of ${allErrors.length}` : `${allErrors.length} total`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="admin-error-tools">
+                  <div className="admin-search-box">
+                    <svg className="admin-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Filter errors…"
+                      value={errorSearch}
+                      onChange={(e) => setErrorSearch(e.target.value)}
+                      aria-label="Filter error logs"
+                    />
+                    {errorSearch && (
+                      <button
+                        type="button"
+                        className="admin-search-clear"
+                        onClick={() => setErrorSearch('')}
+                        aria-label="Clear error search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="admin-error-filters" role="tablist" aria-label="Error source filter">
+                    {['all', 'frontend', 'backend'].map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={`admin-filter-btn ${errorFilter === f ? 'active' : ''}`}
+                        onClick={() => handleErrorFilterChange(f)}
+                      >
+                        {f.charAt(0).toUpperCase() + f.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {filteredErrors.length > 0 ? (
+                <>
+                  {isMobile ? (
+                    <div className="admin-error-cards-list">
+                      {filteredErrors.map((row, i) => (
+                        <div
+                          key={row.id || i}
+                          className={`admin-error-card ${row.source}`}
+                          onClick={() => setSelectedError(row)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`View error: ${row.error_message}`}
+                          onKeyDown={(e) => { if (e.key === 'Enter') setSelectedError(row); }}
+                        >
+                          <div className="admin-error-card-top">
+                            <span className={`admin-error-badge ${row.source}`}>
+                              {row.source}
+                            </span>
+                            <span className="admin-error-card-time">{formatTime(row.created_at)}</span>
+                          </div>
+                          <p className="admin-error-card-msg">{row.error_message}</p>
+                          <div className="admin-error-card-action">
+                            <span>Tap to view details & stack trace →</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {isMobile && (
+                        <div className="admin-table-scroll-hint" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="18 8 22 12 18 16" />
+                            <polyline points="6 8 2 12 6 16" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Swipe horizontally to view full table</span>
+                        </div>
+                      )}
+                      <div className="admin-table-wrap">
+                        <table className="admin-table admin-errors-table">
+                          <thead>
+                            <tr>
+                              <th>Source</th>
+                              <th>Message</th>
+                              <th>Time</th>
+                              <th>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredErrors.map((row, i) => (
+                              <tr
+                                key={row.id || i}
+                                className="admin-error-row-clickable"
+                                onClick={() => setSelectedError(row)}
+                              >
+                                <td>
+                                  <span className={`admin-error-badge ${row.source}`}>
+                                    {row.source}
+                                  </span>
+                                </td>
+                                <td className="admin-error-msg" title={row.error_message}>
+                                  {row.error_message}
+                                </td>
+                                <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="admin-inspect-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedError(row);
+                                    }}
+                                    aria-label="Inspect error details"
+                                  >
+                                    Inspect
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p className="admin-empty">
+                  {searchLower ? `No error logs matching "${errorSearch}".` : 'No errors recorded. System healthy!'}
+                </p>
+              )}
+            </>
+          );
+        })()}
+      </section>
+
+      {/* ─── Error Details Modal / Bottom Drawer ─────────────────── */}
+      {selectedError && (
+        <div
+          className="admin-modal-backdrop"
+          onClick={() => setSelectedError(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-modal-title"
+        >
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div className="admin-modal-title-wrap">
+                <span className={`admin-error-badge ${selectedError.source}`}>
+                  {selectedError.source}
+                </span>
+                <h3 id="admin-modal-title">Incident Details</h3>
+              </div>
               <button
-                key={f}
-                className={`admin-filter-btn ${errorFilter === f ? 'active' : ''}`}
-                onClick={() => handleErrorFilterChange(f)}
+                type="button"
+                className="admin-modal-close-btn"
+                onClick={() => setSelectedError(null)}
+                aria-label="Close dialog"
               >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
+                ✕
               </button>
-            ))}
+            </div>
+
+            <div className="admin-modal-body">
+              <div className="admin-modal-meta-row">
+                <span className="admin-modal-meta-item">
+                  <strong>Logged At:</strong> {formatTime(selectedError.created_at)}
+                </span>
+                {selectedError.id && (
+                  <span className="admin-modal-meta-item">
+                    <strong>Incident ID:</strong> #{selectedError.id}
+                  </span>
+                )}
+              </div>
+
+              <div className="admin-modal-section">
+                <div className="admin-modal-sec-header">
+                  <span className="admin-modal-sec-title">Error Message</span>
+                  <button
+                    type="button"
+                    className="admin-copy-btn"
+                    onClick={() => copyToClipboard(selectedError.error_message)}
+                  >
+                    {copiedError ? '✓ Copied' : 'Copy'}
+                  </button>
+                </div>
+                <div className="admin-modal-code-box">
+                  <code>{selectedError.error_message}</code>
+                </div>
+              </div>
+
+              {selectedError.stack_trace && (
+                <div className="admin-modal-section">
+                  <div className="admin-modal-sec-header">
+                    <span className="admin-modal-sec-title">Stack Trace</span>
+                    <button
+                      type="button"
+                      className="admin-copy-btn"
+                      onClick={() => copyToClipboard(selectedError.stack_trace)}
+                    >
+                      Copy Stack
+                    </button>
+                  </div>
+                  <pre className="admin-modal-stack-box">
+                    <code>{selectedError.stack_trace}</code>
+                  </pre>
+                </div>
+              )}
+
+              {selectedError.input_params && (
+                <div className="admin-modal-section">
+                  <span className="admin-modal-sec-title">Input Parameters</span>
+                  <pre className="admin-modal-stack-box">
+                    <code>{JSON.stringify(selectedError.input_params, null, 2)}</code>
+                  </pre>
+                </div>
+              )}
+            </div>
+
+            <div className="admin-modal-footer">
+              <button
+                type="button"
+                className="admin-modal-done-btn"
+                onClick={() => setSelectedError(null)}
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
-        {errors?.errors?.length > 0 ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Source</th>
-                  <th>Message</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {errors.errors.map((row, i) => (
-                  <tr key={row.id || i}>
-                    <td>
-                      <span className={`admin-error-badge ${row.source}`}>
-                        {row.source}
-                      </span>
-                    </td>
-                    <td className="admin-error-msg">{row.error_message}</td>
-                    <td>{formatTime(row.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="admin-empty">No errors recorded yet.</p>
-        )}
-      </section>
+      )}
     </main>
   );
 }
