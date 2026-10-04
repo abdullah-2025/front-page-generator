@@ -803,13 +803,14 @@ button.admin-password-toggle:active:not(:disabled) {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  width: 100%;
 }
 
 .admin-route-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px 8px;
   width: 100%;
   margin-top: 4px;
 }
@@ -818,14 +819,15 @@ button.admin-password-toggle:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 9px;
   border-radius: 8px;
   background: #f8fafc;
   border: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-main);
   transition: all 0.2s ease;
+  max-width: 100%;
 }
 
 .admin-route-legend-item:hover {
@@ -1222,8 +1224,18 @@ button.admin-pagination-btn:disabled {
   }
   .admin-chart-card,
   .admin-table-section {
-    padding: 16px;
+    padding: 16px 14px;
     border-radius: 18px;
+  }
+  .admin-chart-header {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .admin-chart-card h3 {
+    font-size: 15px;
+  }
+  .admin-chart-subtitle {
+    font-size: 12px;
   }
   .admin-table-header {
     flex-direction: column;
@@ -1271,6 +1283,15 @@ button.admin-pagination-btn:disabled {
   }
   .admin-summary-card.card-errors .admin-card-subtext {
     justify-content: space-between;
+  }
+  .admin-chart-card,
+  .admin-table-section {
+    padding: 14px 10px;
+    border-radius: 14px;
+  }
+  .admin-chart-legend {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 

@@ -45,6 +45,26 @@ function AdminDashboard({ session, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const getRouteLabel = (route) => {
+    if (!route) return 'Other';
+    if (route === '/') return 'Home';
+    if (route === '/assignment') return 'Cover Page';
+    if (route === '/gpa') return 'GPA Calc';
+    if (route === '/admin') return 'Admin';
+    return route;
+  };
 
   const fetchWithAuth = useCallback(async (endpoint) => {
     const token = session?.access_token;
@@ -331,26 +351,29 @@ function AdminDashboard({ session, onLogout }) {
       </section>
 
       {/* ─── Charts ───────────────────────────────────────────────── */}
-      <section className="admin-charts-grid">
+      <section className="admin-charts-grid" aria-label="Analytics and Charts">
         {/* Daily Visits & Views Area Chart */}
         <div className="admin-chart-card admin-chart-wide">
           <div className="admin-chart-header">
             <div>
               <h3>Daily Traffic Trends</h3>
-              <span className="admin-chart-subtitle">Unique visitors and total page views over the last 30 days</span>
+              <span className="admin-chart-subtitle">Unique visitors and total page views (last 30 days)</span>
             </div>
             <div className="admin-chart-legend">
               <span className="admin-legend-pill">
-                <span className="admin-legend-dot dot-blue" /> Unique Visits
+                <span className="admin-legend-dot dot-blue" /> Visits
               </span>
               <span className="admin-legend-pill">
-                <span className="admin-legend-dot dot-indigo" /> Page Views
+                <span className="admin-legend-dot dot-indigo" /> Views
               </span>
             </div>
           </div>
           {visits?.daily_visits?.length > 0 ? (
-            <ResponsiveContainer width="100%" height={290}>
-              <AreaChart data={visits.daily_visits} margin={{ top: 10, right: 15, left: -15, bottom: 0 }}>
+            <ResponsiveContainer width="100%" height={isMobile ? 240 : 290}>
+              <AreaChart
+                data={visits.daily_visits}
+                margin={{ top: 10, right: 10, left: isMobile ? -22 : -15, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="visitsGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.38} />
@@ -366,14 +389,17 @@ function AdminDashboard({ session, onLogout }) {
                   dataKey="date"
                   tickLine={false}
                   axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
                   tickFormatter={(d) => d.slice(5)}
+                  minTickGap={22}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   allowDecimals={false}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
+                  width={isMobile ? 32 : 40}
                 />
                 <Tooltip content={<AdminCustomTooltip />} />
                 <Area
@@ -384,7 +410,7 @@ function AdminDashboard({ session, onLogout }) {
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#visitsGradient)"
-                  activeDot={{ r: 6, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 2 }}
                 />
                 <Area
                   type="monotone"
@@ -395,7 +421,7 @@ function AdminDashboard({ session, onLogout }) {
                   strokeDasharray="4 4"
                   fillOpacity={1}
                   fill="url(#viewsGradient)"
-                  activeDot={{ r: 5, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: '#818cf8', stroke: '#ffffff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -409,12 +435,12 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Route Popularity</h3>
-              <span className="admin-chart-subtitle">Distribution of traffic across features</span>
+              <span className="admin-chart-subtitle">Distribution across features</span>
             </div>
           </div>
           {visits?.route_popularity?.length > 0 ? (
             <div className="admin-donut-container">
-              <ResponsiveContainer width="100%" height={210}>
+              <ResponsiveContainer width="100%" height={isMobile ? 190 : 210}>
                 <PieChart>
                   <Tooltip content={<AdminCustomTooltip />} />
                   <Pie
@@ -423,8 +449,8 @@ function AdminDashboard({ session, onLogout }) {
                     nameKey="route"
                     cx="50%"
                     cy="50%"
-                    innerRadius={58}
-                    outerRadius={88}
+                    innerRadius={isMobile ? 44 : 58}
+                    outerRadius={isMobile ? 70 : 88}
                     paddingAngle={3}
                     cornerRadius={5}
                   >
@@ -449,7 +475,7 @@ function AdminDashboard({ session, onLogout }) {
                         className="admin-route-legend-dot"
                         style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
                       />
-                      <span className="admin-route-legend-name">{item.route}</span>
+                      <span className="admin-route-legend-name">{getRouteLabel(item.route)}</span>
                       <span className="admin-route-legend-count">{item.count}</span>
                       <span className="admin-route-legend-pct">({pct}%)</span>
                     </div>
@@ -475,7 +501,7 @@ function AdminDashboard({ session, onLogout }) {
               <BarChart
                 data={downloads.subject_distribution.slice(0, 7)}
                 layout="vertical"
-                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+                margin={{ top: 5, right: 15, left: isMobile ? -5 : 10, bottom: 5 }}
               >
                 <defs>
                   <linearGradient id="subjectBarGrad" x1="0" y1="0" x2="1" y2="0">
@@ -484,17 +510,22 @@ function AdminDashboard({ session, onLogout }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} />
                 <YAxis
                   type="category"
                   dataKey="subject"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  width={130}
+                  tick={{ fontSize: isMobile ? 10.5 : 11, fill: '#475569' }}
+                  tickFormatter={(val) => {
+                    if (!val) return '—';
+                    const maxLen = isMobile ? 11 : 18;
+                    return val.length > maxLen ? `${val.slice(0, maxLen - 1)}…` : val;
+                  }}
+                  width={isMobile ? 85 : 130}
                 />
                 <Tooltip content={<AdminCustomTooltip />} />
-                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 8, 8, 0]} barSize={16} />
+                <Bar dataKey="count" name="Downloads" fill="url(#subjectBarGrad)" radius={[0, 6, 6, 0]} barSize={15} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -507,14 +538,14 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Semester Distribution</h3>
-              <span className="admin-chart-subtitle">Downloads grouped by academic semester</span>
+              <span className="admin-chart-subtitle">Downloads by academic semester</span>
             </div>
           </div>
           {downloads?.semester_distribution?.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
                 data={downloads.semester_distribution}
-                margin={{ top: 10, right: 15, left: -15, bottom: 5 }}
+                margin={{ top: 10, right: 15, left: isMobile ? -22 : -15, bottom: 5 }}
               >
                 <defs>
                   <linearGradient id="semesterBarGrad" x1="0" y1="0" x2="0" y2="1">
@@ -523,10 +554,28 @@ function AdminDashboard({ session, onLogout }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(203, 213, 225, 0.4)" vertical={false} />
-                <XAxis dataKey="semester" tickLine={false} axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }} tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                <XAxis
+                  dataKey="semester"
+                  tickLine={false}
+                  axisLine={{ stroke: 'rgba(203, 213, 225, 0.8)' }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tickFormatter={(s) => isMobile ? `S${s}` : `Sem ${s}`}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: isMobile ? 10 : 11, fill: '#64748b' }}
+                  width={isMobile ? 30 : 40}
+                />
                 <Tooltip content={<AdminCustomTooltip />} />
-                <Bar dataKey="count" name="Downloads" fill="url(#semesterBarGrad)" radius={[8, 8, 0, 0]} barSize={26} />
+                <Bar
+                  dataKey="count"
+                  name="Downloads"
+                  fill="url(#semesterBarGrad)"
+                  radius={[6, 6, 0, 0]}
+                  barSize={isMobile ? 18 : 26}
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (
