@@ -34,6 +34,19 @@ const AdminCustomTooltip = ({ active, payload, label }) => {
   );
 };
 
+const getVisiblePageNumbers = (current, total) => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, '...', total];
+  }
+  if (current >= total - 2) {
+    return [1, '...', total - 3, total - 2, total - 1, total];
+  }
+  return [1, '...', current - 1, current, current + 1, '...', total];
+};
+
 function AdminDashboard({ session, onLogout }) {
   const [summary, setSummary] = useState(null);
   const [visits, setVisits] = useState(null);
@@ -41,6 +54,8 @@ function AdminDashboard({ session, onLogout }) {
   const [errors, setErrors] = useState(null);
   const [errorFilter, setErrorFilter] = useState('all');
   const [downloadPage, setDownloadPage] = useState(1);
+  const [downloadSearch, setDownloadSearch] = useState('');
+  const [downloadViewMode, setDownloadViewMode] = useState('auto'); // 'auto' | 'cards' | 'table'
   const DOWNLOADS_PER_PAGE = 10;
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
@@ -584,59 +599,184 @@ function AdminDashboard({ session, onLogout }) {
         </div>
       </section>
 
-      {/* ─── Recent Downloads Table ───────────────────────────────── */}
-      <section className="admin-table-section">
+      {/* ─── Recent Downloads Section ─────────────────────────────── */}
+      <section className="admin-table-section" aria-label="Recent Cover Page Downloads">
         {(() => {
           const allDownloads = downloads?.downloads || [];
-          const totalDownloads = allDownloads.length;
-          const totalDownloadPages = Math.ceil(totalDownloads / DOWNLOADS_PER_PAGE) || 1;
+          const searchLower = downloadSearch.trim().toLowerCase();
+          const filteredDownloads = searchLower
+            ? allDownloads.filter(
+                (row) =>
+                  (row.student_name && row.student_name.toLowerCase().includes(searchLower)) ||
+                  (row.registration_number && row.registration_number.toLowerCase().includes(searchLower)) ||
+                  (row.subject && row.subject.toLowerCase().includes(searchLower)) ||
+                  (row.section && row.section.toLowerCase().includes(searchLower))
+              )
+            : allDownloads;
+
+          const totalFiltered = filteredDownloads.length;
+          const totalDownloadPages = Math.ceil(totalFiltered / DOWNLOADS_PER_PAGE) || 1;
           const downloadStartIndex = (downloadPage - 1) * DOWNLOADS_PER_PAGE;
-          const paginatedDownloads = allDownloads.slice(
+          const paginatedDownloads = filteredDownloads.slice(
             downloadStartIndex,
             downloadStartIndex + DOWNLOADS_PER_PAGE
           );
 
+          const isCardView = downloadViewMode === 'cards' || (downloadViewMode === 'auto' && isMobile);
+
           return (
             <>
               <div className="admin-table-header">
-                <h3>Recent Downloads</h3>
-                {totalDownloads > 0 && (
-                  <span className="admin-count-badge">{totalDownloads} total</span>
-                )}
-              </div>
-              {totalDownloads > 0 ? (
-                <div className="admin-table-wrap">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Time</th>
-                        <th>User Name</th>
-                        <th>Roll #</th>
-                        <th>Subject</th>
-                        <th>Semester</th>
-                        <th>Section</th>
-                        <th>Assignment #</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedDownloads.map((row, i) => (
-                        <tr key={i}>
-                          <td>{formatTime(row.created_at)}</td>
-                          <td>{row.student_name || '—'}</td>
-                          <td>{row.registration_number || '—'}</td>
-                          <td>{row.subject || '—'}</td>
-                          <td>{row.semester || '—'}</td>
-                          <td>{row.section || '—'}</td>
-                          <td>{row.assignment_number || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="admin-table-title-group">
+                  <h3>Recent Downloads</h3>
+                  {allDownloads.length > 0 && (
+                    <span className="admin-count-badge">
+                      {searchLower ? `${totalFiltered} of ${allDownloads.length}` : `${allDownloads.length} total`}
+                    </span>
+                  )}
+                </div>
 
-                  {totalDownloads > DOWNLOADS_PER_PAGE && (
+                <div className="admin-downloads-toolbar">
+                  <div className="admin-search-box">
+                    <svg className="admin-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Filter student, roll, subject…"
+                      value={downloadSearch}
+                      onChange={(e) => {
+                        setDownloadSearch(e.target.value);
+                        setDownloadPage(1);
+                      }}
+                      aria-label="Filter downloads"
+                    />
+                    {downloadSearch && (
+                      <button
+                        type="button"
+                        className="admin-search-clear"
+                        onClick={() => {
+                          setDownloadSearch('');
+                          setDownloadPage(1);
+                        }}
+                        aria-label="Clear search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="admin-view-switcher" role="group" aria-label="Layout view mode">
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${isCardView ? 'active' : ''}`}
+                      onClick={() => setDownloadViewMode('cards')}
+                      title="Card View (best for mobile)"
+                      aria-label="Card View"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                      </svg>
+                      <span className="admin-toggle-label">Cards</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${!isCardView ? 'active' : ''}`}
+                      onClick={() => setDownloadViewMode('table')}
+                      title="Table View (best for wide screens)"
+                      aria-label="Table View"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                      </svg>
+                      <span className="admin-toggle-label">Table</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {totalFiltered > 0 ? (
+                <>
+                  {isCardView ? (
+                    <div className="admin-download-cards-list">
+                      {paginatedDownloads.map((row, i) => (
+                        <div key={row.id || i} className="admin-download-card">
+                          <div className="admin-dl-card-head">
+                            <div className="admin-dl-student-avatar" aria-hidden="true">
+                              {(row.student_name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <div className="admin-dl-student-meta">
+                              <span className="admin-dl-student-name">
+                                {row.student_name || 'Unnamed Student'}
+                              </span>
+                              <span className="admin-dl-roll-tag">
+                                {row.registration_number || 'No Roll #'}
+                              </span>
+                            </div>
+                            <span className="admin-dl-time">{formatTime(row.created_at)}</span>
+                          </div>
+
+                          <div className="admin-dl-subject-box">
+                            <span className="admin-dl-subject-label">Subject</span>
+                            <span className="admin-dl-subject-name">{row.subject || '—'}</span>
+                          </div>
+
+                          <div className="admin-dl-pills-row">
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Semester</span> {row.semester || '—'}
+                            </span>
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Section</span> {row.section || '—'}
+                            </span>
+                            <span className="admin-dl-pill">
+                              <span className="pill-k">Assign #</span> {row.assignment_number || '—'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="admin-table-wrap">
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Time</th>
+                            <th>Student Name</th>
+                            <th>Roll #</th>
+                            <th>Subject</th>
+                            <th>Semester</th>
+                            <th>Section</th>
+                            <th>Assignment #</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedDownloads.map((row, i) => (
+                            <tr key={row.id || i}>
+                              <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                              <td className="admin-cell-strong">{row.student_name || '—'}</td>
+                              <td><span className="admin-roll-badge">{row.registration_number || '—'}</span></td>
+                              <td className="admin-cell-subject">{row.subject || '—'}</td>
+                              <td>{row.semester || '—'}</td>
+                              <td>{row.section || '—'}</td>
+                              <td>{row.assignment_number || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {totalFiltered > DOWNLOADS_PER_PAGE && (
                     <div className="admin-pagination">
                       <span className="admin-pagination-info">
-                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalDownloads)} of {totalDownloads}
+                        Showing {downloadStartIndex + 1}–{Math.min(downloadStartIndex + DOWNLOADS_PER_PAGE, totalFiltered)} of {totalFiltered}
                       </span>
                       <div className="admin-pagination-controls">
                         <button
@@ -644,33 +784,47 @@ function AdminDashboard({ session, onLogout }) {
                           className="admin-pagination-btn"
                           disabled={downloadPage === 1}
                           onClick={() => setDownloadPage((p) => Math.max(1, p - 1))}
+                          aria-label="Previous page"
                         >
-                          ← Previous
+                          ← Prev
                         </button>
-                        {Array.from({ length: totalDownloadPages }, (_, idx) => idx + 1).map((pageNum) => (
-                          <button
-                            key={pageNum}
-                            type="button"
-                            className={`admin-pagination-btn ${downloadPage === pageNum ? 'active' : ''}`}
-                            onClick={() => setDownloadPage(pageNum)}
-                          >
-                            {pageNum}
-                          </button>
-                        ))}
+                        {isMobile ? (
+                          <span className="admin-pagination-indicator">
+                            Page {downloadPage} / {totalDownloadPages}
+                          </span>
+                        ) : (
+                          getVisiblePageNumbers(downloadPage, totalDownloadPages).map((p, idx) =>
+                            p === '...' ? (
+                              <span key={`el-${idx}`} className="admin-pagination-ellipsis">…</span>
+                            ) : (
+                              <button
+                                key={p}
+                                type="button"
+                                className={`admin-pagination-btn ${downloadPage === p ? 'active' : ''}`}
+                                onClick={() => setDownloadPage(p)}
+                              >
+                                {p}
+                              </button>
+                            )
+                          )
+                        )}
                         <button
                           type="button"
                           className="admin-pagination-btn"
-                          disabled={downloadPage === totalDownloadPages}
+                          disabled={downloadPage >= totalDownloadPages}
                           onClick={() => setDownloadPage((p) => Math.min(totalDownloadPages, p + 1))}
+                          aria-label="Next page"
                         >
                           Next →
                         </button>
                       </div>
                     </div>
                   )}
-                </div>
+                </>
               ) : (
-                <p className="admin-empty">No downloads recorded yet.</p>
+                <p className="admin-empty">
+                  {searchLower ? `No downloads matching "${downloadSearch}".` : 'No downloads recorded yet.'}
+                </p>
               )}
             </>
           );

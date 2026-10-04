@@ -860,6 +860,8 @@ button.admin-password-toggle:active:not(:disabled) {
 
 /* ─── Tables ────────────────────────────────────────────────────────────── */
 
+/* ─── Tables & Downloads ────────────────────────────────────────────────── */
+
 .admin-table-section {
   margin-bottom: 24px;
   padding: 22px;
@@ -882,15 +884,289 @@ button.admin-password-toggle:active:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
+.admin-table-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-table-title-group h3,
 .admin-table-header h3 {
   font-size: 16px;
   font-weight: 700;
   color: var(--primary);
   margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.admin-downloads-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 230px;
+}
+
+.admin-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.admin-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 8px 32px 8px 34px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-main);
+  background: #f8fafc;
+  transition: all 0.2s ease;
+}
+
+.admin-search-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.admin-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #e2e8f0 !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.admin-search-clear:hover {
+  background: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.admin-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.admin-view-toggle-btn {
+  width: auto !important;
+  height: auto !important;
+  min-width: unset !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: none !important;
+  transition: all 0.2s ease;
+}
+
+.admin-view-toggle-btn:hover {
+  color: var(--primary) !important;
+}
+
+.admin-view-toggle-btn.active {
+  background: #ffffff !important;
+  color: var(--primary) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ─── Mobile Download Cards ─────────────────────────────────────────────── */
+
+.admin-download-cards-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.admin-download-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: all 0.2s ease;
+}
+
+.admin-download-card:hover {
+  border-color: rgba(59, 130, 246, 0.4);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+
+.admin-dl-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-dl-student-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3b82f6, #1e3a8a);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-dl-student-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-dl-student-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-dl-roll-tag {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.admin-dl-time {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.admin-dl-subject-box {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+.admin-dl-subject-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.admin-dl-subject-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-dl-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-dl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.pill-k {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.admin-cell-nowrap {
+  white-space: nowrap;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.admin-cell-strong {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.admin-roll-badge {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11.5px;
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.admin-cell-subject {
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .admin-error-filters {
@@ -928,6 +1204,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-table {
@@ -983,7 +1260,6 @@ button.admin-password-toggle:active:not(:disabled) {
   white-space: nowrap;
 }
 
-
 .admin-count-badge {
   font-size: 12px;
   font-weight: 600;
@@ -1005,10 +1281,11 @@ button.admin-password-toggle:active:not(:disabled) {
   padding: 14px 18px;
   border-top: 1px solid var(--border);
   background: #ffffff;
+  border-radius: 0 0 16px 16px;
 }
 
 .admin-pagination-info {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -1017,6 +1294,23 @@ button.admin-password-toggle:active:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.admin-pagination-indicator {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  padding: 5px 12px;
+  background: #eff6ff;
+  border-radius: 8px;
+  border: 1px solid #bfdbfe;
+}
+
+.admin-pagination-ellipsis {
+  color: #94a3b8;
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 13px;
 }
 
 button.admin-pagination-btn {
@@ -1239,8 +1533,45 @@ button.admin-pagination-btn:disabled {
   }
   .admin-table-header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .admin-table-title-group {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .admin-downloads-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+  .admin-search-box {
+    width: 100%;
+  }
+  .admin-view-switcher {
+    width: 100%;
+    display: flex;
+  }
+  .admin-view-toggle-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .admin-download-cards-list {
+    grid-template-columns: 1fr;
+  }
+  .admin-pagination {
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
+    padding: 12px;
+  }
+  .admin-pagination-info {
+    text-align: center;
+  }
+  .admin-pagination-controls {
+    justify-content: space-between;
+    width: 100%;
   }
 }
 
@@ -1292,6 +1623,26 @@ button.admin-pagination-btn:disabled {
   .admin-chart-legend {
     width: 100%;
     justify-content: flex-start;
+  }
+  .admin-download-card {
+    padding: 12px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+  .admin-dl-student-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .admin-dl-student-name {
+    font-size: 13px;
+  }
+  .admin-dl-subject-box {
+    padding: 6px 10px;
+  }
+  .admin-toggle-label {
+    font-size: 11px;
   }
 }
 
