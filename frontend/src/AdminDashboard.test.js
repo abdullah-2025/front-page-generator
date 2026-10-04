@@ -220,4 +220,32 @@ describe('AdminDashboard Component', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  test('renders mobile swipe hint and maintains table container when toggling table view on mobile', async () => {
+    window.innerWidth = 375;
+    window.dispatchEvent(new Event('resize'));
+
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+    });
+
+    // On mobile, default view mode is cards
+    expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+
+    // Toggle to Table view
+    const tableToggle = screen.getByRole('button', { name: /table view/i });
+    fireEvent.click(tableToggle);
+
+    // Table wrapper is rendered with mobile scroll hint
+    const tableWrap = document.querySelector('.admin-table-wrap');
+    expect(tableWrap).toBeInTheDocument();
+    expect(screen.getAllByText(/swipe horizontally to view full table/i).length).toBeGreaterThanOrEqual(1);
+
+    // Switch back to Cards
+    const cardToggle = screen.getByRole('button', { name: /card view/i });
+    fireEvent.click(cardToggle);
+    expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+  });
 });

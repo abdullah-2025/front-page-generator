@@ -273,6 +273,8 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-page {
   width: min(1200px, 100%);
+  max-width: 100%;
+  min-width: 0;
   min-height: calc(100vh - 80px);
   color: #ffffff;
   animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
@@ -870,6 +872,10 @@ button.admin-password-toggle:active:not(:disabled) {
   border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow: var(--shadow);
   color: var(--text-main);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .admin-table-section > h3 {
@@ -1202,14 +1208,64 @@ button.admin-password-toggle:active:not(:disabled) {
   color: #ffffff;
 }
 
+.admin-table-scroll-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(30, 58, 138, 0.07);
+  border: 1px solid rgba(30, 58, 138, 0.14);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+  width: fit-content;
+}
+
+.admin-table-scroll-hint svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
 .admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  display: block;
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 rgba(241, 245, 249, 0.8);
+}
+
+.admin-table-wrap::-webkit-scrollbar {
+  height: 6px;
+}
+
+.admin-table-wrap::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.8);
+  border-radius: 999px;
+}
+
+.admin-table-wrap::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.admin-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 .admin-table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
+}
+
+.admin-table.admin-errors-table {
+  min-width: 580px;
 }
 
 .admin-table th,
@@ -1838,6 +1894,22 @@ button.admin-pagination-btn:disabled {
   .admin-table-section {
     padding: 16px 14px;
     border-radius: 18px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .admin-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 10px 10px;
+    font-size: 12.5px;
+  }
+  .admin-table th {
+    font-size: 10.5px;
   }
   .admin-chart-header {
     gap: 12px;
@@ -1964,6 +2036,9 @@ button.admin-pagination-btn:disabled {
   .admin-table-section {
     padding: 14px 10px;
     border-radius: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
   .admin-chart-legend {
     width: 100%;

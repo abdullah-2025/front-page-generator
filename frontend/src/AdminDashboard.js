@@ -754,8 +754,19 @@ function AdminDashboard({ session, onLogout }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="admin-table-wrap">
-                      <table className="admin-table">
+                    <>
+                      {isMobile && (
+                        <div className="admin-table-scroll-hint" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="18 8 22 12 18 16" />
+                            <polyline points="6 8 2 12 6 16" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Swipe horizontally to view full table</span>
+                        </div>
+                      )}
+                      <div className="admin-table-wrap">
+                        <table className="admin-table">
                         <thead>
                           <tr>
                             <th>Time</th>
@@ -782,6 +793,7 @@ function AdminDashboard({ session, onLogout }) {
                         </tbody>
                       </table>
                     </div>
+                    </>
                   )}
 
                   {totalFiltered > DOWNLOADS_PER_PAGE && (
@@ -937,50 +949,62 @@ function AdminDashboard({ session, onLogout }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="admin-table-wrap">
-                      <table className="admin-table admin-errors-table">
-                        <thead>
-                          <tr>
-                            <th>Source</th>
-                            <th>Message</th>
-                            <th>Time</th>
-                            <th>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredErrors.map((row, i) => (
-                            <tr
-                              key={row.id || i}
-                              className="admin-error-row-clickable"
-                              onClick={() => setSelectedError(row)}
-                            >
-                              <td>
-                                <span className={`admin-error-badge ${row.source}`}>
-                                  {row.source}
-                                </span>
-                              </td>
-                              <td className="admin-error-msg" title={row.error_message}>
-                                {row.error_message}
-                              </td>
-                              <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="admin-inspect-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedError(row);
-                                  }}
-                                  aria-label="Inspect error details"
-                                >
-                                  Inspect
-                                </button>
-                              </td>
+                    <>
+                      {isMobile && (
+                        <div className="admin-table-scroll-hint" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="18 8 22 12 18 16" />
+                            <polyline points="6 8 2 12 6 16" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Swipe horizontally to view full table</span>
+                        </div>
+                      )}
+                      <div className="admin-table-wrap">
+                        <table className="admin-table admin-errors-table">
+                          <thead>
+                            <tr>
+                              <th>Source</th>
+                              <th>Message</th>
+                              <th>Time</th>
+                              <th>Action</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {filteredErrors.map((row, i) => (
+                              <tr
+                                key={row.id || i}
+                                className="admin-error-row-clickable"
+                                onClick={() => setSelectedError(row)}
+                              >
+                                <td>
+                                  <span className={`admin-error-badge ${row.source}`}>
+                                    {row.source}
+                                  </span>
+                                </td>
+                                <td className="admin-error-msg" title={row.error_message}>
+                                  {row.error_message}
+                                </td>
+                                <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="admin-inspect-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedError(row);
+                                    }}
+                                    aria-label="Inspect error details"
+                                  >
+                                    Inspect
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </>
               ) : (
