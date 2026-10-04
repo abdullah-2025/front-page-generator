@@ -225,7 +225,7 @@ function AdminDashboard({ session, onLogout }) {
       </header>
 
       {/* ─── Summary Cards ────────────────────────────────────────── */}
-      <section className="admin-summary-grid">
+      <section className="admin-summary-grid" aria-label="Key Performance Metrics">
         <div className="admin-summary-card card-visits">
           <div className="admin-card-header">
             <span className="admin-card-label">Unique Visits</span>
@@ -240,7 +240,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_visits?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Unique visitors</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Unique visitors</span>
+              <span className="admin-metric-pill pill-blue">Audience</span>
+            </div>
           </div>
         </div>
 
@@ -256,7 +259,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_page_views?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Total route hits</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Total route hits</span>
+              <span className="admin-metric-pill pill-indigo">Traffic</span>
+            </div>
           </div>
         </div>
 
@@ -273,7 +279,10 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_downloads?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Generated cover pages</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Cover pages</span>
+              <span className="admin-metric-pill pill-amber">Files</span>
+            </div>
           </div>
         </div>
 
@@ -289,13 +298,16 @@ function AdminDashboard({ session, onLogout }) {
           </div>
           <div className="admin-card-body">
             <strong>{summary?.total_gpa_calculations?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Calculations completed</span>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">Calculations</span>
+              <span className="admin-metric-pill pill-emerald">Tools</span>
+            </div>
           </div>
         </div>
 
-        <div className="admin-summary-card card-errors">
+        <div className={`admin-summary-card card-errors ${summary?.total_errors > 0 ? 'has-errors' : 'healthy'}`}>
           <div className="admin-card-header">
-            <span className="admin-card-label">Error Logs</span>
+            <span className="admin-card-label">System Health</span>
             <div className="admin-card-icon icon-errors" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
@@ -305,8 +317,15 @@ function AdminDashboard({ session, onLogout }) {
             </div>
           </div>
           <div className="admin-card-body">
-            <strong>{summary?.total_errors?.toLocaleString() ?? '—'}</strong>
-            <span className="admin-card-hint">Tracked incidents</span>
+            <strong>{summary?.total_errors?.toLocaleString() ?? '0'}</strong>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">
+                {summary?.total_errors > 0 ? 'Tracked incidents' : 'Zero reported issues'}
+              </span>
+              <span className={`admin-metric-pill ${summary?.total_errors > 0 ? 'pill-rose' : 'pill-healthy'}`}>
+                {summary?.total_errors > 0 ? 'Attention' : 'Healthy'}
+              </span>
+            </div>
           </div>
         </div>
       </section>

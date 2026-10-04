@@ -468,7 +468,7 @@ button.admin-password-toggle:active:not(:disabled) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 
 .admin-summary-card {
@@ -478,13 +478,14 @@ button.admin-password-toggle:active:not(:disabled) {
   justify-content: space-between;
   gap: 14px;
   padding: 20px;
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--surface);
   border: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
   color: var(--text-main);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
+  min-width: 0;
 }
 
 .admin-summary-card::before {
@@ -493,35 +494,42 @@ button.admin-password-toggle:active:not(:disabled) {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 3.5px;
   background: transparent;
   transition: all 0.25s ease;
 }
 
-.admin-summary-card.card-visits::before { background: #3b82f6; }
-.admin-summary-card.card-views::before { background: #818cf8; }
-.admin-summary-card.card-downloads::before { background: #f59e0b; }
-.admin-summary-card.card-gpa::before { background: #10b981; }
-.admin-summary-card.card-errors::before { background: #ef4444; }
+.admin-summary-card.card-visits::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.admin-summary-card.card-views::before { background: linear-gradient(90deg, #818cf8, #a5b4fc); }
+.admin-summary-card.card-downloads::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.admin-summary-card.card-gpa::before { background: linear-gradient(90deg, #10b981, #34d399); }
+.admin-summary-card.card-errors::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+.admin-summary-card.card-errors.healthy::before { background: linear-gradient(90deg, #10b981, #34d399); }
 
 .admin-summary-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.12);
   border-color: rgba(203, 213, 225, 1);
+}
+
+.admin-summary-card:active {
+  transform: translateY(-1px);
 }
 
 .admin-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .admin-card-label {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
+  line-height: 1.25;
 }
 
 .admin-card-icon {
@@ -531,6 +539,7 @@ button.admin-password-toggle:active:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: transform 0.2s ease;
 }
 
@@ -563,6 +572,11 @@ button.admin-password-toggle:active:not(:disabled) {
   color: #dc2626;
 }
 
+.admin-summary-card.card-errors.healthy .admin-card-icon.icon-errors {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
 .admin-card-body {
   display: flex;
   flex-direction: column;
@@ -570,17 +584,68 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-summary-card strong {
-  font-size: 32px;
+  font-size: clamp(22px, 3.2vw, 32px);
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.1;
   letter-spacing: -0.02em;
+  word-break: break-word;
+}
+
+.admin-card-subtext {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
 }
 
 .admin-card-hint {
   font-size: 11.5px;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.admin-metric-pill {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  display: inline-block;
+  line-height: 1.3;
+}
+
+.admin-metric-pill.pill-blue {
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+}
+
+.admin-metric-pill.pill-indigo {
+  background: rgba(99, 102, 241, 0.1);
+  color: #4f46e5;
+}
+
+.admin-metric-pill.pill-amber {
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+}
+
+.admin-metric-pill.pill-emerald {
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+}
+
+.admin-metric-pill.pill-rose {
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+}
+
+.admin-metric-pill.pill-healthy {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
 }
 
 
@@ -1135,10 +1200,25 @@ button.admin-pagination-btn:disabled {
     gap: 12px;
   }
   .admin-summary-card {
-    padding: 16px;
+    padding: 16px 14px;
+    border-radius: 16px;
   }
-  .admin-summary-card strong {
-    font-size: 24px;
+  .admin-summary-card.card-errors {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .admin-summary-card.card-errors .admin-card-header {
+    gap: 10px;
+  }
+  .admin-summary-card.card-errors .admin-card-body {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .admin-summary-card.card-errors .admin-card-subtext {
+    justify-content: flex-end;
   }
   .admin-chart-card,
   .admin-table-section {
@@ -1151,3 +1231,46 @@ button.admin-pagination-btn:disabled {
     gap: 10px;
   }
 }
+
+@media (max-width: 420px) {
+  .admin-summary-grid {
+    gap: 10px;
+  }
+  .admin-summary-card {
+    padding: 12px 10px;
+    border-radius: 14px;
+  }
+  .admin-card-label {
+    font-size: 10.5px;
+  }
+  .admin-card-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .admin-card-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .admin-summary-card strong {
+    font-size: 20px;
+  }
+  .admin-card-hint {
+    font-size: 10.5px;
+  }
+  .admin-metric-pill {
+    display: none;
+  }
+  .admin-summary-card.card-errors {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-summary-card.card-errors .admin-card-body {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .admin-summary-card.card-errors .admin-card-subtext {
+    justify-content: space-between;
+  }
+}
+
