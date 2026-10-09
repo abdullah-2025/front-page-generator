@@ -189,6 +189,44 @@ def track_download(session_id: str | None, subject: str | None,
         logger.exception("Failed to track download")
 
 
+def submit_feedback(rating: int, message: str, feature: str = "general",
+                    user_name: str | None = None, user_email: str | None = None,
+                    page_route: str | None = None, session_id: str | None = None,
+                    device_type: str | None = None) -> dict:
+    """Insert a user feedback record into Supabase."""
+    client = _get_client()
+    if not client:
+        return {"success": False, "error": "Database not configured"}
+
+    try:
+        clean_rating = max(1, min(5, int(rating)))
+        clean_message = _sanitise_text(message, 2000)
+        clean_feature = _sanitise_text(feature or "general", 50)
+        clean_name = _sanitise_text(user_name, 100) if user_name else None
+        clean_email = _sanitise_text(user_email, 150) if user_email else None
+        clean_route = _sanitise_text(page_route, 100) if page_route else None
+        clean_session = _sanitise_text(session_id, 100) if session_id else None
+        clean_device = _sanitise_text(device_type, 50) if device_type else None
+
+        row = {
+            "rating": clean_rating,
+            "message": clean_message,
+            "feature": clean_feature,
+            "user_name": clean_name,
+            "user_email": clean_email,
+            "page_route": clean_route,
+            "session_id": clean_session,
+            "device_type": clean_device,
+            "status": "unread",
+        }
+
+        resp = client.table("user_feedback").insert(row).execute()
+        return {"success": True, "data": resp.data[0] if resp.data else None}
+    except Exception as e:
+        logger.exception("Failed to submit feedback")
+        return {"success": False, "error": str(e)}
+
+
 # ─── Admin authorisation ────────────────────────────────────────────────────
 
 def _get_jwt_secret() -> str | None:
@@ -259,7 +297,8 @@ def get_summary() -> dict:
     client = _get_client()
     if not client:
         return {"total_visits": 0, "total_page_views": 0, "total_downloads": 0,
-                "total_errors": 0, "total_gpa_calculations": 0}
+                "total_errors": 0, "total_gpa_calculations": 0, "total_feedback": 0,
+                "average_rating": 0.0}
 
     def _count(table: str) -> int:
         try:
@@ -280,12 +319,28 @@ def get_summary() -> dict:
             logger.exception("Failed to count unique sessions")
             return 0
 
+    def _feedback_stats():
+        try:
+            resp = client.table("user_feedback").select("rating").execute()
+            rows = resp.data or []
+            if not rows:
+                return 0, 0.0
+            avg = round(sum(r.get("rating", 0) for r in rows) / len(rows), 1)
+            return len(rows), avg
+        except Exception:
+            logger.exception("Failed to compute feedback stats in summary")
+            return 0, 0.0
+
+    fb_count, fb_avg = _feedback_stats()
+
     return {
         "total_visits":           _count_unique_sessions(),
         "total_page_views":       _count("page_visits"),
         "total_downloads":        _count("downloads"),
         "total_errors":           _count("error_logs"),
         "total_gpa_calculations": _count("gpa_calculations"),
+        "total_feedback":         fb_count,
+        "average_rating":         fb_avg,
     }
 
 
@@ -432,3 +487,123 @@ def get_semester_distribution() -> list:
     except Exception:
         logger.exception("Failed to fetch semester distribution")
         return []
+
+
+def get_feedback_data(feature_filter: str = "all", rating_filter: str = "all",
+                      status_filter: str = "all", search_query: str | None = None) -> list:
+    """Return feedback records with optional filters."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        query = client.table("user_feedback").select("*")
+
+        if feature_filter and feature_filter != "all":
+            query = query.eq("feature", feature_filter)
+
+        if rating_filter and rating_filter != "all":
+            try:
+                query = query.eq("rating", int(rating_filter))
+            except ValueError:
+                pass
+
+        if status_filter and status_filter != "all":
+            query = query.eq("status", status_filter)
+
+        resp = query.order("created_at", desc=True).limit(200).execute()
+        rows = resp.data or []
+
+        if search_query:
+            term = search_query.strip().lower()
+            rows = [
+                r for r in rows
+                if term in (r.get("message") or "").lower()
+                or term in (r.get("user_name") or "").lower()
+                or term in (r.get("user_email") or "").lower()
+                or term in (r.get("feature") or "").lower()
+            ]
+
+        return rows
+    except Exception:
+        logger.exception("Failed to fetch feedback data")
+        return []
+
+
+def get_feedback_stats() -> dict:
+    """Return aggregated stats on user feedback."""
+    client = _get_client()
+    if not client:
+        return {
+            "total_count": 0,
+            "average_rating": 0.0,
+            "rating_distribution": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0},
+            "feature_distribution": {},
+            "unread_count": 0,
+        }
+
+    try:
+        resp = client.table("user_feedback").select("rating, feature, status").execute()
+        rows = resp.data or []
+
+        total = len(rows)
+        if total == 0:
+            return {
+                "total_count": 0,
+                "average_rating": 0.0,
+                "rating_distribution": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0},
+                "feature_distribution": {},
+                "unread_count": 0,
+            }
+
+        sum_rating = sum(r.get("rating", 0) for r in rows)
+        avg_rating = round(sum_rating / total, 1)
+
+        rating_dist = {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0}
+        feature_dist = {}
+        unread_count = 0
+
+        for r in rows:
+            r_val = str(r.get("rating", ""))
+            if r_val in rating_dist:
+                rating_dist[r_val] += 1
+
+            feat = r.get("feature") or "general"
+            feature_dist[feat] = feature_dist.get(feat, 0) + 1
+
+            if r.get("status") == "unread":
+                unread_count += 1
+
+        return {
+            "total_count": total,
+            "average_rating": avg_rating,
+            "rating_distribution": rating_dist,
+            "feature_distribution": feature_dist,
+            "unread_count": unread_count,
+        }
+    except Exception:
+        logger.exception("Failed to compute feedback stats")
+        return {
+            "total_count": 0,
+            "average_rating": 0.0,
+            "rating_distribution": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0},
+            "feature_distribution": {},
+            "unread_count": 0,
+        }
+
+
+def update_feedback_status(feedback_id: int, new_status: str) -> dict:
+    """Update status of a feedback item (unread, reviewed, archived)."""
+    client = _get_client()
+    if not client:
+        return {"success": False, "error": "Database not configured"}
+
+    if new_status not in ("unread", "reviewed", "archived"):
+        return {"success": False, "error": f"Invalid status: '{new_status}'"}
+
+    try:
+        resp = client.table("user_feedback").update({"status": new_status}).eq("id", feedback_id).execute()
+        return {"success": True, "data": resp.data[0] if resp.data else None}
+    except Exception as e:
+        logger.exception("Failed to update feedback status")
+        return {"success": False, "error": str(e)}

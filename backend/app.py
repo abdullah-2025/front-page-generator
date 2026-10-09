@@ -12,6 +12,8 @@ from supabase_client import (
     require_admin, get_summary, get_visits_data,
     get_downloads_data, get_errors_data,
     get_subject_distribution, get_semester_distribution,
+    submit_feedback, get_feedback_data, get_feedback_stats,
+    update_feedback_status,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -278,6 +280,116 @@ def api_admin_downloads():
 def api_admin_errors():
     source_filter = request.args.get('source', 'all')
     return jsonify({'errors': get_errors_data(source_filter)})
+
+
+# ─── FEEDBACK API ENDPOINTS ─────────────────────────────────────────────────
+
+@app.route('/api/feedback', methods=['POST'])
+def api_submit_feedback():
+    """Public endpoint for submitting user feedback (no authentication required)."""
+    try:
+        data = request.get_json(silent=True) or {}
+        rating = data.get('rating')
+        message = data.get('message', '')
+        if isinstance(message, str):
+            message = message.strip()
+        else:
+            message = ''
+
+        feature = data.get('feature', 'general')
+        user_name = data.get('user_name')
+        user_email = data.get('user_email')
+        page_route = data.get('page_route')
+        session_id = data.get('session_id')
+        device_type = data.get('device_type')
+
+        # Validation
+        if rating is None or rating == '':
+            return jsonify({'error': 'Rating is required.'}), 400
+
+        try:
+            rating_int = int(rating)
+            if rating_int < 1 or rating_int > 5:
+                return jsonify({'error': 'Rating must be between 1 and 5 stars.'}), 400
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Rating must be a valid number between 1 and 5.'}), 400
+
+        if not message or len(message) < 2:
+            return jsonify({'error': 'Feedback message is required (at least 2 characters).'}), 400
+
+        if len(message) > 2000:
+            return jsonify({'error': 'Feedback message exceeds maximum length of 2000 characters.'}), 400
+
+        if user_email:
+            email_str = str(user_email).strip()
+            if email_str and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email_str):
+                return jsonify({'error': 'Please provide a valid email address.'}), 400
+
+        res = submit_feedback(
+            rating=rating_int,
+            message=message,
+            feature=feature,
+            user_name=user_name,
+            user_email=user_email,
+            page_route=page_route,
+            session_id=session_id,
+            device_type=device_type,
+        )
+
+        if not res.get('success', False):
+            return jsonify({'error': res.get('error', 'Failed to store feedback.')}), 500
+
+        return jsonify({
+            'ok': True,
+            'message': 'Thank you! Your feedback has been received.',
+            'data': res.get('data')
+        }), 201
+
+    except Exception as e:
+        logging.exception("Error in /api/feedback")
+        return jsonify({'error': 'An unexpected error occurred while processing feedback.'}), 500
+
+
+@app.route('/api/admin/feedback', methods=['GET'])
+@require_admin
+def api_admin_feedback():
+    """Admin-only endpoint to view all feedback dynamically with filters."""
+    feature = request.args.get('feature', 'all')
+    rating = request.args.get('rating', 'all')
+    status = request.args.get('status', 'all')
+    search = request.args.get('search')
+
+    items = get_feedback_data(
+        feature_filter=feature,
+        rating_filter=rating,
+        status_filter=status,
+        search_query=search,
+    )
+    stats = get_feedback_stats()
+    return jsonify({
+        'feedback': items,
+        'stats': stats,
+    })
+
+
+@app.route('/api/admin/feedback/<int:feedback_id>/status', methods=['PATCH', 'POST'])
+@require_admin
+def api_admin_feedback_status(feedback_id):
+    """Admin-only endpoint to update feedback status (e.g. unread, reviewed, archived)."""
+    data = request.get_json(silent=True) or {}
+    new_status = data.get('status')
+    if not new_status:
+        return jsonify({'error': 'New status is required.'}), 400
+
+    res = update_feedback_status(feedback_id, new_status)
+    if not res.get('success', False):
+        return jsonify({'error': res.get('error', 'Failed to update feedback status.')}), 400
+
+    return jsonify({
+        'ok': True,
+        'id': feedback_id,
+        'status': new_status,
+    })
 
 
 if __name__ == '__main__':

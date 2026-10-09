@@ -2,7 +2,10 @@
 from docx import Document
 from docx.oxml.ns import qn
 
-doc = Document('/Users/macpro/Documents/front-page-generator/backend/templates/template.docx')
+import os
+base_dir = os.path.dirname(os.path.abspath(__file__))
+template_path = os.path.join(base_dir, 'templates', 'template.docx')
+doc = Document(template_path)
 section = doc.sections[0]
 footer = section.footer
 p = footer.paragraphs[0]

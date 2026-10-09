@@ -60,6 +60,16 @@ function AdminDashboard({ session, onLogout }) {
   const [downloadSearch, setDownloadSearch] = useState('');
   const [downloadViewMode, setDownloadViewMode] = useState('auto'); // 'auto' | 'cards' | 'table'
   const DOWNLOADS_PER_PAGE = 10;
+  const [feedback, setFeedback] = useState(null);
+  const [feedbackFilter, setFeedbackFilter] = useState('all');
+  const [feedbackRatingFilter, setFeedbackRatingFilter] = useState('all');
+  const [feedbackStatusFilter, setFeedbackStatusFilter] = useState('all');
+  const [feedbackSearch, setFeedbackSearch] = useState('');
+  const [feedbackPage, setFeedbackPage] = useState(1);
+  const [feedbackViewMode, setFeedbackViewMode] = useState('auto');
+  const [selectedFeedback, setSelectedFeedback] = useState(null);
+  const [updatingFeedbackId, setUpdatingFeedbackId] = useState(null);
+  const FEEDBACK_PER_PAGE = 10;
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -118,15 +128,86 @@ function AdminDashboard({ session, onLogout }) {
       setVisits(visitsData);
       setDownloads(downloadsData);
       setErrors(errorsData);
+
+      try {
+        const feedbackData = await fetchWithAuth(
+          `/api/admin/feedback?feature=${feedbackFilter}&rating=${feedbackRatingFilter}&status=${feedbackStatusFilter}`
+        );
+        setFeedback(feedbackData);
+      } catch {
+        setFeedback({ feedback: [], stats: { total_count: 0, average_rating: 0 } });
+      }
+
       setLastUpdated(new Date());
     } catch (err) {
       setFetchError(err.message || 'Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
-  }, [fetchWithAuth, errorFilter]);
+  }, [fetchWithAuth, errorFilter, feedbackFilter, feedbackRatingFilter, feedbackStatusFilter]);
 
   useEffect(() => { loadDashboard(); }, [loadDashboard]);
+
+  const reloadFeedback = async (newFeature, newRating, newStatus) => {
+    const f = newFeature !== undefined ? newFeature : feedbackFilter;
+    const r = newRating !== undefined ? newRating : feedbackRatingFilter;
+    const s = newStatus !== undefined ? newStatus : feedbackStatusFilter;
+    try {
+      const data = await fetchWithAuth(`/api/admin/feedback?feature=${f}&rating=${r}&status=${s}`);
+      setFeedback(data);
+    } catch {
+      // keep existing feedback
+    }
+  };
+
+  const handleUpdateFeedbackStatus = async (feedbackId, newStatus) => {
+    setUpdatingFeedbackId(feedbackId);
+    try {
+      const token = session?.access_token;
+      const resp = await fetch(`${getApiUrl()}/api/admin/feedback/${feedbackId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (resp.ok) {
+        setFeedback((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            feedback: (prev.feedback || []).map((item) =>
+              item.id === feedbackId ? { ...item, status: newStatus } : item
+            ),
+          };
+        });
+        if (selectedFeedback && selectedFeedback.id === feedbackId) {
+          setSelectedFeedback((prev) => ({ ...prev, status: newStatus }));
+        }
+      }
+    } catch (e) {
+      console.error('Failed to update feedback status', e);
+    } finally {
+      setUpdatingFeedbackId(null);
+    }
+  };
+
+  const renderStars = (score) => {
+    const num = Math.max(1, Math.min(5, Number(score) || 0));
+    return (
+      <span className="admin-stars-display" title={`${num} out of 5 stars`}>
+        {'★'.repeat(num)}{'☆'.repeat(5 - num)}
+        <span className="admin-stars-score"> {num}/5</span>
+      </span>
+    );
+  };
+
+  const getFeatureLabel = (feat) => {
+    if (feat === 'assignment_cover') return 'Assignment Front Page';
+    if (feat === 'gpa_calculator') return 'GPA Calculator';
+    return 'Overall Website';
+  };
 
   // Reload errors when filter changes
   const handleErrorFilterChange = async (filter) => {
@@ -347,6 +428,30 @@ function AdminDashboard({ session, onLogout }) {
             <div className="admin-card-subtext">
               <span className="admin-card-hint">Calculations</span>
               <span className="admin-metric-pill pill-emerald">Tools</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="admin-summary-card card-feedback">
+          <div className="admin-card-header">
+            <span className="admin-card-label">User Feedback</span>
+            <div className="admin-card-icon icon-feedback" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+          </div>
+          <div className="admin-card-body">
+            <strong>
+              {(summary?.total_feedback ?? feedback?.stats?.total_count ?? 0).toLocaleString()}
+            </strong>
+            <div className="admin-card-subtext">
+              <span className="admin-card-hint">
+                {(summary?.average_rating || feedback?.stats?.average_rating)
+                  ? `★ ${(summary?.average_rating || feedback?.stats?.average_rating).toFixed(1)} / 5.0 avg`
+                  : 'No ratings yet'}
+              </span>
+              <span className="admin-metric-pill pill-purple">Ratings</span>
             </div>
           </div>
         </div>
@@ -854,6 +959,378 @@ function AdminDashboard({ session, onLogout }) {
         })()}
       </section>
 
+      {/* ─── User Feedback Section ───────────────────────────────── */}
+      <section className="admin-table-section" aria-label="User Feedback and Ratings">
+        {(() => {
+          const allFeedback = feedback?.feedback || [];
+          const searchLower = feedbackSearch.trim().toLowerCase();
+          const filteredFeedback = searchLower
+            ? allFeedback.filter(
+                (row) =>
+                  (row.message && row.message.toLowerCase().includes(searchLower)) ||
+                  (row.user_name && row.user_name.toLowerCase().includes(searchLower)) ||
+                  (row.user_email && row.user_email.toLowerCase().includes(searchLower)) ||
+                  (row.feature && row.feature.toLowerCase().includes(searchLower))
+              )
+            : allFeedback;
+
+          const totalFiltered = filteredFeedback.length;
+          const totalFeedbackPages = Math.ceil(totalFiltered / FEEDBACK_PER_PAGE) || 1;
+          const feedbackStartIndex = (feedbackPage - 1) * FEEDBACK_PER_PAGE;
+          const paginatedFeedback = filteredFeedback.slice(
+            feedbackStartIndex,
+            feedbackStartIndex + FEEDBACK_PER_PAGE
+          );
+
+          const isCardView = feedbackViewMode === 'cards' || (feedbackViewMode === 'auto' && isMobile);
+
+          return (
+            <>
+              <div className="admin-table-header">
+                <div className="admin-table-title-group">
+                  <h3>User Feedback</h3>
+                  {allFeedback.length > 0 && (
+                    <span className="admin-count-badge">
+                      {searchLower ? `${totalFiltered} of ${allFeedback.length}` : `${allFeedback.length} total`}
+                    </span>
+                  )}
+                  {feedback?.stats?.average_rating > 0 && (
+                    <span className="admin-rating-badge" title="Average Rating across all feedback">
+                      ★ {feedback.stats.average_rating.toFixed(1)} / 5.0
+                    </span>
+                  )}
+                </div>
+
+                <div className="admin-feedback-toolbar">
+                  <div className="admin-search-box">
+                    <svg className="admin-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Filter message, student, email…"
+                      value={feedbackSearch}
+                      onChange={(e) => {
+                        setFeedbackSearch(e.target.value);
+                        setFeedbackPage(1);
+                      }}
+                      aria-label="Filter user feedback"
+                    />
+                    {feedbackSearch && (
+                      <button
+                        type="button"
+                        className="admin-search-clear"
+                        onClick={() => {
+                          setFeedbackSearch('');
+                          setFeedbackPage(1);
+                        }}
+                        aria-label="Clear feedback search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Feature filter pills */}
+                  <div className="admin-error-filters" role="tablist" aria-label="Feature filter">
+                    {[
+                      { id: 'all', label: 'All Tools' },
+                      { id: 'assignment_cover', label: 'Assignment' },
+                      { id: 'gpa_calculator', label: 'GPA' },
+                      { id: 'general', label: 'General' },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className={`admin-filter-btn ${feedbackFilter === f.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setFeedbackFilter(f.id);
+                          setFeedbackPage(1);
+                          reloadFeedback(f.id, undefined, undefined);
+                        }}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Rating filter pills */}
+                  <div className="admin-error-filters" role="tablist" aria-label="Rating filter">
+                    {[
+                      { id: 'all', label: 'All Stars' },
+                      { id: '5', label: '5★' },
+                      { id: '4', label: '4★' },
+                      { id: '3', label: '3★' },
+                      { id: '2', label: '2★' },
+                      { id: '1', label: '1★' },
+                    ].map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className={`admin-filter-btn ${feedbackRatingFilter === r.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setFeedbackRatingFilter(r.id);
+                          setFeedbackPage(1);
+                          reloadFeedback(undefined, r.id, undefined);
+                        }}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Status filter pills */}
+                  <div className="admin-error-filters" role="tablist" aria-label="Status filter">
+                    {['all', 'unread', 'reviewed'].map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className={`admin-filter-btn ${feedbackStatusFilter === s ? 'active' : ''}`}
+                        onClick={() => {
+                          setFeedbackStatusFilter(s);
+                          setFeedbackPage(1);
+                          reloadFeedback(undefined, undefined, s);
+                        }}
+                      >
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="admin-view-switcher" role="group" aria-label="Feedback layout view mode">
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${isCardView ? 'active' : ''}`}
+                      onClick={() => setFeedbackViewMode('cards')}
+                      title="Feedback Cards Layout"
+                      aria-label="Feedback Cards Layout"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                      </svg>
+                      <span className="admin-toggle-label">Cards</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`admin-view-toggle-btn ${!isCardView ? 'active' : ''}`}
+                      onClick={() => setFeedbackViewMode('table')}
+                      title="Feedback Table Layout"
+                      aria-label="Feedback Table Layout"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                      </svg>
+                      <span className="admin-toggle-label">Table</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {totalFiltered > 0 ? (
+                <>
+                  {isCardView ? (
+                    <div className="admin-feedback-cards-list">
+                      {paginatedFeedback.map((row, i) => (
+                        <div key={row.id || i} className={`admin-feedback-card ${row.status}`}>
+                          <div className="admin-fb-card-head">
+                            <div className="admin-fb-rating">
+                              {renderStars(row.rating)}
+                            </div>
+                            <span className={`admin-fb-status-pill ${row.status}`}>
+                              {row.status}
+                            </span>
+                          </div>
+
+                          <p className="admin-fb-card-message">{row.message}</p>
+
+                          <div className="admin-fb-card-meta">
+                            <div className="admin-fb-user-info">
+                              <span className="admin-fb-user-name">
+                                {row.user_name || 'Anonymous Student'}
+                              </span>
+                              {row.user_email && (
+                                <span className="admin-fb-user-email">{row.user_email}</span>
+                              )}
+                            </div>
+                            <span className="admin-fb-feature-badge">
+                              {getFeatureLabel(row.feature)}
+                            </span>
+                          </div>
+
+                          <div className="admin-fb-card-footer">
+                            <span className="admin-fb-time">{formatTime(row.created_at)}</span>
+                            <div className="admin-fb-card-actions">
+                              <button
+                                type="button"
+                                className="admin-fb-action-btn"
+                                onClick={() => handleUpdateFeedbackStatus(
+                                  row.id,
+                                  row.status === 'reviewed' ? 'unread' : 'reviewed'
+                                )}
+                                disabled={updatingFeedbackId === row.id}
+                              >
+                                {row.status === 'reviewed' ? 'Mark Unread' : 'Mark Reviewed'}
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-inspect-btn"
+                                onClick={() => setSelectedFeedback(row)}
+                              >
+                                View Details
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {isMobile && (
+                        <div className="admin-table-scroll-hint" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="18 8 22 12 18 16" />
+                            <polyline points="6 8 2 12 6 16" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                          </svg>
+                          <span>Swipe horizontally to view full table</span>
+                        </div>
+                      )}
+                      <div className="admin-table-wrap">
+                        <table className="admin-table">
+                          <thead>
+                            <tr>
+                              <th>Time</th>
+                              <th>Rating</th>
+                              <th>Feature</th>
+                              <th>Student</th>
+                              <th>Message</th>
+                              <th>Status</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedFeedback.map((row, i) => (
+                              <tr
+                                key={row.id || i}
+                                className="admin-feedback-row-clickable"
+                                onClick={() => setSelectedFeedback(row)}
+                              >
+                                <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                                <td className="admin-cell-nowrap">{renderStars(row.rating)}</td>
+                                <td>
+                                  <span className="admin-fb-feature-badge">
+                                    {getFeatureLabel(row.feature)}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div className="admin-fb-cell-user">
+                                    <span className="admin-cell-strong">{row.user_name || 'Anonymous'}</span>
+                                    {row.user_email && <small className="admin-fb-email-sub">{row.user_email}</small>}
+                                  </div>
+                                </td>
+                                <td className="admin-fb-cell-msg" title={row.message}>
+                                  {row.message}
+                                </td>
+                                <td>
+                                  <span className={`admin-fb-status-pill ${row.status}`}>
+                                    {row.status}
+                                  </span>
+                                </td>
+                                <td onClick={(e) => e.stopPropagation()}>
+                                  <div className="admin-fb-table-actions">
+                                    <button
+                                      type="button"
+                                      className="admin-fb-action-btn"
+                                      onClick={() => handleUpdateFeedbackStatus(
+                                        row.id,
+                                        row.status === 'reviewed' ? 'unread' : 'reviewed'
+                                      )}
+                                      disabled={updatingFeedbackId === row.id}
+                                    >
+                                      {row.status === 'reviewed' ? 'Unread' : 'Reviewed'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="admin-inspect-btn"
+                                      onClick={() => setSelectedFeedback(row)}
+                                    >
+                                      View Details
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+
+                  {totalFiltered > FEEDBACK_PER_PAGE && (
+                    <div className="admin-pagination">
+                      <span className="admin-pagination-info">
+                        Showing {feedbackStartIndex + 1}–{Math.min(feedbackStartIndex + FEEDBACK_PER_PAGE, totalFiltered)} of {totalFiltered}
+                      </span>
+                      <div className="admin-pagination-controls">
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={feedbackPage === 1}
+                          onClick={() => setFeedbackPage((p) => Math.max(1, p - 1))}
+                          aria-label="Previous page"
+                        >
+                          ← Prev
+                        </button>
+                        {isMobile ? (
+                          <span className="admin-pagination-indicator">
+                            Page {feedbackPage} / {totalFeedbackPages}
+                          </span>
+                        ) : (
+                          getVisiblePageNumbers(feedbackPage, totalFeedbackPages).map((p, idx) =>
+                            p === '...' ? (
+                              <span key={`fb-el-${idx}`} className="admin-pagination-ellipsis">…</span>
+                            ) : (
+                              <button
+                                key={`fb-${p}`}
+                                type="button"
+                                className={`admin-pagination-btn ${feedbackPage === p ? 'active' : ''}`}
+                                onClick={() => setFeedbackPage(p)}
+                              >
+                                {p}
+                              </button>
+                            )
+                          )
+                        )}
+                        <button
+                          type="button"
+                          className="admin-pagination-btn"
+                          disabled={feedbackPage >= totalFeedbackPages}
+                          onClick={() => setFeedbackPage((p) => Math.min(totalFeedbackPages, p + 1))}
+                          aria-label="Next page"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="admin-empty">
+                  {searchLower ? `No feedback matching "${feedbackSearch}".` : 'No user feedback recorded yet.'}
+                </p>
+              )}
+            </>
+          );
+        })()}
+      </section>
+
       {/* ─── Incident & Error Logs Section ──────────────────────── */}
       <section className="admin-table-section" aria-label="System Incident and Error Logs">
         {(() => {
@@ -1105,6 +1582,125 @@ function AdminDashboard({ session, onLogout }) {
                 type="button"
                 className="admin-modal-done-btn"
                 onClick={() => setSelectedError(null)}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Feedback Details Modal ─────────────────────────────── */}
+      {selectedFeedback && (
+        <div
+          className="admin-modal-backdrop"
+          onClick={() => setSelectedFeedback(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-fb-modal-title"
+        >
+          <div className="admin-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <div className="admin-modal-title-wrap">
+                <span className={`admin-fb-status-pill ${selectedFeedback.status}`}>
+                  {selectedFeedback.status}
+                </span>
+                <h3 id="admin-fb-modal-title">Feedback Details</h3>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-close-btn"
+                onClick={() => setSelectedFeedback(null)}
+                aria-label="Close dialog"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="admin-modal-body">
+              <div className="admin-modal-meta-row">
+                <span className="admin-modal-meta-item">
+                  <strong>Submitted:</strong> {formatTime(selectedFeedback.created_at)}
+                </span>
+                <span className="admin-modal-meta-item">
+                  <strong>Rating:</strong> {renderStars(selectedFeedback.rating)}
+                </span>
+                <span className="admin-modal-meta-item">
+                  <strong>Feature:</strong> {getFeatureLabel(selectedFeedback.feature)}
+                </span>
+              </div>
+
+              <div className="admin-modal-meta-row" style={{ marginTop: 8 }}>
+                <span className="admin-modal-meta-item">
+                  <strong>Student:</strong> {selectedFeedback.user_name || 'Anonymous'}
+                </span>
+                {selectedFeedback.user_email && (
+                  <span className="admin-modal-meta-item">
+                    <strong>Email:</strong> <a href={`mailto:${selectedFeedback.user_email}`} style={{ color: '#2563eb' }}>{selectedFeedback.user_email}</a>
+                  </span>
+                )}
+                {selectedFeedback.device_type && (
+                  <span className="admin-modal-meta-item">
+                    <strong>Device:</strong> {selectedFeedback.device_type}
+                  </span>
+                )}
+              </div>
+
+              <div className="admin-modal-section">
+                <div className="admin-modal-sec-header">
+                  <span className="admin-modal-sec-title">Message</span>
+                  <button
+                    type="button"
+                    className="admin-copy-btn"
+                    onClick={() => copyToClipboard(selectedFeedback.message)}
+                  >
+                    {copiedError ? '✓ Copied' : 'Copy'}
+                  </button>
+                </div>
+                <div className="admin-modal-code-box" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontStyle: 'italic', background: '#f8fafc', color: '#1e293b' }}>
+                  "{selectedFeedback.message}"
+                </div>
+              </div>
+
+              {selectedFeedback.page_route && (
+                <div className="admin-modal-section">
+                  <span className="admin-modal-sec-title">Submitted From Route</span>
+                  <div className="admin-modal-code-box">
+                    <code>{selectedFeedback.page_route}</code>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="admin-modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="admin-fb-action-btn"
+                  onClick={() => handleUpdateFeedbackStatus(
+                    selectedFeedback.id,
+                    selectedFeedback.status === 'reviewed' ? 'unread' : 'reviewed'
+                  )}
+                  disabled={updatingFeedbackId === selectedFeedback.id}
+                >
+                  {selectedFeedback.status === 'reviewed' ? 'Mark Unread' : 'Mark Reviewed'}
+                </button>
+                <button
+                  type="button"
+                  className="admin-fb-action-btn"
+                  onClick={() => handleUpdateFeedbackStatus(
+                    selectedFeedback.id,
+                    'archived'
+                  )}
+                  disabled={updatingFeedbackId === selectedFeedback.id || selectedFeedback.status === 'archived'}
+                >
+                  Archive
+                </button>
+              </div>
+              <button
+                type="button"
+                className="admin-modal-done-btn"
+                onClick={() => setSelectedFeedback(null)}
               >
                 Done
               </button>
