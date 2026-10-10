@@ -1,97 +1,121 @@
-import pytest
+import sys
+from pathlib import Path
+from unittest import TestCase
 from unittest.mock import patch, MagicMock
+
+# Both unittest discovery and pytest work from the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from app import app
+from supabase_client import _sanitise_text, get_feedback_stats, get_summary, check_feedback_rate_limit
 
-@pytest.fixture
-def client():
-    app.config['TESTING'] = True
-    with app.test_client() as client:
-        yield client
 
-def test_submit_feedback_missing_rating(client):
-    res = client.post('/api/feedback', json={
-        'message': 'Great tool!',
-    })
-    assert res.status_code == 400
-    data = res.get_json()
-    assert 'Rating is required' in data['error']
+class FeedbackTests(TestCase):
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.limiter = self.enterContext(patch('app.check_feedback_rate_limit', return_value=0))
 
-def test_submit_feedback_invalid_rating(client):
-    res = client.post('/api/feedback', json={
-        'rating': 10,
-        'message': 'Great tool!',
-    })
-    assert res.status_code == 400
-    data = res.get_json()
-    assert 'between 1 and 5' in data['error']
+    def test_invalid_feedback(self):
+        cases = [
+            ({'message': 'Great tool!'}, 'Rating is required'),
+            ({'rating': 10, 'message': 'Great tool!'}, 'between 1 and 5'),
+            ({'rating': 5, 'message': '   '}, 'message is required'),
+            ({'rating': 5, 'message': 'Love it!', 'user_email': 'invalid-email'}, 'valid email'),
+        ]
+        for payload, error in cases:
+            with self.subTest(payload=payload), patch('app.submit_feedback') as submit:
+                response = self.client.post('/api/feedback', json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error, response.get_json()['error'])
+                submit.assert_not_called()
 
-def test_submit_feedback_empty_message(client):
-    res = client.post('/api/feedback', json={
-        'rating': 5,
-        'message': '   ',
-    })
-    assert res.status_code == 400
-    data = res.get_json()
-    assert 'message is required' in data['error']
+    @patch('app.submit_feedback')
+    def test_submit_feedback_success(self, submit):
+        submit.return_value = {'success': True, 'data': {'id': 1}}
+        response = self.client.post('/api/feedback', json={
+            'rating': 5, 'message': 'Works perfectly!', 'feature': 'assignment_cover',
+            'user_name': 'Ali', 'user_email': 'ali@example.com',
+        })
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.get_json()['ok'])
+        submit.assert_called_once()
 
-def test_submit_feedback_invalid_email(client):
-    res = client.post('/api/feedback', json={
-        'rating': 5,
-        'message': 'Love it!',
-        'user_email': 'invalid-email',
-    })
-    assert res.status_code == 400
-    data = res.get_json()
-    assert 'valid email' in data['error']
+    def test_admin_feedback_unauthorized(self):
+        self.assertEqual(self.client.get('/api/admin/feedback').status_code, 401)
 
-@patch('app.submit_feedback')
-def test_submit_feedback_success(mock_submit, client):
-    mock_submit.return_value = {
-        'success': True,
-        'data': {
-            'id': 1,
-            'rating': 5,
-            'message': 'Works perfectly!',
-            'feature': 'assignment_cover',
-        }
-    }
-    res = client.post('/api/feedback', json={
-        'rating': 5,
-        'message': 'Works perfectly!',
-        'feature': 'assignment_cover',
-        'user_name': 'Ali',
-        'user_email': 'ali@example.com',
-    })
-    assert res.status_code == 201
-    data = res.get_json()
-    assert data['ok'] is True
-    assert 'received' in data['message'].lower()
+    @patch('supabase_client._admin_email', 'admin@test.com')
+    @patch('supabase_client._verify_admin_token')
+    @patch('app.get_feedback_data')
+    @patch('app.get_feedback_stats')
+    def test_admin_feedback_authorized(self, stats, feedback, verify):
+        verify.return_value = ({'email': 'admin@test.com', 'id': 'admin123'}, None)
+        feedback.return_value = [{'id': 1, 'rating': 5, 'status': 'archived'}]
+        stats.return_value = {'total_count': 1, 'average_rating': 5.0}
+        response = self.client.get('/api/admin/feedback?status=archived',
+                                   headers={'Authorization': 'Bearer test-admin-token'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()['stats']['average_rating'], 5.0)
+        self.assertEqual(feedback.call_args.kwargs['status_filter'], 'archived')
 
-def test_admin_feedback_unauthorized(client):
-    # Without Authorization header
-    res = client.get('/api/admin/feedback')
-    assert res.status_code == 401
+    @patch('app.submit_feedback')
+    def test_throttled_requests_do_not_write_feedback(self, submit):
+        self.limiter.return_value = 120
+        response = self.client.post('/api/feedback', json={'rating': 5, 'message': 'Hi!'},
+                                    headers={'X-Forwarded-For': 'forged-address'},
+                                    environ_overrides={'REMOTE_ADDR': '192.0.2.1'})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers['Retry-After'], '120')
+        self.assertIn('error', response.get_json())
+        self.limiter.assert_called_once_with('192.0.2.1')
+        submit.assert_not_called()
 
-@patch('supabase_client._verify_admin_token')
-@patch('app.get_feedback_data')
-@patch('app.get_feedback_stats')
-def test_admin_feedback_authorized(mock_stats, mock_feedback, mock_verify, client):
-    mock_verify.return_value = ({'email': 'admin@test.com', 'id': 'admin123'}, None)
-    mock_feedback.return_value = [
-        {'id': 1, 'rating': 5, 'message': 'Superb!', 'feature': 'gpa_calculator', 'status': 'unread'}
-    ]
-    mock_stats.return_value = {
-        'total_count': 1,
-        'average_rating': 5.0,
-        'rating_distribution': {'5': 1},
-    }
+    @patch('app.submit_feedback')
+    def test_limiter_failure_is_closed(self, submit):
+        self.limiter.side_effect = RuntimeError('Database unavailable')
+        response = self.client.post('/api/feedback', json={'rating': 5, 'message': 'Hi!'})
+        self.assertEqual(response.status_code, 503)
+        submit.assert_not_called()
 
-    with patch('supabase_client._admin_email', 'admin@test.com'):
-        res = client.get(
-            '/api/admin/feedback',
-            headers={'Authorization': 'Bearer test-admin-token'}
-        )
-        assert res.status_code == 200
-        data = res.get_json()
-        assert len(data['feedback']) == 1
-        assert data['stats']['average_rating'] == 5.0
+
+class FeedbackStorageTests(TestCase):
+    def test_plain_language_is_preserved(self):
+        for message in ['The CSRF token failed', 'Where do I reset my password?',
+                        'The secret to success', 'service_role permissions failed']:
+            self.assertEqual(_sanitise_text(message), message)
+
+    def test_actual_secrets_are_redacted(self):
+        for value in ['password=hunter2', 'token: abc123', '"secret": "two words"',
+                      'SUPABASE_SERVICE_ROLE_KEY=abc123', 'Bearer abc.def.ghi',
+                      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature', 'sk_live_abc123']:
+            with self.subTest(value=value):
+                self.assertIn('[REDACTED]', _sanitise_text(value))
+                self.assertNotIn(value, _sanitise_text(value))
+        self.assertEqual(_sanitise_text('hello', 3), 'hel')
+        self.assertIsNone(_sanitise_text(None))
+
+    @patch('supabase_client._get_client')
+    def test_stats_and_summary_use_database_aggregate(self, get_client):
+        client = MagicMock()
+        get_client.return_value = client
+        stats = {'total_count': 1501, 'average_rating': 4.2, 'unread_count': 1001,
+                 'rating_distribution': {'4': 1201, '5': 300},
+                 'feature_distribution': {'general': 1501}}
+        client.rpc.return_value.execute.return_value.data = stats
+        client.table.return_value.select.return_value.execute.return_value.data = []
+        self.assertEqual(get_feedback_stats(), stats)
+        summary = get_summary()
+        self.assertEqual(summary['total_feedback'], 1501)
+        self.assertEqual(summary['average_rating'], 4.2)
+        client.rpc.assert_called_with('feedback_stats', {})
+        self.assertNotIn(('user_feedback',), [call.args for call in client.table.call_args_list])
+
+    @patch('supabase_client._get_client')
+    def test_limiter_uses_shared_storage_and_hashes_address(self, get_client):
+        client = get_client.return_value
+        client.rpc.return_value.execute.return_value.data = 42
+        self.assertEqual(check_feedback_rate_limit('192.0.2.1'), 42)
+        name, args = client.rpc.call_args.args
+        self.assertEqual(name, 'consume_feedback_attempt')
+        self.assertEqual(len(args['client_key']), 64)
+        self.assertNotIn('192.0.2.1', args['client_key'])

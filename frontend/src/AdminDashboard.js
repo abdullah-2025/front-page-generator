@@ -173,10 +173,19 @@ function AdminDashboard({ session, onLogout }) {
         body: JSON.stringify({ status: newStatus }),
       });
       if (resp.ok) {
+        if (feedbackStatusFilter !== 'all') setFeedbackPage(1);
         setFeedback((prev) => {
           if (!prev) return prev;
+          const previousItem = (prev.feedback || []).find((item) => item.id === feedbackId);
+          const unreadDelta = previousItem
+            ? Number(newStatus === 'unread') - Number(previousItem.status === 'unread')
+            : 0;
           return {
             ...prev,
+            stats: {
+              ...prev.stats,
+              unread_count: Math.max(0, (prev.stats?.unread_count || 0) + unreadDelta),
+            },
             feedback: (prev.feedback || []).map((item) =>
               item.id === feedbackId ? { ...item, status: newStatus } : item
             ),
@@ -962,7 +971,9 @@ function AdminDashboard({ session, onLogout }) {
       {/* ─── User Feedback Section ───────────────────────────────── */}
       <section className="admin-table-section" aria-label="User Feedback and Ratings">
         {(() => {
-          const allFeedback = feedback?.feedback || [];
+          const allFeedback = (feedback?.feedback || []).filter(
+            (item) => feedbackStatusFilter === 'all' || item.status === feedbackStatusFilter
+          );
           const searchLower = feedbackSearch.trim().toLowerCase();
           const filteredFeedback = searchLower
             ? allFeedback.filter(
@@ -1083,7 +1094,7 @@ function AdminDashboard({ session, onLogout }) {
 
                   {/* Status filter pills */}
                   <div className="admin-error-filters" role="tablist" aria-label="Status filter">
-                    {['all', 'unread', 'reviewed'].map((s) => (
+                    {['all', 'unread', 'reviewed', 'archived'].map((s) => (
                       <button
                         key={s}
                         type="button"
@@ -1094,7 +1105,7 @@ function AdminDashboard({ session, onLogout }) {
                           reloadFeedback(undefined, undefined, s);
                         }}
                       >
-                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                        {s.charAt(0).toUpperCase() + s.slice(1)}{s === 'unread' ? ` (${feedback?.stats?.unread_count || 0})` : ''}
                       </button>
                     ))}
                   </div>

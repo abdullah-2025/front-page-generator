@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
-import * as router from 'react-router-dom';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import FeedbackModal from './FeedbackModal';
 
 export default function FloatingFeedbackButton() {
+  const inRouter = useInRouterContext();
+  return inRouter ? <RoutedFeedbackButton /> : <FeedbackButton pathname={
+    typeof window === 'undefined' ? '/' : window.location.pathname
+  } />;
+}
+
+function RoutedFeedbackButton() {
+  const { pathname } = useLocation();
+  return <FeedbackButton pathname={pathname} />;
+}
+
+function FeedbackButton({ pathname }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  let pathname = '/';
-  try {
-    if (typeof router.useLocation === 'function') {
-      const loc = router.useLocation();
-      pathname = loc?.pathname || '/';
-    } else {
-      pathname = window.location.pathname || '/';
-    }
-  } catch {
-    pathname = window.location.pathname || '/';
-  }
-
-  // Do not show floating button on admin routes
-  if (pathname.startsWith('/admin')) {
+  if (pathname === '/' || pathname.startsWith('/admin') || /^\/feedback(?:\/|$)/i.test(pathname)) {
     return null;
   }
 
@@ -38,6 +37,7 @@ export default function FloatingFeedbackButton() {
         onClick={() => setIsOpen(true)}
         aria-label="Share Feedback or Suggestions"
         title="Share Feedback or Suggestions"
+        aria-haspopup="dialog"
       >
         <span className="floating-feedback-icon" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

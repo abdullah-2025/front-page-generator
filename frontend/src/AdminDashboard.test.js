@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AdminLogin from './AdminLogin';
 import AdminDashboard from './AdminDashboard';
 
@@ -34,6 +34,21 @@ describe('AdminLogin Component', () => {
     expect(passwordInput).toHaveAttribute('type', 'text');
     fireEvent.click(toggleButton);
     expect(passwordInput).toHaveAttribute('type', 'password');
+  });
+
+  test('identifies missing browser Supabase variables on sign in', () => {
+    render(<AdminLogin onLoginSuccess={jest.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/admin email/i), {
+      target: { value: 'admin@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password/i), {
+      target: { value: 'password' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('REACT_APP_SUPABASE_URL');
+    expect(screen.getByRole('alert')).toHaveTextContent('REACT_APP_SUPABASE_ANON_KEY');
   });
 });
 
@@ -327,4 +342,21 @@ describe('AdminDashboard Component', () => {
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /feedback details/i })).toBeInTheDocument();
   });
+  test('offers the archived filter and updates unread counts across status transitions', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+    await screen.findByText('Usman Tariq');
+    expect(screen.getByRole('button', { name: 'Unread (1)' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /view details/i })[0]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark Reviewed' }));
+    await screen.findByRole('button', { name: 'Unread (0)' });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark Unread' }));
+    await screen.findByRole('button', { name: 'Unread (1)' });
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await screen.findByRole('button', { name: 'Unread (0)' });
+    fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('status=archived'), expect.any(Object)
+    ));
+  });
+
 });

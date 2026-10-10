@@ -11,10 +11,24 @@ const RATING_CAPTIONS = {
 };
 
 const FEATURE_OPTIONS = [
-  { id: 'general', label: 'Overall Website', icon: '🌐' },
-  { id: 'assignment_cover', label: 'Assignment Front Page', icon: '📄' },
-  { id: 'gpa_calculator', label: 'GPA Calculator', icon: '📊' },
+  { id: 'general', label: 'Overall Website' },
+  { id: 'assignment_cover', label: 'Assignment Front Page' },
+  { id: 'gpa_calculator', label: 'GPA Calculator' },
 ];
+
+function FeatureIcon({ feature }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {feature === 'general' ? (
+        <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z" /></>
+      ) : feature === 'assignment_cover' ? (
+        <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>
+      ) : (
+        <><path d="M4 4v16h16M8 16v-4M12 16V8M16 16V5" /></>
+      )}
+    </svg>
+  );
+}
 
 export function FeedbackFormContent({
   defaultFeature = 'general',
@@ -149,8 +163,11 @@ export function FeedbackFormContent({
                 role="radio"
                 aria-checked={feature === opt.id}
               >
-                <span aria-hidden="true" style={{ marginRight: 6 }}>{opt.icon}</span>
-                <span>{opt.label}</span>
+                <span className="feedback-feature-icon" aria-hidden="true"><FeatureIcon feature={opt.id} /></span>
+                <span className="feedback-feature-name">{opt.label}</span>
+                <span className="feedback-feature-check" aria-hidden="true">
+                  {feature === opt.id && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4 10-10" /></svg>}
+                </span>
               </button>
             ))}
           </div>

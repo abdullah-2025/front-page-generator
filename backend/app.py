@@ -1,5 +1,6 @@
 from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 from docxtpl import DocxTemplate
 import io
 import logging
@@ -13,12 +14,16 @@ from supabase_client import (
     get_downloads_data, get_errors_data,
     get_subject_distribution, get_semester_distribution,
     submit_feedback, get_feedback_data, get_feedback_stats,
-    update_feedback_status,
+    update_feedback_status, check_feedback_rate_limit,
 )
 
 logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
+# Enable only behind a trusted proxy that overwrites/appends X-Forwarded-For.
+trusted_proxy_hops = int(os.environ.get('TRUSTED_PROXY_HOPS', '0'))
+if trusted_proxy_hops > 0:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxy_hops, x_proto=0, x_host=0, x_port=0, x_prefix=0)
 CORS(app)  # Enable cross-origin requests from React
 
 
@@ -287,6 +292,16 @@ def api_admin_errors():
 @app.route('/api/feedback', methods=['POST'])
 def api_submit_feedback():
     """Public endpoint for submitting user feedback (no authentication required)."""
+    try:
+        # Use the server-provided peer address, never an untrusted forwarded header.
+        retry_after = check_feedback_rate_limit(request.remote_addr or 'unknown')
+    except Exception:
+        logging.exception("Feedback rate limiter unavailable")
+        return jsonify({'error': 'Feedback is temporarily unavailable. Please try again later.'}), 503
+    if retry_after:
+        return jsonify({'error': 'Too many feedback submissions. Please try again later.'}), 429, {
+            'Retry-After': str(retry_after),
+        }
     try:
         data = request.get_json(silent=True) or {}
         rating = data.get('rating')

@@ -17,6 +17,7 @@ import os
 import re
 import logging
 import functools
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -79,11 +80,11 @@ def _get_client() -> Client | None:
 
 # Patterns that should never be persisted
 _SECRET_PATTERNS = re.compile(
-    r"(eyJ[A-Za-z0-9_-]{10,})"           # JWTs / bearer tokens
-    r"|(sk_live_[A-Za-z0-9]+)"            # Stripe-style keys
-    r"|(SUPABASE_SERVICE_ROLE_KEY)"
-    r"|(service_role)"
-    r"|(password|passwd|secret|token)",
+    r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"  # complete JWT
+    r"|\bsk_live_[A-Za-z0-9]+\b"
+    r"|\bBearer\s+[A-Za-z0-9._~+/-]+=*"
+    r"|\b(?:password|passwd|secret|token|SUPABASE_SERVICE_ROLE_KEY|service_role)"
+    r"[\"']?\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|[^\s,;}&]+)",
     re.IGNORECASE,
 )
 
@@ -319,19 +320,9 @@ def get_summary() -> dict:
             logger.exception("Failed to count unique sessions")
             return 0
 
-    def _feedback_stats():
-        try:
-            resp = client.table("user_feedback").select("rating").execute()
-            rows = resp.data or []
-            if not rows:
-                return 0, 0.0
-            avg = round(sum(r.get("rating", 0) for r in rows) / len(rows), 1)
-            return len(rows), avg
-        except Exception:
-            logger.exception("Failed to compute feedback stats in summary")
-            return 0, 0.0
-
-    fb_count, fb_avg = _feedback_stats()
+    feedback_stats = get_feedback_stats()
+    fb_count = feedback_stats["total_count"]
+    fb_avg = feedback_stats["average_rating"]
 
     return {
         "total_visits":           _count_unique_sessions(),
@@ -543,44 +534,8 @@ def get_feedback_stats() -> dict:
         }
 
     try:
-        resp = client.table("user_feedback").select("rating, feature, status").execute()
-        rows = resp.data or []
-
-        total = len(rows)
-        if total == 0:
-            return {
-                "total_count": 0,
-                "average_rating": 0.0,
-                "rating_distribution": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0},
-                "feature_distribution": {},
-                "unread_count": 0,
-            }
-
-        sum_rating = sum(r.get("rating", 0) for r in rows)
-        avg_rating = round(sum_rating / total, 1)
-
-        rating_dist = {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0}
-        feature_dist = {}
-        unread_count = 0
-
-        for r in rows:
-            r_val = str(r.get("rating", ""))
-            if r_val in rating_dist:
-                rating_dist[r_val] += 1
-
-            feat = r.get("feature") or "general"
-            feature_dist[feat] = feature_dist.get(feat, 0) + 1
-
-            if r.get("status") == "unread":
-                unread_count += 1
-
-        return {
-            "total_count": total,
-            "average_rating": avg_rating,
-            "rating_distribution": rating_dist,
-            "feature_distribution": feature_dist,
-            "unread_count": unread_count,
-        }
+        # One database aggregate avoids PostgREST's row cap and raw-row transfer.
+        return client.rpc("feedback_stats", {}).execute().data
     except Exception:
         logger.exception("Failed to compute feedback stats")
         return {
@@ -590,6 +545,22 @@ def get_feedback_stats() -> dict:
             "feature_distribution": {},
             "unread_count": 0,
         }
+
+
+def check_feedback_rate_limit(remote_addr: str) -> int:
+    """Consume one attempt; return retry seconds (0 means allowed).
+
+    Shared database state enforces the limit across workers/serverless instances.
+    Let errors propagate so callers fail closed if the limiter is unavailable.
+    """
+    client = _get_client()
+    if not client:
+        raise RuntimeError("Database not configured")
+    client_key = hashlib.sha256(remote_addr.encode("utf-8")).hexdigest()
+    retry_after = client.rpc("consume_feedback_attempt", {"client_key": client_key}).execute().data
+    if type(retry_after) is not int or retry_after < 0:
+        raise RuntimeError("Invalid rate limit response")
+    return retry_after
 
 
 def update_feedback_status(feedback_id: int, new_status: str) -> dict:

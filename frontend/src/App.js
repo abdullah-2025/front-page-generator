@@ -328,7 +328,7 @@ function MainScreen() {
             </svg>
           </div>
           <div className="feedback-home-banner-text">
-            <strong>Have suggestions or feedback?</strong>
+            <strong>Help shape your toolkit</strong>
             <span>Help us improve these tools for everyone at SZABIST.</span>
           </div>
         </div>
@@ -336,6 +336,7 @@ function MainScreen() {
           type="button"
           className="feedback-home-banner-btn"
           onClick={() => setIsFeedbackOpen(true)}
+          aria-haspopup="dialog"
         >
           <span>Share Feedback</span>
           <span aria-hidden="true">→</span>
@@ -344,14 +345,6 @@ function MainScreen() {
 
       <footer className="main-screen-footer">
         <span>Created and published by Abdullah Khan</span>
-        <span aria-hidden="true" style={{ opacity: 0.4 }}>•</span>
-        <button
-          type="button"
-          onClick={() => setIsFeedbackOpen(true)}
-          style={{ background: 'none', border: 'none', color: '#fbbf24', cursor: 'pointer', font: 'inherit', padding: 0, textDecoration: 'underline' }}
-        >
-          Give Feedback
-        </button>
         <span aria-hidden="true" style={{ opacity: 0.4 }}>•</span>
         <a href="mailto:abdulllah.develop@gmail.com">abdulllah.develop@gmail.com</a>
       </footer>
