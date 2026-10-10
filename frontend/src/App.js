@@ -10,6 +10,9 @@ import { supabase } from './supabaseClient';
 import { getApiUrl, getAdminEmail } from './env';
 import AdminLogin from './AdminLogin';
 import AdminDashboard from './AdminDashboard';
+import FeedbackModal from './FeedbackModal';
+import FloatingFeedbackButton from './FloatingFeedbackButton';
+import FeedbackPage from './FeedbackPage';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -284,6 +287,7 @@ function GpaCalculatorPage() {
 
 function MainScreen() {
   const navigate = useNavigate();
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   useEffect(() => { trackVisit('/'); }, []);
 
@@ -316,10 +320,40 @@ function MainScreen() {
         </button>
       </div>
 
+      <div className="feedback-home-banner">
+        <div className="feedback-home-banner-content">
+          <div className="feedback-home-banner-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+          </div>
+          <div className="feedback-home-banner-text">
+            <strong>Help shape your toolkit</strong>
+            <span>Help us improve these tools for everyone at SZABIST.</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="feedback-home-banner-btn"
+          onClick={() => setIsFeedbackOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <span>Share Feedback</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+
       <footer className="main-screen-footer">
         <span>Created and published by Abdullah Khan</span>
+        <span aria-hidden="true" style={{ opacity: 0.4 }}>•</span>
         <a href="mailto:abdulllah.develop@gmail.com">abdulllah.develop@gmail.com</a>
       </footer>
+
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        defaultFeature="general"
+      />
     </main>
   );
 }
@@ -643,12 +677,16 @@ function GpaPageWrapper() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<MainScreen />} />
-      <Route path="/assignment" element={<AssignmentPage />} />
-      <Route path="/gpa" element={<GpaPageWrapper />} />
-      <Route path="/admin" element={<AdminPage />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<MainScreen />} />
+        <Route path="/assignment" element={<AssignmentPage />} />
+        <Route path="/gpa" element={<GpaPageWrapper />} />
+        <Route path="/feedback" element={<FeedbackPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+      </Routes>
+      <FloatingFeedbackButton />
+    </>
   );
 }
 

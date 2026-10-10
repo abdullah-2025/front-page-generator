@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from './supabaseClient';
+import { supabase, supabaseConfigError } from './supabaseClient';
 import { getAdminEmail } from './env';
 
 /**
@@ -19,7 +19,7 @@ function AdminLogin({ onLoginSuccess }) {
     setError('');
 
     if (!supabase) {
-      setError('Supabase is not configured. Check environment variables.');
+      setError(`Supabase is not configured. ${supabaseConfigError}`);
       setLoading(false);
       return;
     }

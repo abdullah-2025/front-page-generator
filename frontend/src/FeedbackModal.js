@@ -1,0 +1,368 @@
+import React, { useState, useEffect } from 'react';
+import { submitUserFeedback } from './feedbackApi';
+import './FeedbackModal.css';
+
+const RATING_CAPTIONS = {
+  1: '★☆☆☆☆ Poor',
+  2: '★★☆☆☆ Needs Improvement',
+  3: '★★★☆☆ Good',
+  4: '★★★★☆ Very Good',
+  5: '★★★★★ Excellent!',
+};
+
+const FEATURE_OPTIONS = [
+  { id: 'general', label: 'Overall Website' },
+  { id: 'assignment_cover', label: 'Assignment Front Page' },
+  { id: 'gpa_calculator', label: 'GPA Calculator' },
+];
+
+function FeatureIcon({ feature }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {feature === 'general' ? (
+        <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z" /></>
+      ) : feature === 'assignment_cover' ? (
+        <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>
+      ) : (
+        <><path d="M4 4v16h16M8 16v-4M12 16V8M16 16V5" /></>
+      )}
+    </svg>
+  );
+}
+
+export function FeedbackFormContent({
+  defaultFeature = 'general',
+  onClose,
+  isStandalone = false,
+}) {
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [feature, setFeature] = useState(defaultFeature);
+  const [message, setMessage] = useState('');
+  const [userName, setUserName] = useState('');
+  const [userEmail, setUserEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [ratingError, setRatingError] = useState(false);
+
+  useEffect(() => {
+    if (defaultFeature) {
+      setFeature(defaultFeature);
+    }
+  }, [defaultFeature]);
+
+  const activeRating = hoverRating || rating;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setRatingError(false);
+
+    if (!rating) {
+      setRatingError(true);
+      return;
+    }
+
+    if (!message.trim() || message.trim().length < 2) {
+      setErrorMessage('Please enter a feedback message (at least 2 characters).');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await submitUserFeedback({
+        rating,
+        message,
+        feature,
+        userName,
+        userEmail,
+        pageRoute: window.location.pathname,
+      });
+
+      setIsSubmitted(true);
+    } catch (err) {
+      setErrorMessage(err.message || 'Failed to submit feedback. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReset = () => {
+    setRating(0);
+    setHoverRating(0);
+    setMessage('');
+    setUserName('');
+    setUserEmail('');
+    setErrorMessage('');
+    setRatingError(false);
+    setIsSubmitted(false);
+  };
+
+  if (isSubmitted) {
+    return (
+      <div className="feedback-success-card">
+        <div className="feedback-success-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <h3>Thank you for your feedback!</h3>
+        <p>
+          Your input has been received. It helps us improve the front page generator and GPA calculator for everyone at SZABIST.
+        </p>
+        <div className="feedback-success-actions">
+          <button
+            type="button"
+            className="feedback-cancel-btn"
+            onClick={handleReset}
+          >
+            Submit Another
+          </button>
+          {onClose && (
+            <button
+              type="button"
+              className="feedback-submit-btn"
+              onClick={onClose}
+            >
+              Done
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <div className="feedback-modal-body">
+        {errorMessage && (
+          <div className="feedback-error-banner" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Feature selector */}
+        <div className="feedback-field-group">
+          <label className="feedback-field-label">
+            <span>Regarding feature / tool:</span>
+          </label>
+          <div className="feedback-feature-pills" role="radiogroup" aria-label="Feedback category">
+            {FEATURE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`feedback-feature-pill ${feature === opt.id ? 'active' : ''}`}
+                onClick={() => setFeature(opt.id)}
+                role="radio"
+                aria-checked={feature === opt.id}
+              >
+                <span className="feedback-feature-icon" aria-hidden="true"><FeatureIcon feature={opt.id} /></span>
+                <span className="feedback-feature-name">{opt.label}</span>
+                <span className="feedback-feature-check" aria-hidden="true">
+                  {feature === opt.id && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4 10-10" /></svg>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Star Rating */}
+        <div className="feedback-field-group">
+          <label className="feedback-field-label">
+            <span>Overall Rating <strong style={{ color: '#ef4444' }}>*</strong></span>
+            {ratingError && (
+              <span style={{ color: '#ef4444', fontSize: '12px', fontWeight: '500' }}>
+                Please select a rating
+              </span>
+            )}
+          </label>
+
+          <div className={`feedback-rating-box ${ratingError ? 'has-error' : ''}`}>
+            <div className="feedback-stars-row" role="radiogroup" aria-label="Star rating from 1 to 5">
+              {[1, 2, 3, 4, 5].map((starValue) => {
+                const isFilled = starValue <= activeRating;
+                return (
+                  <button
+                    key={starValue}
+                    type="button"
+                    className="feedback-star-btn"
+                    onClick={() => {
+                      setRating(starValue);
+                      setRatingError(false);
+                    }}
+                    onMouseEnter={() => setHoverRating(starValue)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    aria-label={`${starValue} of 5 stars`}
+                    aria-checked={rating === starValue}
+                    role="radio"
+                  >
+                    <svg
+                      className={`feedback-star-icon ${isFilled ? 'filled' : 'empty'}`}
+                      viewBox="0 0 24 24"
+                      strokeWidth="1.5"
+                    >
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="feedback-star-caption">
+              {activeRating ? RATING_CAPTIONS[activeRating] : 'Select a rating'}
+            </div>
+          </div>
+        </div>
+
+        {/* Feedback Message */}
+        <div className="feedback-field-group">
+          <label htmlFor="feedback-message-input" className="feedback-field-label">
+            <span>Your Feedback & Suggestions <strong style={{ color: '#ef4444' }}>*</strong></span>
+            <span className="feedback-chars-count">{message.length} / 2000</span>
+          </label>
+          <textarea
+            id="feedback-message-input"
+            className="feedback-textarea"
+            placeholder="Tell us what you like, what needs improvement, or suggestions for new features…"
+            value={message}
+            onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
+            required
+            rows={4}
+          />
+        </div>
+
+        {/* Optional User info */}
+        <div className="feedback-inputs-row">
+          <div className="feedback-field-group">
+            <label htmlFor="feedback-name-input" className="feedback-field-label">
+              <span>Your Name</span>
+              <span className="feedback-label-hint">Optional</span>
+            </label>
+            <input
+              id="feedback-name-input"
+              type="text"
+              className="feedback-text-input"
+              placeholder="e.g. Ali (or leave blank)"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value.slice(0, 100))}
+            />
+          </div>
+
+          <div className="feedback-field-group">
+            <label htmlFor="feedback-email-input" className="feedback-field-label">
+              <span>Email Address</span>
+              <span className="feedback-label-hint">Optional</span>
+            </label>
+            <input
+              id="feedback-email-input"
+              type="email"
+              className="feedback-text-input"
+              placeholder="e.g. student@szabist.pk"
+              value={userEmail}
+              onChange={(e) => setUserEmail(e.target.value.slice(0, 150))}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="feedback-modal-footer">
+        {!isStandalone && onClose && (
+          <button
+            type="button"
+            className="feedback-cancel-btn"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          className="feedback-submit-btn"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <>
+              <span className="feedback-spinner" aria-hidden="true" />
+              <span>Submitting…</span>
+            </>
+          ) : (
+            <span>Submit Feedback</span>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function FeedbackModal({
+  isOpen,
+  onClose,
+  defaultFeature = 'general',
+}) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="feedback-modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="feedback-dialog-title"
+    >
+      <div
+        className="feedback-modal-card"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="feedback-modal-header">
+          <div className="feedback-header-title-wrap">
+            <div className="feedback-header-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <div className="feedback-header-text">
+              <h2 id="feedback-dialog-title">Share Your Feedback</h2>
+              <p>Your thoughts help us improve this toolkit</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="feedback-close-btn"
+            onClick={onClose}
+            aria-label="Close feedback modal"
+          >
+            ✕
+          </button>
+        </header>
+
+        <FeedbackFormContent
+          defaultFeature={defaultFeature}
+          onClose={onClose}
+        />
+      </div>
+    </div>
+  );
+}

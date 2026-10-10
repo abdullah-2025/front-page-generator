@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AdminLogin from './AdminLogin';
 import AdminDashboard from './AdminDashboard';
 
@@ -34,6 +34,21 @@ describe('AdminLogin Component', () => {
     expect(passwordInput).toHaveAttribute('type', 'text');
     fireEvent.click(toggleButton);
     expect(passwordInput).toHaveAttribute('type', 'password');
+  });
+
+  test('identifies missing browser Supabase variables on sign in', () => {
+    render(<AdminLogin onLoginSuccess={jest.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/admin email/i), {
+      target: { value: 'admin@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password/i), {
+      target: { value: 'password' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('REACT_APP_SUPABASE_URL');
+    expect(screen.getByRole('alert')).toHaveTextContent('REACT_APP_SUPABASE_ANON_KEY');
   });
 });
 
@@ -115,6 +130,39 @@ describe('AdminDashboard Component', () => {
     ],
   };
 
+  const mockFeedback = {
+    feedback: [
+      {
+        id: 1,
+        rating: 5,
+        message: 'The assignment generator is extremely useful!',
+        feature: 'assignment_cover',
+        user_name: 'Usman Tariq',
+        user_email: 'usman@szabist.pk',
+        page_route: '/assignment',
+        status: 'unread',
+        created_at: '2026-10-04T14:00:00Z',
+      },
+      {
+        id: 2,
+        rating: 4,
+        message: 'GPA calculator works accurately. Great job!',
+        feature: 'gpa_calculator',
+        user_name: 'Ayesha Khan',
+        user_email: 'ayesha@szabist.pk',
+        page_route: '/gpa',
+        status: 'reviewed',
+        created_at: '2026-10-04T15:00:00Z',
+      },
+    ],
+    stats: {
+      total_count: 2,
+      average_rating: 4.5,
+      rating_distribution: { '5': 1, '4': 1 },
+      unread_count: 1,
+    },
+  };
+
   beforeEach(() => {
     global.fetch = jest.fn((url) => {
       if (url.includes('/api/admin/summary')) {
@@ -128,6 +176,9 @@ describe('AdminDashboard Component', () => {
       }
       if (url.includes('/api/admin/errors')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockErrors) });
+      }
+      if (url.includes('/api/admin/feedback')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockFeedback) });
       }
       return Promise.reject(new Error(`Unhandled URL: ${url}`));
     });
@@ -248,4 +299,64 @@ describe('AdminDashboard Component', () => {
     fireEvent.click(cardToggle);
     expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
   });
+
+  test('renders user feedback section with ratings, student names, and messages', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /user feedback/i })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Usman Tariq')).toBeInTheDocument();
+    expect(screen.getByText('Ayesha Khan')).toBeInTheDocument();
+    expect(screen.getByText('The assignment generator is extremely useful!')).toBeInTheDocument();
+    expect(screen.getByText('GPA calculator works accurately. Great job!')).toBeInTheDocument();
+  });
+
+  test('filters feedback by search query and opens feedback inspect modal', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Usman Tariq')).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByPlaceholderText(/filter message, student, email/i);
+    fireEvent.change(searchInput, { target: { value: 'Usman' } });
+
+    expect(screen.getByText('Usman Tariq')).toBeInTheDocument();
+    expect(screen.queryByText('Ayesha Khan')).not.toBeInTheDocument();
+
+    // Clear search
+    const clearBtn = screen.getByRole('button', { name: /clear feedback search/i });
+    fireEvent.click(clearBtn);
+
+    expect(screen.getByText('Usman Tariq')).toBeInTheDocument();
+    expect(screen.getByText('Ayesha Khan')).toBeInTheDocument();
+
+    // Click view details on first feedback item
+    const viewDetailsButtons = screen.getAllByRole('button', { name: /view details/i });
+    fireEvent.click(viewDetailsButtons[0]);
+
+    // Check dialog opens
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /feedback details/i })).toBeInTheDocument();
+  });
+  test('offers the archived filter and updates unread counts across status transitions', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+    await screen.findByText('Usman Tariq');
+    expect(screen.getByRole('button', { name: 'Unread (1)' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /view details/i })[0]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark Reviewed' }));
+    await screen.findByRole('button', { name: 'Unread (0)' });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark Unread' }));
+    await screen.findByRole('button', { name: 'Unread (1)' });
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await screen.findByRole('button', { name: 'Unread (0)' });
+    fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('status=archived'), expect.any(Object)
+    ));
+  });
+
 });
