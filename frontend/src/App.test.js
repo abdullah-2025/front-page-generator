@@ -10,7 +10,7 @@ jest.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
 
-import App from './App';
+import App, { AssignmentPage } from './App';
 
 test('renders the main screen feature cards', () => {
   render(<App />);
@@ -26,4 +26,24 @@ test('home has one feedback entry point that opens the form', () => {
   expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('assignment form defaults to CS and allows switching programs', () => {
+  const { container } = render(<AssignmentPage />);
+  const departmentSelect = container.querySelector('select[name="department"]');
+
+  expect(departmentSelect).toHaveValue('cs');
+  expect(departmentSelect.options).toHaveLength(3);
+  expect(departmentSelect.options[0]).toHaveTextContent('Computer Science');
+  expect(departmentSelect.options[1]).toHaveTextContent('Software Engineering');
+  expect(departmentSelect.options[2]).toHaveTextContent('Artificial Intelligence');
+
+  fireEvent.change(departmentSelect, { target: { value: 'se' } });
+  expect(departmentSelect).toHaveValue('se');
+
+  fireEvent.change(departmentSelect, { target: { value: 'ai' } });
+  expect(departmentSelect).toHaveValue('ai');
+
+  fireEvent.change(departmentSelect, { target: { value: 'cs' } });
+  expect(departmentSelect).toHaveValue('cs');
 });

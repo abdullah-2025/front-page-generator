@@ -85,6 +85,7 @@ describe('AdminDashboard Component', () => {
         student_name: 'Muhammad Ali',
         registration_number: '2012100',
         subject: 'Data Structures',
+        department: 'cs',
         semester: '3',
         section: 'A',
         assignment_number: '1',
@@ -95,6 +96,7 @@ describe('AdminDashboard Component', () => {
         student_name: 'Sara Khan',
         registration_number: '2012101',
         subject: 'Calculus',
+        department: 'ai',
         semester: '1',
         section: 'B',
         assignment_number: '2',
@@ -108,6 +110,11 @@ describe('AdminDashboard Component', () => {
     semester_distribution: [
       { semester: '1', count: 60 },
       { semester: '3', count: 80 },
+    ],
+    department_distribution: [
+      { department: 'cs', label: 'Computer Science', count: 190 },
+      { department: 'se', label: 'Software Engineering', count: 80 },
+      { department: 'ai', label: 'Artificial Intelligence', count: 50 },
     ],
   };
 
@@ -225,7 +232,7 @@ describe('AdminDashboard Component', () => {
     });
 
     // Filter by student name
-    const searchInput = screen.getByPlaceholderText(/filter student, roll, subject/i);
+    const searchInput = screen.getByPlaceholderText(/filter student, roll, subject, department/i);
     fireEvent.change(searchInput, { target: { value: 'Sara' } });
 
     expect(screen.getByText('Sara Khan')).toBeInTheDocument();
@@ -247,6 +254,22 @@ describe('AdminDashboard Component', () => {
     const cardToggle = screen.getByRole('button', { name: /card view/i });
     fireEvent.click(cardToggle);
     expect(document.querySelector('.admin-download-cards-list')).toBeInTheDocument();
+  });
+
+  test('shows department analytics and filters downloads by department', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /department distribution/i })).toBeInTheDocument();
+      expect(screen.getAllByText('Computer Science').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Artificial Intelligence').length).toBeGreaterThan(0);
+    });
+
+    const searchInput = screen.getByPlaceholderText(/filter student, roll, subject, department/i);
+    fireEvent.change(searchInput, { target: { value: 'Artificial Intelligence' } });
+
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+    expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
   });
 
   test('opens and closes error inspection modal dialog', async () => {

@@ -7,7 +7,10 @@ from unittest.mock import patch, MagicMock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import app
-from supabase_client import _sanitise_text, get_feedback_stats, get_summary, check_feedback_rate_limit
+from supabase_client import (
+    _sanitise_text, check_feedback_rate_limit, get_department_distribution,
+    get_feedback_stats, get_summary, track_download,
+)
 
 
 class FeedbackTests(TestCase):
@@ -93,6 +96,51 @@ class FeedbackStorageTests(TestCase):
                 self.assertNotIn(value, _sanitise_text(value))
         self.assertEqual(_sanitise_text('hello', 3), 'hel')
         self.assertIsNone(_sanitise_text(None))
+
+    @patch('supabase_client._get_client')
+    def test_download_tracking_stores_canonical_department(self, get_client):
+        client = get_client.return_value
+        track_download(
+            session_id='session-1', subject='Algorithms', semester='3', section='A',
+            assignment_number='1', teacher_name='Teacher', student_name='Student',
+            registration_number='1234567', department='se',
+        )
+        payload = client.table.return_value.insert.call_args.args[0]
+        self.assertEqual(payload['department'], 'se')
+
+    @patch('supabase_client._get_client')
+    def test_download_tracking_falls_back_before_migration(self, get_client):
+        client = get_client.return_value
+        execute = client.table.return_value.insert.return_value.execute
+        execute.side_effect = [
+            RuntimeError("Could not find the 'department' column in the schema cache"),
+            MagicMock(),
+        ]
+
+        track_download(
+            session_id='session-1', subject='Algorithms', semester='3', section='A',
+            assignment_number='1', teacher_name='Teacher', student_name='Student',
+            registration_number='1234567', department='ai',
+        )
+
+        self.assertEqual(client.table.return_value.insert.call_count, 2)
+        fallback_payload = client.table.return_value.insert.call_args_list[1].args[0]
+        self.assertNotIn('department', fallback_payload)
+
+    @patch('supabase_client._get_client')
+    def test_department_distribution_normalises_legacy_values(self, get_client):
+        client = get_client.return_value
+        client.table.return_value.select.return_value.not_.is_.return_value.execute.return_value.data = [
+            {'department': 'cs'}, {'department': 'cs_se'},
+            {'department': 'se'}, {'department': 'ai'}, {'department': 'ai'},
+            {'department': 'unknown'},
+        ]
+
+        self.assertEqual(get_department_distribution(), [
+            {'department': 'cs', 'label': 'Computer Science', 'count': 2},
+            {'department': 'se', 'label': 'Software Engineering', 'count': 1},
+            {'department': 'ai', 'label': 'Artificial Intelligence', 'count': 2},
+        ])
 
     @patch('supabase_client._get_client')
     def test_stats_and_summary_use_database_aggregate(self, get_client):

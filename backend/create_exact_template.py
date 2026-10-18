@@ -76,7 +76,7 @@ p_dept = cell_text.add_paragraph()
 p_dept.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p_dept.paragraph_format.space_before = Pt(2)
 p_dept.paragraph_format.space_after = Pt(0)
-r_dept = p_dept.add_run("COMPUTER SCIENCE DEPARTMENT")
+r_dept = p_dept.add_run("{{ department_name }}")
 r_dept.font.name = "Times New Roman"
 r_dept.font.size = Pt(14)
 r_dept.bold = True
@@ -147,7 +147,7 @@ tab_stops = p_foot.paragraph_format.tab_stops
 tab_stops.add_tab_stop(Inches(3.00), alignment=WD_TAB_ALIGNMENT.CENTER)
 tab_stops.add_tab_stop(Inches(6.50), alignment=WD_TAB_ALIGNMENT.RIGHT)
 
-r_foot = p_foot.add_run("{{ subject_name }}\tBSCS – {{ semester }}{{ section }}\tSZABIST-ISB")
+r_foot = p_foot.add_run("{{ subject_name }}\t{{ program_code }} – {{ semester }}{{ section }}\tSZABIST-ISB")
 r_foot.font.name = "Times New Roman"
 r_foot.font.size = Pt(10)
 r_foot.bold = True
