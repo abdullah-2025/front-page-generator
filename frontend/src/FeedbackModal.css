@@ -105,9 +105,11 @@
   flex-shrink: 0;
 }
 
-.feedback-close-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+button.feedback-close-btn:hover:not(:disabled),
+button.feedback-close-btn:active:not(:disabled),
+button.feedback-close-btn:focus-visible {
+  background: #1e3a8a;
+  color: #ffffff;
   transform: rotate(90deg);
 }
 
@@ -391,9 +393,12 @@
   font-family: inherit;
 }
 
-.feedback-cancel-btn:hover {
-  background: #f8fafc;
-  color: #0f172a;
+button.feedback-cancel-btn:hover:not(:disabled),
+button.feedback-cancel-btn:active:not(:disabled),
+button.feedback-cancel-btn:focus-visible {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
 }
 
 .feedback-submit-btn {
