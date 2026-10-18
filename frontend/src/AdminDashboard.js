@@ -18,7 +18,53 @@ const DEPARTMENT_LABELS = {
   cs_se: 'Computer Science',
 };
 
+const DOCUMENT_TYPE_LABELS = {
+  assignment: 'Assignment Front Page',
+  project: 'Project Front Page',
+};
+
+const DOCUMENT_TYPE_COLORS = {
+  assignment: '#3b82f6',
+  project: '#8b5cf6',
+};
+
 const getDepartmentLabel = (department) => DEPARTMENT_LABELS[department] || '—';
+const normaliseDocumentType = (documentType) => documentType === 'project' ? 'project' : 'assignment';
+const getDocumentTypeLabel = (documentType) => DOCUMENT_TYPE_LABELS[normaliseDocumentType(documentType)];
+
+const buildDownloadAnalytics = (rows) => {
+  const subjectCounts = {};
+  const semesterCounts = {};
+  const departmentCounts = {};
+
+  rows.forEach((row) => {
+    const subject = row.subject?.trim();
+    const semester = row.semester?.trim();
+    const department = row.department;
+    if (subject) subjectCounts[subject] = (subjectCounts[subject] || 0) + 1;
+    if (semester) semesterCounts[semester] = (semesterCounts[semester] || 0) + 1;
+    if (DEPARTMENT_LABELS[department]) {
+      const canonicalDepartment = department === 'cs_se' ? 'cs' : department;
+      departmentCounts[canonicalDepartment] = (departmentCounts[canonicalDepartment] || 0) + 1;
+    }
+  });
+
+  return {
+    subjectDistribution: Object.entries(subjectCounts)
+      .map(([subject, count]) => ({ subject, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15),
+    semesterDistribution: Object.entries(semesterCounts)
+      .map(([semester, count]) => ({ semester, count }))
+      .sort((a, b) => a.semester.localeCompare(b.semester, undefined, { numeric: true })),
+    departmentDistribution: Object.entries(departmentCounts)
+      .map(([department, count]) => ({
+        department,
+        label: getDepartmentLabel(department),
+        count,
+      })),
+  };
+};
 
 const AdminCustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) return null;
@@ -67,6 +113,7 @@ function AdminDashboard({ session, onLogout }) {
   const [copiedError, setCopiedError] = useState(false);
   const [downloadPage, setDownloadPage] = useState(1);
   const [downloadSearch, setDownloadSearch] = useState('');
+  const [downloadTypeFilter, setDownloadTypeFilter] = useState('all');
   const [downloadViewMode, setDownloadViewMode] = useState('auto'); // 'auto' | 'cards' | 'table'
   const DOWNLOADS_PER_PAGE = 10;
   const [feedback, setFeedback] = useState(null);
@@ -105,7 +152,8 @@ function AdminDashboard({ session, onLogout }) {
   const getRouteLabel = (route) => {
     if (!route) return 'Other';
     if (route === '/') return 'Home';
-    if (route === '/assignment') return 'Cover Page';
+    if (route === '/assignment') return 'Assignment Cover';
+    if (route === '/project') return 'Project Cover';
     if (route === '/gpa') return 'GPA Calc';
     if (route === '/admin') return 'Admin';
     return route;
@@ -281,6 +329,37 @@ function AdminDashboard({ session, onLogout }) {
       </main>
     );
   }
+
+  const allDownloads = downloads?.downloads || [];
+  const documentTypeCounts = allDownloads.reduce(
+    (counts, row) => {
+      counts[normaliseDocumentType(row.document_type)] += 1;
+      return counts;
+    },
+    { assignment: 0, project: 0 }
+  );
+  const documentTypeDistribution = Object.entries(DOCUMENT_TYPE_LABELS).map(
+    ([documentType, label]) => ({
+      document_type: documentType,
+      label,
+      count: documentTypeCounts[documentType],
+    })
+  );
+  const typeFilteredDownloads = downloadTypeFilter === 'all'
+    ? allDownloads
+    : allDownloads.filter(
+        (row) => normaliseDocumentType(row.document_type) === downloadTypeFilter
+      );
+  const downloadAnalytics = buildDownloadAnalytics(typeFilteredDownloads);
+  const activeDownloadTypeLabel = downloadTypeFilter === 'all'
+    ? 'All front pages'
+    : `${DOCUMENT_TYPE_LABELS[downloadTypeFilter]}s`;
+  const downloadTableTitle = downloadTypeFilter === 'all'
+    ? 'All Downloads'
+    : `${DOCUMENT_TYPE_LABELS[downloadTypeFilter]} Downloads`;
+  const emptyDownloadLabel = downloadTypeFilter === 'all'
+    ? 'downloads'
+    : `${DOCUMENT_TYPE_LABELS[downloadTypeFilter].toLowerCase()} downloads`;
 
   return (
     <main className="admin-page">
@@ -499,6 +578,40 @@ function AdminDashboard({ session, onLogout }) {
         </div>
       </section>
 
+      <section className="admin-download-type-panel" aria-label="Front Page Download Type">
+        <div className="admin-download-type-header">
+          <div>
+            <h2>Front Page Downloads</h2>
+            <p>Choose a type to filter the download analytics and records below.</p>
+          </div>
+          <span className="admin-download-type-total">
+            {allDownloads.length.toLocaleString()} total
+          </span>
+        </div>
+        <div className="admin-download-type-options" role="group" aria-label="Filter by front page type">
+          {[
+            { value: 'all', label: 'All Front Pages', count: allDownloads.length },
+            { value: 'assignment', label: 'Assignment Front Pages', count: documentTypeCounts.assignment },
+            { value: 'project', label: 'Project Front Pages', count: documentTypeCounts.project },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`admin-download-type-option type-${option.value} ${downloadTypeFilter === option.value ? 'active' : ''}`}
+              onClick={() => {
+                setDownloadTypeFilter(option.value);
+                setDownloadPage(1);
+              }}
+              aria-pressed={downloadTypeFilter === option.value}
+              aria-label={`${option.label}: ${option.count} downloads`}
+            >
+              <span>{option.label}</span>
+              <strong>{option.count.toLocaleString()}</strong>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* ─── Charts ───────────────────────────────────────────────── */}
       <section className="admin-charts-grid" aria-label="Analytics and Charts">
         {/* Daily Visits & Views Area Chart */}
@@ -637,18 +750,77 @@ function AdminDashboard({ session, onLogout }) {
           )}
         </div>
 
+        {/* Front Page Type Donut Chart */}
+        <div className="admin-chart-card">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Front Page Types</h3>
+              <span className="admin-chart-subtitle">Assignment versus project downloads</span>
+            </div>
+          </div>
+          {allDownloads.length > 0 ? (
+            <div className="admin-donut-container">
+              <ResponsiveContainer width="100%" height={isMobile ? 190 : 210}>
+                <PieChart>
+                  <Tooltip content={<AdminCustomTooltip />} />
+                  <Pie
+                    data={documentTypeDistribution}
+                    dataKey="count"
+                    nameKey="label"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={isMobile ? 44 : 58}
+                    outerRadius={isMobile ? 70 : 88}
+                    paddingAngle={3}
+                    cornerRadius={5}
+                  >
+                    {documentTypeDistribution.map((item) => (
+                      <Cell
+                        key={item.document_type}
+                        fill={DOCUMENT_TYPE_COLORS[item.document_type]}
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="admin-route-legend">
+                {documentTypeDistribution.map((item) => {
+                  const pct = allDownloads.length > 0
+                    ? Math.round((item.count / allDownloads.length) * 100)
+                    : 0;
+                  return (
+                    <div key={item.document_type} className="admin-route-legend-item">
+                      <span
+                        className="admin-route-legend-dot"
+                        style={{ backgroundColor: DOCUMENT_TYPE_COLORS[item.document_type] }}
+                      />
+                      <span className="admin-route-legend-name">{item.label}</span>
+                      <span className="admin-route-legend-count">{item.count}</span>
+                      <span className="admin-route-legend-pct">({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <p className="admin-empty">No download data recorded yet.</p>
+          )}
+        </div>
+
         {/* Top Subjects Bar Chart */}
         <div className="admin-chart-card">
           <div className="admin-chart-header">
             <div>
               <h3>Top Subjects</h3>
-              <span className="admin-chart-subtitle">Most frequent assignment subjects</span>
+              <span className="admin-chart-subtitle">Most frequent subjects · {activeDownloadTypeLabel}</span>
             </div>
           </div>
-          {downloads?.subject_distribution?.length > 0 ? (
+          {downloadAnalytics.subjectDistribution.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
-                data={downloads.subject_distribution.slice(0, 7)}
+                data={downloadAnalytics.subjectDistribution.slice(0, 7)}
                 layout="vertical"
                 margin={{ top: 5, right: 15, left: isMobile ? -5 : 10, bottom: 5 }}
               >
@@ -687,13 +859,13 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Semester Distribution</h3>
-              <span className="admin-chart-subtitle">Downloads by academic semester</span>
+              <span className="admin-chart-subtitle">Downloads by semester · {activeDownloadTypeLabel}</span>
             </div>
           </div>
-          {downloads?.semester_distribution?.length > 0 ? (
+          {downloadAnalytics.semesterDistribution.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
-                data={downloads.semester_distribution}
+                data={downloadAnalytics.semesterDistribution}
                 margin={{ top: 10, right: 15, left: isMobile ? -22 : -15, bottom: 5 }}
               >
                 <defs>
@@ -737,16 +909,16 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Department Distribution</h3>
-              <span className="admin-chart-subtitle">Downloads by selected program</span>
+              <span className="admin-chart-subtitle">Downloads by program · {activeDownloadTypeLabel}</span>
             </div>
           </div>
-          {downloads?.department_distribution?.length > 0 ? (
+          {downloadAnalytics.departmentDistribution.length > 0 ? (
             <div className="admin-donut-container">
               <ResponsiveContainer width="100%" height={isMobile ? 190 : 210}>
                 <PieChart>
                   <Tooltip content={<AdminCustomTooltip />} />
                   <Pie
-                    data={downloads.department_distribution}
+                    data={downloadAnalytics.departmentDistribution}
                     dataKey="count"
                     nameKey="label"
                     cx="50%"
@@ -756,7 +928,7 @@ function AdminDashboard({ session, onLogout }) {
                     paddingAngle={3}
                     cornerRadius={5}
                   >
-                    {downloads.department_distribution.map((_, i) => (
+                    {downloadAnalytics.departmentDistribution.map((_, i) => (
                       <Cell
                         key={i}
                         fill={PIE_COLORS[i % PIE_COLORS.length]}
@@ -768,8 +940,8 @@ function AdminDashboard({ session, onLogout }) {
                 </PieChart>
               </ResponsiveContainer>
               <div className="admin-route-legend">
-                {downloads.department_distribution.map((item, idx) => {
-                  const total = downloads.department_distribution.reduce((acc, current) => acc + (current.count || 0), 0);
+                {downloadAnalytics.departmentDistribution.map((item, idx) => {
+                  const total = downloadAnalytics.departmentDistribution.reduce((acc, current) => acc + (current.count || 0), 0);
                   const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
                   return (
                     <div key={item.department || idx} className="admin-route-legend-item">
@@ -794,18 +966,18 @@ function AdminDashboard({ session, onLogout }) {
       {/* ─── All Downloads Section ────────────────────────────────── */}
       <section className="admin-table-section" aria-label="All Cover Page Downloads">
         {(() => {
-          const allDownloads = downloads?.downloads || [];
           const searchLower = downloadSearch.trim().toLowerCase();
           const filteredDownloads = searchLower
-            ? allDownloads.filter(
+            ? typeFilteredDownloads.filter(
                 (row) =>
                   (row.student_name && row.student_name.toLowerCase().includes(searchLower)) ||
                   (row.registration_number && row.registration_number.toLowerCase().includes(searchLower)) ||
                   (row.subject && row.subject.toLowerCase().includes(searchLower)) ||
                   getDepartmentLabel(row.department).toLowerCase().includes(searchLower) ||
+                  getDocumentTypeLabel(row.document_type).toLowerCase().includes(searchLower) ||
                   (row.section && row.section.toLowerCase().includes(searchLower))
               )
-            : allDownloads;
+            : typeFilteredDownloads;
 
           const totalFiltered = filteredDownloads.length;
           const totalDownloadPages = Math.ceil(totalFiltered / DOWNLOADS_PER_PAGE) || 1;
@@ -821,10 +993,12 @@ function AdminDashboard({ session, onLogout }) {
             <>
               <div className="admin-table-header">
                 <div className="admin-table-title-group">
-                  <h3>All Downloads</h3>
+                  <h3>{downloadTableTitle}</h3>
                   {allDownloads.length > 0 && (
                     <span className="admin-count-badge">
-                      {searchLower ? `${totalFiltered} of ${allDownloads.length}` : `${allDownloads.length} total`}
+                      {searchLower
+                        ? `${totalFiltered} of ${typeFilteredDownloads.length}`
+                        : `${typeFilteredDownloads.length} total`}
                     </span>
                   )}
                 </div>
@@ -838,7 +1012,7 @@ function AdminDashboard({ session, onLogout }) {
                     <input
                       type="text"
                       className="admin-search-input"
-                      placeholder="Filter student, roll, subject, department…"
+                      placeholder="Filter student, roll, subject, department, type…"
                       value={downloadSearch}
                       onChange={(e) => {
                         setDownloadSearch(e.target.value);
@@ -922,6 +1096,9 @@ function AdminDashboard({ session, onLogout }) {
                           </div>
 
                           <div className="admin-dl-pills-row">
+                            <span className={`admin-document-type-badge type-${normaliseDocumentType(row.document_type)}`}>
+                              {getDocumentTypeLabel(row.document_type)}
+                            </span>
                             <span className="admin-dl-pill">
                               <span className="pill-k">Department</span> {getDepartmentLabel(row.department)}
                             </span>
@@ -932,7 +1109,7 @@ function AdminDashboard({ session, onLogout }) {
                               <span className="pill-k">Section</span> {row.section || '—'}
                             </span>
                             <span className="admin-dl-pill">
-                              <span className="pill-k">Assign #</span> {row.assignment_number || '—'}
+                              <span className="pill-k">Number</span> {row.assignment_number || '—'}
                             </span>
                           </div>
                         </div>
@@ -955,19 +1132,25 @@ function AdminDashboard({ session, onLogout }) {
                         <thead>
                           <tr>
                             <th>Time</th>
+                            <th>Type</th>
                             <th>Student Name</th>
                             <th>Roll #</th>
                             <th>Subject</th>
                             <th>Department</th>
                             <th>Semester</th>
                             <th>Section</th>
-                            <th>Assignment #</th>
+                            <th>Number</th>
                           </tr>
                         </thead>
                         <tbody>
                           {paginatedDownloads.map((row, i) => (
                             <tr key={row.id || i}>
                               <td className="admin-cell-nowrap">{formatTime(row.created_at)}</td>
+                              <td>
+                                <span className={`admin-document-type-badge type-${normaliseDocumentType(row.document_type)}`}>
+                                  {getDocumentTypeLabel(row.document_type)}
+                                </span>
+                              </td>
                               <td className="admin-cell-strong">{row.student_name || '—'}</td>
                               <td><span className="admin-roll-badge">{row.registration_number || '—'}</span></td>
                               <td className="admin-cell-subject">{row.subject || '—'}</td>
@@ -1033,7 +1216,9 @@ function AdminDashboard({ session, onLogout }) {
                 </>
               ) : (
                 <p className="admin-empty">
-                  {searchLower ? `No downloads matching "${downloadSearch}".` : 'No downloads recorded yet.'}
+                  {searchLower
+                    ? `No downloads matching "${downloadSearch}".`
+                    : `No ${emptyDownloadLabel} recorded yet.`}
                 </p>
               )}
             </>

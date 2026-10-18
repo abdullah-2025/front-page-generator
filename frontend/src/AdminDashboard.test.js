@@ -85,6 +85,7 @@ describe('AdminDashboard Component', () => {
         student_name: 'Muhammad Ali',
         registration_number: '2012100',
         subject: 'Data Structures',
+        document_type: 'assignment',
         department: 'cs',
         semester: '3',
         section: 'A',
@@ -96,12 +97,17 @@ describe('AdminDashboard Component', () => {
         student_name: 'Sara Khan',
         registration_number: '2012101',
         subject: 'Calculus',
+        document_type: 'project',
         department: 'ai',
         semester: '1',
         section: 'B',
         assignment_number: '2',
         created_at: '2026-10-04T11:30:00Z',
       },
+    ],
+    document_type_distribution: [
+      { document_type: 'assignment', label: 'Assignment Front Pages', count: 1 },
+      { document_type: 'project', label: 'Project Front Pages', count: 1 },
     ],
     subject_distribution: [
       { subject: 'Data Structures', count: 45 },
@@ -271,6 +277,32 @@ describe('AdminDashboard Component', () => {
 
     expect(screen.getByText('Sara Khan')).toBeInTheDocument();
     expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
+  });
+
+  test('segments download records and analytics by front page type', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+
+    const assignmentFilter = await screen.findByRole('button', {
+      name: /assignment front pages: 1 download/i,
+    });
+    const projectFilter = screen.getByRole('button', {
+      name: /project front pages: 1 download/i,
+    });
+
+    expect(screen.getByRole('heading', { name: /front page types/i })).toBeInTheDocument();
+    expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+
+    fireEvent.click(projectFilter);
+    expect(screen.getByRole('heading', { name: /project front page downloads/i })).toBeInTheDocument();
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument();
+    expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
+    expect(screen.getAllByText(/project front pages/i).length).toBeGreaterThan(0);
+
+    fireEvent.click(assignmentFilter);
+    expect(screen.getByRole('heading', { name: /assignment front page downloads/i })).toBeInTheDocument();
+    expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
+    expect(screen.queryByText('Sara Khan')).not.toBeInTheDocument();
   });
 
   test('opens and closes error inspection modal dialog', async () => {

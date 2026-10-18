@@ -662,6 +662,107 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 
+/* ─── Download Type Segmentation ───────────────────────────────────────── */
+
+.admin-download-type-panel {
+  margin-bottom: 24px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.05);
+}
+
+.admin-download-type-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.admin-download-type-header h2 {
+  margin: 0 0 4px;
+  color: var(--primary);
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.admin-download-type-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.admin-download-type-total {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.admin-download-type-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-download-type-option {
+  width: 100% !important;
+  min-height: 74px;
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  background: #f8fafc !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease !important;
+}
+
+.admin-download-type-option:hover {
+  transform: translateY(-1px) !important;
+  border-color: #94a3b8 !important;
+}
+
+.admin-download-type-option span {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.admin-download-type-option strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.admin-download-type-option.type-all.active {
+  border-color: #0f172a !important;
+  background: #f1f5f9 !important;
+}
+
+.admin-download-type-option.type-assignment.active {
+  border-color: #3b82f6 !important;
+  background: rgba(59, 130, 246, 0.08) !important;
+  color: #1d4ed8 !important;
+}
+
+.admin-download-type-option.type-project.active {
+  border-color: #8b5cf6 !important;
+  background: rgba(139, 92, 246, 0.08) !important;
+  color: #6d28d9 !important;
+}
+
+
 /* ─── Charts Grid ───────────────────────────────────────────────────────── */
 
 .admin-charts-grid {
@@ -1153,6 +1254,27 @@ button.admin-password-toggle:active:not(:disabled) {
   font-size: 11px;
   font-weight: 600;
   color: #475569;
+}
+
+.admin-document-type-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.admin-document-type-badge.type-assignment {
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+}
+
+.admin-document-type-badge.type-project {
+  background: rgba(139, 92, 246, 0.13);
+  color: #6d28d9;
 }
 
 .pill-k {
@@ -1902,12 +2024,24 @@ button.admin-pagination-btn:disabled {
     justify-content: flex-end;
   }
   .admin-chart-card,
-  .admin-table-section {
+  .admin-table-section,
+  .admin-download-type-panel {
     padding: 16px 14px;
     border-radius: 18px;
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+  .admin-download-type-header {
+    align-items: center;
+  }
+  .admin-download-type-options {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .admin-download-type-option {
+    min-height: 56px;
+    padding: 10px 12px !important;
   }
   .admin-table-wrap {
     width: 100%;
@@ -2044,12 +2178,17 @@ button.admin-pagination-btn:disabled {
     justify-content: space-between;
   }
   .admin-chart-card,
-  .admin-table-section {
+  .admin-table-section,
+  .admin-download-type-panel {
     padding: 14px 10px;
     border-radius: 14px;
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+  .admin-download-type-header {
+    flex-direction: column;
+    gap: 8px;
   }
   .admin-chart-legend {
     width: 100%;
