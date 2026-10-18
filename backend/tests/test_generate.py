@@ -1,6 +1,7 @@
 import io
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
@@ -17,6 +18,16 @@ def document_xml(response_data):
             for name in archive.namelist()
             if name.startswith('word/') and name.endswith('.xml')
         )
+
+
+def document_paragraphs(response_data):
+    with zipfile.ZipFile(io.BytesIO(response_data)) as archive:
+        root = ET.fromstring(archive.read('word/document.xml'))
+    namespace = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    return [
+        ''.join(node.text or '' for node in paragraph.findall('.//w:t', namespace))
+        for paragraph in root.findall('.//w:p', namespace)
+    ]
 
 
 class GenerateCoverDepartmentTests(TestCase):
@@ -128,9 +139,37 @@ class GenerateProjectCoverTests(TestCase):
         self.assertNotIn('{%p', xml)
         self.assertNotIn('{{', xml)
 
+        paragraphs = document_paragraphs(response.data)
+        self.assertIn(
+            'Student Names:Test Student, Second Student',
+            paragraphs,
+        )
+        self.assertIn(
+            'Registration Numbers: 0123456, 7654321',
+            paragraphs,
+        )
+
         self.assertEqual(self.tracker.call_args.kwargs['subject'], 'Programming Fundamentals(Lab)')
         self.assertEqual(self.tracker.call_args.kwargs['student_name'], 'Test Student')
         self.assertEqual(self.tracker.call_args.kwargs['registration_number'], '0123456')
+
+    def test_single_member_is_rendered_without_a_comma(self):
+        response = self.generate(members=[self.payload()['members'][0]])
+
+        self.assertEqual(response.status_code, 200)
+        paragraphs = document_paragraphs(response.data)
+        student_paragraph = next(
+            paragraph for paragraph in paragraphs
+            if paragraph.startswith('Student Names:')
+        )
+        registration_paragraph = next(
+            paragraph for paragraph in paragraphs
+            if paragraph.startswith('Registration Numbers:')
+        )
+        self.assertEqual(student_paragraph, 'Student Names:Test Student')
+        self.assertEqual(registration_paragraph, 'Registration Numbers: 0123456')
+        self.assertNotIn(',', student_paragraph)
+        self.assertNotIn(',', registration_paragraph)
 
     def test_normalises_existing_lab_suffix_without_duplication(self):
         for subject in ('Programming Fundamentals(Lab)', 'Programming Fundamentals (Lab)'):

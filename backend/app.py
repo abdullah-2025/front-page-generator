@@ -286,6 +286,8 @@ def generate_project_cover():
             return jsonify({'error': str(error)}), 400
 
         department = normalise_department(data.get('department', 'cs'))
+        student_names = ', '.join(member['student_name'] for member in members)
+        registration_numbers = ', '.join(member['reg_number'] for member in members)
         context = {
             'assignment_number': data.get('assignmentNumber', ''),
             'teacher_name': data.get('teacherName', ''),
@@ -295,7 +297,8 @@ def generate_project_cover():
             'subject_name': subject_name,
             'department_name': DEPARTMENT_NAMES[department],
             'program_code': PROGRAM_CODES[department],
-            'members': members,
+            'student_name': student_names,
+            'reg_number': registration_numbers,
         }
 
         clean_bytes = render_cover_document(template_path, context)
