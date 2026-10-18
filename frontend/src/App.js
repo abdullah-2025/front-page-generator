@@ -531,9 +531,9 @@ export function AssignmentPage() {
                 value={formData.department}
                 onChange={handleChange}
               >
-                <option value="cs">CS</option>
-                <option value="se">SE</option>
-                <option value="ai">AI</option>
+                <option value="cs">Computer Science</option>
+                <option value="se">Software Engineering</option>
+                <option value="ai">Artificial Intelligence</option>
               </select>
             </div>
           </div>

@@ -34,9 +34,9 @@ test('assignment form defaults to CS and allows switching programs', () => {
 
   expect(departmentSelect).toHaveValue('cs');
   expect(departmentSelect.options).toHaveLength(3);
-  expect(departmentSelect.options[0]).toHaveTextContent('CS');
-  expect(departmentSelect.options[1]).toHaveTextContent('SE');
-  expect(departmentSelect.options[2]).toHaveTextContent('AI');
+  expect(departmentSelect.options[0]).toHaveTextContent('Computer Science');
+  expect(departmentSelect.options[1]).toHaveTextContent('Software Engineering');
+  expect(departmentSelect.options[2]).toHaveTextContent('Artificial Intelligence');
 
   fireEvent.change(departmentSelect, { target: { value: 'se' } });
   expect(departmentSelect).toHaveValue('se');
