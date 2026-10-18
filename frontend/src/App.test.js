@@ -28,18 +28,22 @@ test('home has one feedback entry point that opens the form', () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('assignment form defaults to CS / SE and allows switching to AI', () => {
+test('assignment form defaults to CS and allows switching programs', () => {
   const { container } = render(<AssignmentPage />);
   const departmentSelect = container.querySelector('select[name="department"]');
 
-  expect(departmentSelect).toHaveValue('cs_se');
-  expect(departmentSelect.options).toHaveLength(2);
-  expect(departmentSelect.options[0]).toHaveTextContent('CS / SE');
-  expect(departmentSelect.options[1]).toHaveTextContent('AI');
+  expect(departmentSelect).toHaveValue('cs');
+  expect(departmentSelect.options).toHaveLength(3);
+  expect(departmentSelect.options[0]).toHaveTextContent('CS');
+  expect(departmentSelect.options[1]).toHaveTextContent('SE');
+  expect(departmentSelect.options[2]).toHaveTextContent('AI');
+
+  fireEvent.change(departmentSelect, { target: { value: 'se' } });
+  expect(departmentSelect).toHaveValue('se');
 
   fireEvent.change(departmentSelect, { target: { value: 'ai' } });
   expect(departmentSelect).toHaveValue('ai');
 
-  fireEvent.change(departmentSelect, { target: { value: 'cs_se' } });
-  expect(departmentSelect).toHaveValue('cs_se');
+  fireEvent.change(departmentSelect, { target: { value: 'cs' } });
+  expect(departmentSelect).toHaveValue('cs');
 });

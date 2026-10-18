@@ -47,6 +47,11 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
         self.assertNotIn('{{ department_name }}', xml)
 
+    def test_software_engineering_uses_computer_science_department(self):
+        response = self.generate('se')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', document_xml(response.data))
+
     def test_ai_department_is_robotics_and_artificial_intelligence(self):
         response = self.generate('ai')
         self.assertEqual(response.status_code, 200)

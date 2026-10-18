@@ -368,7 +368,7 @@ export function AssignmentPage() {
     subjectName: '',
     section: '',
     semester: '',
-    department: 'cs_se',
+    department: 'cs',
     date: ''
   });
 
@@ -531,7 +531,8 @@ export function AssignmentPage() {
                 value={formData.department}
                 onChange={handleChange}
               >
-                <option value="cs_se">CS / SE</option>
+                <option value="cs">CS</option>
+                <option value="se">SE</option>
                 <option value="ai">AI</option>
               </select>
             </div>

@@ -27,8 +27,10 @@ if trusted_proxy_hops > 0:
 CORS(app)  # Enable cross-origin requests from React
 
 DEPARTMENT_NAMES = {
-    'cs_se': 'DEPARTMENT OF COMPUTER SCIENCE',
+    'cs': 'DEPARTMENT OF COMPUTER SCIENCE',
+    'se': 'DEPARTMENT OF COMPUTER SCIENCE',
     'ai': 'DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE',
+    'cs_se': 'DEPARTMENT OF COMPUTER SCIENCE',
 }
 
 
@@ -154,8 +156,8 @@ def generate_cover():
             'date': data.get('date', ''),
             'subject_name': data.get('subjectName', ''),
             'department_name': DEPARTMENT_NAMES.get(
-                data.get('department', 'cs_se'),
-                DEPARTMENT_NAMES['cs_se'],
+                data.get('department', 'cs'),
+                DEPARTMENT_NAMES['cs'],
             ),
             'total_marks': data.get('totalMarks', '')
         }
