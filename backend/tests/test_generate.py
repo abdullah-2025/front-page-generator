@@ -43,6 +43,7 @@ class GenerateCoverDepartmentTests(TestCase):
     def test_default_department_is_computer_science(self):
         response = self.generate()
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.tracker.call_args.kwargs['department'], 'cs')
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
         self.assertIn('BSCS', xml)
@@ -52,6 +53,7 @@ class GenerateCoverDepartmentTests(TestCase):
     def test_software_engineering_uses_computer_science_department(self):
         response = self.generate('se')
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.tracker.call_args.kwargs['department'], 'se')
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
         self.assertIn('BSSE', xml)
@@ -59,6 +61,7 @@ class GenerateCoverDepartmentTests(TestCase):
     def test_ai_department_is_robotics_and_artificial_intelligence(self):
         response = self.generate('ai')
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.tracker.call_args.kwargs['department'], 'ai')
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE', xml)
         self.assertIn('BSAI', xml)

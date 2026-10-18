@@ -119,6 +119,12 @@ def mask_registration_number(reg: str | None) -> str | None:
     return reg[:3] + "****"
 
 
+def _is_missing_department_column(error: Exception) -> bool:
+    """Detect the PostgREST schema-cache error before the migration is applied."""
+    message = str(error).lower()
+    return "department" in message and ("schema cache" in message or "column" in message)
+
+
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
 
 def track_visit(session_id: str, route: str, referrer: str | None,
@@ -171,22 +177,34 @@ def track_download(session_id: str | None, subject: str | None,
                    semester: str | None, section: str | None,
                    assignment_number: str | None, teacher_name: str | None,
                    student_name: str | None,
-                   registration_number: str | None) -> None:
+                   registration_number: str | None,
+                   department: str | None = None) -> None:
     client = _get_client()
     if not client:
         return
+    payload = {
+        "session_id":          session_id or "unknown",
+        "subject":             _sanitise_text(subject, 200),
+        "semester":            _sanitise_text(semester, 10),
+        "section":             _sanitise_text(section, 10),
+        "assignment_number":   _sanitise_text(assignment_number, 10),
+        "teacher_name":        _sanitise_text(teacher_name, 200),
+        "student_name":        _sanitise_text(student_name, 200),
+        "registration_number": _sanitise_text(registration_number, 50),
+        "department":          _normalise_department(department),
+    }
     try:
-        client.table("downloads").insert({
-            "session_id":          session_id or "unknown",
-            "subject":             _sanitise_text(subject, 200),
-            "semester":            _sanitise_text(semester, 10),
-            "section":             _sanitise_text(section, 10),
-            "assignment_number":   _sanitise_text(assignment_number, 10),
-            "teacher_name":        _sanitise_text(teacher_name, 200),
-            "student_name":        _sanitise_text(student_name, 200),
-            "registration_number": _sanitise_text(registration_number, 50),
-        }).execute()
-    except Exception:
+        client.table("downloads").insert(payload).execute()
+    except Exception as error:
+        if _is_missing_department_column(error):
+            # Preserve download analytics until the pending migration is applied.
+            legacy_payload = {key: value for key, value in payload.items() if key != "department"}
+            try:
+                client.table("downloads").insert(legacy_payload).execute()
+                return
+            except Exception:
+                logger.exception("Failed to track download using the pre-migration schema")
+                return
         logger.exception("Failed to track download")
 
 
@@ -393,15 +411,27 @@ def get_downloads_data() -> list:
     if not client:
         return []
 
+    legacy_fields = ("created_at, student_name, registration_number, subject, semester, section, "
+                     "assignment_number, teacher_name")
     try:
         resp = client.table("downloads") \
-            .select("created_at, student_name, registration_number, subject, semester, section, "
-                    "assignment_number, teacher_name") \
+            .select(f"{legacy_fields}, department") \
             .order("created_at", desc=True) \
             .limit(100) \
             .execute()
         return resp.data or []
-    except Exception:
+    except Exception as error:
+        if _is_missing_department_column(error):
+            try:
+                resp = client.table("downloads") \
+                    .select(legacy_fields) \
+                    .order("created_at", desc=True) \
+                    .limit(100) \
+                    .execute()
+                return resp.data or []
+            except Exception:
+                logger.exception("Failed to fetch downloads using the pre-migration schema")
+                return []
         logger.exception("Failed to fetch downloads data")
         return []
 
@@ -477,6 +507,50 @@ def get_semester_distribution() -> list:
         )
     except Exception:
         logger.exception("Failed to fetch semester distribution")
+        return []
+
+
+DEPARTMENT_LABELS = {
+    "cs": "Computer Science",
+    "se": "Software Engineering",
+    "ai": "Artificial Intelligence",
+}
+
+
+def _normalise_department(value: str | None) -> str | None:
+    """Return a canonical department code suitable for analytics storage."""
+    if value == "cs_se":
+        return "cs"
+    return value if value in DEPARTMENT_LABELS else None
+
+
+def get_department_distribution() -> list:
+    """Return download counts grouped by department selection."""
+    client = _get_client()
+    if not client:
+        return []
+
+    try:
+        resp = client.table("downloads") \
+            .select("department") \
+            .not_.is_("department", "null") \
+            .execute()
+
+        counts = {code: 0 for code in DEPARTMENT_LABELS}
+        for row in (resp.data or []):
+            code = _normalise_department(row.get("department"))
+            if code:
+                counts[code] += 1
+
+        return [
+            {"department": code, "label": label, "count": counts[code]}
+            for code, label in DEPARTMENT_LABELS.items()
+            if counts[code] > 0
+        ]
+    except Exception as error:
+        if _is_missing_department_column(error):
+            return []
+        logger.exception("Failed to fetch department distribution")
         return []
 
 

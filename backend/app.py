@@ -13,6 +13,7 @@ from supabase_client import (
     require_admin, get_summary, get_visits_data,
     get_downloads_data, get_errors_data,
     get_subject_distribution, get_semester_distribution,
+    get_department_distribution,
     submit_feedback, get_feedback_data, get_feedback_stats,
     update_feedback_status, check_feedback_rate_limit,
 )
@@ -39,6 +40,12 @@ PROGRAM_CODES = {
     'ai': 'BSAI',
     'cs_se': 'BSCS',
 }
+
+
+def normalise_department(value):
+    if value == 'cs_se':
+        return 'cs'
+    return value if value in DEPARTMENT_NAMES else 'cs'
 
 
 # ─── OOXML SANITISATION ──────────────────────────────────────────────────────
@@ -153,6 +160,7 @@ def generate_cover():
         doc = DocxTemplate(template_path)
 
         # Prepare the context (data to fill)
+        department = normalise_department(data.get('department', 'cs'))
         context = {
             'student_name': data.get('studentName', ''),
             'reg_number': data.get('regNumber', ''),
@@ -162,14 +170,8 @@ def generate_cover():
             'semester': data.get('semester', ''),
             'date': data.get('date', ''),
             'subject_name': data.get('subjectName', ''),
-            'department_name': DEPARTMENT_NAMES.get(
-                data.get('department', 'cs'),
-                DEPARTMENT_NAMES['cs'],
-            ),
-            'program_code': PROGRAM_CODES.get(
-                data.get('department', 'cs'),
-                PROGRAM_CODES['cs'],
-            ),
+            'department_name': DEPARTMENT_NAMES[department],
+            'program_code': PROGRAM_CODES[department],
             'total_marks': data.get('totalMarks', '')
         }
 
@@ -194,6 +196,7 @@ def generate_cover():
                 teacher_name=data.get('teacherName'),
                 student_name=data.get('studentName'),
                 registration_number=data.get('regNumber'),
+                department=department,
             )
         except Exception:
             logging.exception("Download tracking failed (non-blocking)")
@@ -299,6 +302,7 @@ def api_admin_downloads():
         'downloads': data,
         'subject_distribution': get_subject_distribution(),
         'semester_distribution': get_semester_distribution(),
+        'department_distribution': get_department_distribution(),
     })
 
 

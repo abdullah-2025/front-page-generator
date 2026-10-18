@@ -11,6 +11,15 @@ import './AdminDashboard.css';
 
 const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
 
+const DEPARTMENT_LABELS = {
+  cs: 'Computer Science',
+  se: 'Software Engineering',
+  ai: 'Artificial Intelligence',
+  cs_se: 'Computer Science',
+};
+
+const getDepartmentLabel = (department) => DEPARTMENT_LABELS[department] || '—';
+
 const AdminCustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) return null;
   return (
@@ -722,6 +731,64 @@ function AdminDashboard({ session, onLogout }) {
             <p className="admin-empty">No semester data recorded yet.</p>
           )}
         </div>
+
+        {/* Department Distribution Donut Chart */}
+        <div className="admin-chart-card">
+          <div className="admin-chart-header">
+            <div>
+              <h3>Department Distribution</h3>
+              <span className="admin-chart-subtitle">Downloads by selected program</span>
+            </div>
+          </div>
+          {downloads?.department_distribution?.length > 0 ? (
+            <div className="admin-donut-container">
+              <ResponsiveContainer width="100%" height={isMobile ? 190 : 210}>
+                <PieChart>
+                  <Tooltip content={<AdminCustomTooltip />} />
+                  <Pie
+                    data={downloads.department_distribution}
+                    dataKey="count"
+                    nameKey="label"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={isMobile ? 44 : 58}
+                    outerRadius={isMobile ? 70 : 88}
+                    paddingAngle={3}
+                    cornerRadius={5}
+                  >
+                    {downloads.department_distribution.map((_, i) => (
+                      <Cell
+                        key={i}
+                        fill={PIE_COLORS[i % PIE_COLORS.length]}
+                        stroke="#ffffff"
+                        strokeWidth={2}
+                      />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="admin-route-legend">
+                {downloads.department_distribution.map((item, idx) => {
+                  const total = downloads.department_distribution.reduce((acc, current) => acc + (current.count || 0), 0);
+                  const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+                  return (
+                    <div key={item.department || idx} className="admin-route-legend-item">
+                      <span
+                        className="admin-route-legend-dot"
+                        style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                      />
+                      <span className="admin-route-legend-name">{item.label}</span>
+                      <span className="admin-route-legend-count">{item.count}</span>
+                      <span className="admin-route-legend-pct">({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <p className="admin-empty">No department data recorded yet.</p>
+          )}
+        </div>
       </section>
 
       {/* ─── Recent Downloads Section ─────────────────────────────── */}
@@ -735,6 +802,7 @@ function AdminDashboard({ session, onLogout }) {
                   (row.student_name && row.student_name.toLowerCase().includes(searchLower)) ||
                   (row.registration_number && row.registration_number.toLowerCase().includes(searchLower)) ||
                   (row.subject && row.subject.toLowerCase().includes(searchLower)) ||
+                  getDepartmentLabel(row.department).toLowerCase().includes(searchLower) ||
                   (row.section && row.section.toLowerCase().includes(searchLower))
               )
             : allDownloads;
@@ -770,7 +838,7 @@ function AdminDashboard({ session, onLogout }) {
                     <input
                       type="text"
                       className="admin-search-input"
-                      placeholder="Filter student, roll, subject…"
+                      placeholder="Filter student, roll, subject, department…"
                       value={downloadSearch}
                       onChange={(e) => {
                         setDownloadSearch(e.target.value);
@@ -855,6 +923,9 @@ function AdminDashboard({ session, onLogout }) {
 
                           <div className="admin-dl-pills-row">
                             <span className="admin-dl-pill">
+                              <span className="pill-k">Department</span> {getDepartmentLabel(row.department)}
+                            </span>
+                            <span className="admin-dl-pill">
                               <span className="pill-k">Semester</span> {row.semester || '—'}
                             </span>
                             <span className="admin-dl-pill">
@@ -887,6 +958,7 @@ function AdminDashboard({ session, onLogout }) {
                             <th>Student Name</th>
                             <th>Roll #</th>
                             <th>Subject</th>
+                            <th>Department</th>
                             <th>Semester</th>
                             <th>Section</th>
                             <th>Assignment #</th>
@@ -899,6 +971,7 @@ function AdminDashboard({ session, onLogout }) {
                               <td className="admin-cell-strong">{row.student_name || '—'}</td>
                               <td><span className="admin-roll-badge">{row.registration_number || '—'}</span></td>
                               <td className="admin-cell-subject">{row.subject || '—'}</td>
+                              <td>{getDepartmentLabel(row.department)}</td>
                               <td>{row.semester || '—'}</td>
                               <td>{row.section || '—'}</td>
                               <td>{row.assignment_number || '—'}</td>
