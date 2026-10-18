@@ -45,21 +45,28 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertEqual(response.status_code, 200)
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('BSCS', xml)
+        self.assertNotIn('{{ program_code }}', xml)
         self.assertNotIn('{{ department_name }}', xml)
 
     def test_software_engineering_uses_computer_science_department(self):
         response = self.generate('se')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', document_xml(response.data))
+        xml = document_xml(response.data)
+        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('BSSE', xml)
 
     def test_ai_department_is_robotics_and_artificial_intelligence(self):
         response = self.generate('ai')
         self.assertEqual(response.status_code, 200)
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE', xml)
+        self.assertIn('BSAI', xml)
         self.assertNotIn('{{ department_name }}', xml)
 
     def test_unknown_department_falls_back_to_computer_science(self):
         response = self.generate('unknown')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', document_xml(response.data))
+        xml = document_xml(response.data)
+        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('BSCS', xml)

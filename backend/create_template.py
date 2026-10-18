@@ -256,7 +256,7 @@ for para in footer.paragraphs:
     para.clear()
 
 footer_para = footer.paragraphs[0]
-add_run(footer_para, '{{ subject_name }}\t      {{ section }} – {{ semester }}',
+add_run(footer_para, '{{ subject_name }}\t      {{ program_code }} – {{ semester }}{{ section }}',
         bold=True, font_name='Times New Roman', font_size=10)
 add_run(footer_para, ' ' * 40,
         bold=True, font_name='Times New Roman')

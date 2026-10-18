@@ -25,7 +25,7 @@ footer = section.footer
 if len(footer.paragraphs) > 0:
     foot_para = footer.paragraphs[0]
     # Clear paragraph text and set new tab-based text without hardcoded spacing to prevent wrapping
-    foot_para.text = "{{ subject_name }}\tBSCS – {{ semester }}{{ section }}\tSZABIST-ISB"
+    foot_para.text = "{{ subject_name }}\t{{ program_code }} – {{ semester }}{{ section }}\tSZABIST-ISB"
     # Re-apply styling to the created run
     for run in foot_para.runs:
         run.bold = True

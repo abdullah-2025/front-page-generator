@@ -33,6 +33,13 @@ DEPARTMENT_NAMES = {
     'cs_se': 'DEPARTMENT OF COMPUTER SCIENCE',
 }
 
+PROGRAM_CODES = {
+    'cs': 'BSCS',
+    'se': 'BSSE',
+    'ai': 'BSAI',
+    'cs_se': 'BSCS',
+}
+
 
 # ─── OOXML SANITISATION ──────────────────────────────────────────────────────
 # The original sample document (and python-docx / docxtpl render output) carries
@@ -158,6 +165,10 @@ def generate_cover():
             'department_name': DEPARTMENT_NAMES.get(
                 data.get('department', 'cs'),
                 DEPARTMENT_NAMES['cs'],
+            ),
+            'program_code': PROGRAM_CODES.get(
+                data.get('department', 'cs'),
+                PROGRAM_CODES['cs'],
             ),
             'total_marks': data.get('totalMarks', '')
         }
