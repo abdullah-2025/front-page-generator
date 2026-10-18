@@ -20,8 +20,10 @@ echo "==========================================="
 echo " Starting Front Page Generator"
 echo "==========================================="
 
+BACKEND_PORT="${BACKEND_PORT:-5001}"
+
 # 1. Start the Backend
-echo "-> Starting Flask Backend on port 5000..."
+echo "-> Starting Flask Backend on port $BACKEND_PORT..."
 cd backend
 
 # Activate virtual environment if it exists
@@ -37,7 +39,7 @@ if [ -f .env ]; then
     source .env
     set +a
 fi
-python3 app.py &
+PORT="$BACKEND_PORT" python3 app.py &
 BACKEND_PID=$!
 
 cd ..
@@ -83,7 +85,7 @@ cd ..
 
 echo "==========================================="
 echo " Servers are running!"
-echo " Backend: http://localhost:5000"
+echo " Backend: http://localhost:$BACKEND_PORT"
 echo " Frontend: http://localhost:3000"
 echo " Admin: http://localhost:3000/admin"
 echo " Press Ctrl+C to stop both servers."
