@@ -119,10 +119,14 @@ def mask_registration_number(reg: str | None) -> str | None:
     return reg[:3] + "****"
 
 
-def _is_missing_department_column(error: Exception) -> bool:
-    """Detect the PostgREST schema-cache error before the migration is applied."""
+def _is_missing_column(error: Exception, column: str) -> bool:
+    """Detect a PostgREST schema-cache error for an optional analytics column."""
     message = str(error).lower()
-    return "department" in message and ("schema cache" in message or "column" in message)
+    return column in message and ("schema cache" in message or "column" in message)
+
+
+def _is_missing_department_column(error: Exception) -> bool:
+    return _is_missing_column(error, "department")
 
 
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
@@ -178,7 +182,8 @@ def track_download(session_id: str | None, subject: str | None,
                    assignment_number: str | None, teacher_name: str | None,
                    student_name: str | None,
                    registration_number: str | None,
-                   department: str | None = None) -> None:
+                   department: str | None = None,
+                   document_type: str = "assignment") -> None:
     client = _get_client()
     if not client:
         return
@@ -192,20 +197,30 @@ def track_download(session_id: str | None, subject: str | None,
         "student_name":        _sanitise_text(student_name, 200),
         "registration_number": _sanitise_text(registration_number, 50),
         "department":          _normalise_department(department),
+        "document_type":       _normalise_document_type(document_type),
     }
-    try:
-        client.table("downloads").insert(payload).execute()
-    except Exception as error:
-        if _is_missing_department_column(error):
-            # Preserve download analytics until the pending migration is applied.
-            legacy_payload = {key: value for key, value in payload.items() if key != "department"}
-            try:
-                client.table("downloads").insert(legacy_payload).execute()
-                return
-            except Exception:
-                logger.exception("Failed to track download using the pre-migration schema")
-                return
-        logger.exception("Failed to track download")
+    pending_payload = payload
+    while True:
+        try:
+            client.table("downloads").insert(pending_payload).execute()
+            return
+        except Exception as error:
+            missing_column = next(
+                (
+                    column for column in ("department", "document_type")
+                    if column in pending_payload and _is_missing_column(error, column)
+                ),
+                None,
+            )
+            if missing_column:
+                # Keep analytics working while an additive migration is pending.
+                pending_payload = {
+                    key: value for key, value in pending_payload.items()
+                    if key != missing_column
+                }
+                continue
+            logger.exception("Failed to track download")
+            return
 
 
 def submit_feedback(rating: int, message: str, feature: str = "general",
@@ -435,29 +450,35 @@ def get_downloads_data() -> list:
     if not client:
         return []
 
-    legacy_fields = ("id, created_at, student_name, registration_number, subject, semester, section, "
-                     "assignment_number, teacher_name")
-    try:
-        return _fetch_all_pages(
-            lambda: client.table("downloads")
-                .select(f"{legacy_fields}, department", count="exact")
-                .order("created_at", desc=True)
-                .order("id", desc=True)
-        )
-    except Exception as error:
-        if _is_missing_department_column(error):
-            try:
-                return _fetch_all_pages(
-                    lambda: client.table("downloads")
-                        .select(legacy_fields, count="exact")
-                        .order("created_at", desc=True)
-                        .order("id", desc=True)
-                )
-            except Exception:
-                logger.exception("Failed to fetch downloads using the pre-migration schema")
-                return []
-        logger.exception("Failed to fetch downloads data")
-        return []
+    base_fields = ("id, created_at, student_name, registration_number, subject, semester, section, "
+                   "assignment_number, teacher_name")
+    optional_fields = ["department", "document_type"]
+
+    while True:
+        selected_fields = ", ".join((base_fields, *optional_fields))
+        try:
+            rows = _fetch_all_pages(
+                lambda: client.table("downloads")
+                    .select(selected_fields, count="exact")
+                    .order("created_at", desc=True)
+                    .order("id", desc=True)
+            )
+            for row in rows:
+                row["document_type"] = _normalise_document_type(row.get("document_type"))
+            return rows
+        except Exception as error:
+            missing_column = next(
+                (
+                    column for column in optional_fields
+                    if _is_missing_column(error, column)
+                ),
+                None,
+            )
+            if missing_column:
+                optional_fields.remove(missing_column)
+                continue
+            logger.exception("Failed to fetch downloads data")
+            return []
 
 
 def get_errors_data(source_filter: str = "all") -> list:
@@ -546,12 +567,39 @@ DEPARTMENT_LABELS = {
     "ai": "Artificial Intelligence",
 }
 
+DOCUMENT_TYPE_LABELS = {
+    "assignment": "Assignment Front Pages",
+    "project": "Project Front Pages",
+}
+
 
 def _normalise_department(value: str | None) -> str | None:
     """Return a canonical department code suitable for analytics storage."""
     if value == "cs_se":
         return "cs"
     return value if value in DEPARTMENT_LABELS else None
+
+
+def _normalise_document_type(value: str | None) -> str:
+    """Return a supported download type; historical rows are assignments."""
+    return value if value in DOCUMENT_TYPE_LABELS else "assignment"
+
+
+def get_document_type_distribution(downloads: list | None = None) -> list:
+    """Return assignment and project download totals."""
+    rows = downloads or []
+    counts = {document_type: 0 for document_type in DOCUMENT_TYPE_LABELS}
+    for row in rows:
+        counts[_normalise_document_type(row.get("document_type"))] += 1
+
+    return [
+        {
+            "document_type": document_type,
+            "label": label,
+            "count": counts[document_type],
+        }
+        for document_type, label in DOCUMENT_TYPE_LABELS.items()
+    ]
 
 
 def get_department_distribution(downloads: list | None = None) -> list:

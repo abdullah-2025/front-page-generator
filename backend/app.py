@@ -13,7 +13,7 @@ from supabase_client import (
     require_admin, get_summary, get_visits_data,
     get_downloads_data, get_errors_data,
     get_subject_distribution, get_semester_distribution,
-    get_department_distribution,
+    get_department_distribution, get_document_type_distribution,
     submit_feedback, get_feedback_data, get_feedback_stats,
     update_feedback_status, check_feedback_rate_limit,
 )
@@ -233,6 +233,7 @@ def generate_cover():
                 student_name=data.get('studentName'),
                 registration_number=data.get('regNumber'),
                 department=department,
+                document_type='assignment',
             )
         except Exception:
             logging.exception("Download tracking failed (non-blocking)")
@@ -315,6 +316,7 @@ def generate_project_cover():
                 student_name=first_member['student_name'],
                 registration_number=first_member['reg_number'],
                 department=department,
+                document_type='project',
             )
         except Exception:
             logging.exception("Project download tracking failed (non-blocking)")
@@ -418,6 +420,7 @@ def api_admin_downloads():
     data = get_downloads_data()
     return jsonify({
         'downloads': data,
+        'document_type_distribution': get_document_type_distribution(data),
         'subject_distribution': get_subject_distribution(data),
         'semester_distribution': get_semester_distribution(data),
         'department_distribution': get_department_distribution(data),

@@ -92,6 +92,7 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertIn('Test Subject', xml)
         self.assertNotIn('Test Subject(Lab)', xml)
         self.assertIn('03', xml)
+        self.assertEqual(self.tracker.call_args.kwargs['document_type'], 'assignment')
 
 
 class GenerateProjectCoverTests(TestCase):
@@ -152,6 +153,7 @@ class GenerateProjectCoverTests(TestCase):
         self.assertEqual(self.tracker.call_args.kwargs['subject'], 'Programming Fundamentals(Lab)')
         self.assertEqual(self.tracker.call_args.kwargs['student_name'], 'Test Student')
         self.assertEqual(self.tracker.call_args.kwargs['registration_number'], '0123456')
+        self.assertEqual(self.tracker.call_args.kwargs['document_type'], 'project')
 
     def test_single_member_is_rendered_without_a_comma(self):
         response = self.generate(members=[self.payload()['members'][0]])

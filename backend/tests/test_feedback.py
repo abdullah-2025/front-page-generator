@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import app
 from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
-    get_downloads_data, get_feedback_stats, get_summary, track_download,
+    get_document_type_distribution, get_downloads_data, get_feedback_stats,
+    get_summary, track_download,
 )
 
 
@@ -107,6 +108,7 @@ class FeedbackStorageTests(TestCase):
         )
         payload = client.table.return_value.insert.call_args.args[0]
         self.assertEqual(payload['department'], 'se')
+        self.assertEqual(payload['document_type'], 'assignment')
 
     @patch('supabase_client._get_client')
     def test_download_tracking_falls_back_before_migration(self, get_client):
@@ -126,6 +128,41 @@ class FeedbackStorageTests(TestCase):
         self.assertEqual(client.table.return_value.insert.call_count, 2)
         fallback_payload = client.table.return_value.insert.call_args_list[1].args[0]
         self.assertNotIn('department', fallback_payload)
+        self.assertEqual(fallback_payload['document_type'], 'assignment')
+
+    @patch('supabase_client._get_client')
+    def test_download_tracking_handles_both_pending_analytics_migrations(self, get_client):
+        client = get_client.return_value
+        execute = client.table.return_value.insert.return_value.execute
+        execute.side_effect = [
+            RuntimeError("Could not find the 'department' column in the schema cache"),
+            RuntimeError("Could not find the 'document_type' column in the schema cache"),
+            MagicMock(),
+        ]
+
+        track_download(
+            session_id='session-1', subject='Algorithms', semester='3', section='A',
+            assignment_number='1', teacher_name='Teacher', student_name='Student',
+            registration_number='1234567', department='ai', document_type='project',
+        )
+
+        self.assertEqual(client.table.return_value.insert.call_count, 3)
+        final_payload = client.table.return_value.insert.call_args_list[2].args[0]
+        self.assertNotIn('department', final_payload)
+        self.assertNotIn('document_type', final_payload)
+
+    def test_document_type_distribution_separates_assignments_and_projects(self):
+        distribution = get_document_type_distribution([
+            {'document_type': 'assignment'},
+            {'document_type': 'project'},
+            {'document_type': 'project'},
+            {},
+        ])
+
+        self.assertEqual(distribution, [
+            {'document_type': 'assignment', 'label': 'Assignment Front Pages', 'count': 2},
+            {'document_type': 'project', 'label': 'Project Front Pages', 'count': 2},
+        ])
 
     @patch('supabase_client._get_client')
     def test_department_distribution_normalises_legacy_values(self, get_client):
