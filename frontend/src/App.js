@@ -358,7 +358,7 @@ function MainScreen() {
   );
 }
 
-function AssignmentPage() {
+export function AssignmentPage() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
@@ -368,6 +368,7 @@ function AssignmentPage() {
     subjectName: '',
     section: '',
     semester: '',
+    department: 'cs_se',
     date: ''
   });
 
@@ -519,6 +520,20 @@ function AssignmentPage() {
                 placeholder="e.g., Fundamentals of Programming"
                 required
               />
+            </div>
+          </div>
+
+          <div className="form-row form-row-single">
+            <div className="form-group">
+              <label>Department / Program</label>
+              <select
+                name="department"
+                value={formData.department}
+                onChange={handleChange}
+              >
+                <option value="cs_se">CS / SE</option>
+                <option value="ai">AI</option>
+              </select>
             </div>
           </div>
 

@@ -92,7 +92,7 @@ header.add_paragraph()
 # Department name
 dept_para = header.add_paragraph()
 dept_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-add_run(dept_para, 'COMPUTER SCIENCE DEPARTMENT', bold=True, font_name='Times New Roman', font_size=14)
+add_run(dept_para, '{{ department_name }}', bold=True, font_name='Times New Roman', font_size=14)
 
 # ─── BODY ───
 

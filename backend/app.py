@@ -26,6 +26,11 @@ if trusted_proxy_hops > 0:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxy_hops, x_proto=0, x_host=0, x_port=0, x_prefix=0)
 CORS(app)  # Enable cross-origin requests from React
 
+DEPARTMENT_NAMES = {
+    'cs_se': 'Department of Computer Science',
+    'ai': 'Department of Robotics and Artificial Intelligence',
+}
+
 
 # ─── OOXML SANITISATION ──────────────────────────────────────────────────────
 # The original sample document (and python-docx / docxtpl render output) carries
@@ -148,6 +153,10 @@ def generate_cover():
             'semester': data.get('semester', ''),
             'date': data.get('date', ''),
             'subject_name': data.get('subjectName', ''),
+            'department_name': DEPARTMENT_NAMES.get(
+                data.get('department', 'cs_se'),
+                DEPARTMENT_NAMES['cs_se'],
+            ),
             'total_marks': data.get('totalMarks', '')
         }
 

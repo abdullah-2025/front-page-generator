@@ -13,6 +13,14 @@ doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.d
 
 # 1. Update the Footer section with placeholders
 section = doc.sections[0]
+header = section.header
+for header_para in header.paragraphs:
+    for run in header_para.runs:
+        if "COMPUTER SCIENCE DEPARTMENT" in run.text:
+            run.text = run.text.replace(
+                "COMPUTER SCIENCE DEPARTMENT", "{{ department_name }}"
+            )
+
 footer = section.footer
 if len(footer.paragraphs) > 0:
     foot_para = footer.paragraphs[0]
