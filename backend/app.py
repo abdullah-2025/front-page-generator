@@ -27,8 +27,8 @@ if trusted_proxy_hops > 0:
 CORS(app)  # Enable cross-origin requests from React
 
 DEPARTMENT_NAMES = {
-    'cs_se': 'Department of Computer Science',
-    'ai': 'Department of Robotics and Artificial Intelligence',
+    'cs_se': 'DEPARTMENT OF COMPUTER SCIENCE',
+    'ai': 'DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE',
 }
 
 
