@@ -73,3 +73,91 @@ class GenerateCoverDepartmentTests(TestCase):
         xml = document_xml(response.data)
         self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
         self.assertIn('BSCS', xml)
+
+    def test_assignment_output_keeps_existing_subject_and_marks(self):
+        response = self.generate()
+        self.assertEqual(response.status_code, 200)
+        xml = document_xml(response.data)
+        self.assertIn('Test Subject', xml)
+        self.assertNotIn('Test Subject(Lab)', xml)
+        self.assertIn('03', xml)
+
+
+class GenerateProjectCoverTests(TestCase):
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.tracker = self.enterContext(patch('app.track_download'))
+
+    def payload(self):
+        return {
+            'members': [
+                {'studentName': 'Test Student', 'regNumber': '0123456'},
+                {'studentName': 'Second Student', 'regNumber': '7654321'},
+            ],
+            'assignmentNumber': '2',
+            'teacherName': 'Test Teacher',
+            'subjectName': 'Programming Fundamentals',
+            'semester': '1',
+            'section': 'A',
+            'department': 'cs',
+            'date': '19 October, 2026',
+        }
+
+    def generate(self, **updates):
+        payload = self.payload()
+        payload.update(updates)
+        return self.client.post('/api/generate/project', json=payload)
+
+    def test_generates_project_with_all_members_and_lab_subject(self):
+        response = self.generate()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            'filename=0123456_Project_2.docx',
+            response.headers['Content-Disposition'],
+        )
+        xml = document_xml(response.data)
+        self.assertEqual(xml.count('Programming Fundamentals(Lab)'), 2)
+        self.assertIn('Project # 2', xml)
+        self.assertIn('7.5', xml)
+        self.assertIn('Test Student', xml)
+        self.assertIn('0123456', xml)
+        self.assertIn('Second Student', xml)
+        self.assertIn('7654321', xml)
+        self.assertNotIn('{%p', xml)
+        self.assertNotIn('{{', xml)
+
+        self.assertEqual(self.tracker.call_args.kwargs['subject'], 'Programming Fundamentals(Lab)')
+        self.assertEqual(self.tracker.call_args.kwargs['student_name'], 'Test Student')
+        self.assertEqual(self.tracker.call_args.kwargs['registration_number'], '0123456')
+
+    def test_normalises_existing_lab_suffix_without_duplication(self):
+        for subject in ('Programming Fundamentals(Lab)', 'Programming Fundamentals (Lab)'):
+            with self.subTest(subject=subject):
+                response = self.generate(subjectName=subject)
+                self.assertEqual(response.status_code, 200)
+                xml = document_xml(response.data)
+                self.assertEqual(xml.count('Programming Fundamentals(Lab)'), 2)
+                self.assertNotIn('(Lab)(Lab)', xml)
+
+    def test_uses_existing_ai_department_mapping(self):
+        response = self.generate(department='ai')
+        self.assertEqual(response.status_code, 200)
+        xml = document_xml(response.data)
+        self.assertIn('DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE', xml)
+        self.assertIn('BSAI', xml)
+
+    def test_rejects_missing_or_incomplete_members(self):
+        invalid_members = (
+            None,
+            [],
+            [{'studentName': '', 'regNumber': '1234567'}],
+            [{'studentName': 'Test Student', 'regNumber': ''}],
+            [{'studentName': 'Test Student', 'regNumber': '12A4567'}],
+        )
+        for members in invalid_members:
+            with self.subTest(members=members):
+                response = self.generate(members=members)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('error', response.get_json())

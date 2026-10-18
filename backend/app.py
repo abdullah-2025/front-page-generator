@@ -142,6 +142,52 @@ def sanitise_docx(raw_bytes: bytes) -> bytes:
     return output.read()
 
 
+def render_cover_document(template_path: str, context: dict) -> bytes:
+    """Render and sanitise one cover-page template."""
+    doc = DocxTemplate(template_path)
+    doc.render(context, autoescape=True)
+
+    raw = io.BytesIO()
+    doc.save(raw)
+    return sanitise_docx(raw.getvalue())
+
+
+def normalise_lab_subject(value) -> str:
+    """Return a subject with exactly one compact ``(Lab)`` suffix."""
+    subject = value.strip() if isinstance(value, str) else ''
+    subject = re.sub(r'\s*\(\s*lab\s*\)\s*$', '', subject, flags=re.IGNORECASE)
+    return f'{subject}(Lab)' if subject else ''
+
+
+def normalise_project_members(value) -> list[dict]:
+    """Validate and normalise the ordered project-member payload."""
+    if not isinstance(value, list) or not value:
+        raise ValueError('At least one project member is required.')
+
+    members = []
+    for index, member in enumerate(value, start=1):
+        if not isinstance(member, dict):
+            raise ValueError(f'Project member {index} is invalid.')
+
+        student_name = member.get('studentName')
+        reg_number = member.get('regNumber')
+        if not isinstance(student_name, str) or not student_name.strip():
+            raise ValueError(f'Student name is required for project member {index}.')
+        if any(character.isdigit() for character in student_name):
+            raise ValueError(f'Student name for project member {index} cannot contain numbers.')
+        if not isinstance(reg_number, str) or not reg_number.strip():
+            raise ValueError(f'Registration number is required for project member {index}.')
+        if not reg_number.strip().isdigit():
+            raise ValueError(f'Registration number for project member {index} must contain digits only.')
+
+        members.append({
+            'student_name': student_name.strip(),
+            'reg_number': reg_number.strip(),
+        })
+
+    return members
+
+
 # ─── ROUTES ──────────────────────────────────────────────────────────────────
 
 @app.route('/api/generate', methods=['POST'])
@@ -156,8 +202,6 @@ def generate_cover():
 
         if not os.path.exists(template_path):
             return jsonify({'error': f'Template file not found at {template_path}'}), 404
-
-        doc = DocxTemplate(template_path)
 
         # Prepare the context (data to fill)
         department = normalise_department(data.get('department', 'cs'))
@@ -175,15 +219,7 @@ def generate_cover():
             'total_marks': data.get('totalMarks', '')
         }
 
-        # Render the template with data
-        doc.render(context, autoescape=True)
-
-        # Save to in-memory bytes
-        raw = io.BytesIO()
-        doc.save(raw)
-
-        # Post-process: remove XML schema violations that cause Word warnings
-        clean_bytes = sanitise_docx(raw.getvalue())
+        clean_bytes = render_cover_document(template_path, context)
 
         # Track the successful download (fire-and-forget)
         try:
@@ -220,6 +256,85 @@ def generate_cover():
                 stack_trace=None,
                 input_params={'endpoint': '/api/generate'} if not data else {
                     'endpoint': '/api/generate',
+                    'subject': data.get('subjectName'),
+                    'semester': data.get('semester'),
+                },
+            )
+        except Exception:
+            pass
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/generate/project', methods=['POST'])
+def generate_project_cover():
+    data = None
+    try:
+        data = request.get_json(silent=True) or {}
+
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        template_path = os.path.join(base_dir, 'templates', 'project_template.docx')
+        if not os.path.exists(template_path):
+            return jsonify({'error': f'Template file not found at {template_path}'}), 404
+
+        subject_name = normalise_lab_subject(data.get('subjectName'))
+        if not subject_name:
+            return jsonify({'error': 'Subject name is required.'}), 400
+
+        try:
+            members = normalise_project_members(data.get('members'))
+        except ValueError as error:
+            return jsonify({'error': str(error)}), 400
+
+        department = normalise_department(data.get('department', 'cs'))
+        context = {
+            'assignment_number': data.get('assignmentNumber', ''),
+            'teacher_name': data.get('teacherName', ''),
+            'section': data.get('section', ''),
+            'semester': data.get('semester', ''),
+            'date': data.get('date', ''),
+            'subject_name': subject_name,
+            'department_name': DEPARTMENT_NAMES[department],
+            'program_code': PROGRAM_CODES[department],
+            'members': members,
+        }
+
+        clean_bytes = render_cover_document(template_path, context)
+
+        first_member = members[0]
+        try:
+            track_download(
+                session_id=data.get('sessionId'),
+                subject=subject_name,
+                semester=data.get('semester'),
+                section=data.get('section'),
+                assignment_number=data.get('assignmentNumber'),
+                teacher_name=data.get('teacherName'),
+                student_name=first_member['student_name'],
+                registration_number=first_member['reg_number'],
+                department=department,
+            )
+        except Exception:
+            logging.exception("Project download tracking failed (non-blocking)")
+
+        filename = (
+            f"{first_member['reg_number']}_Project_"
+            f"{data.get('assignmentNumber', '')}.docx"
+        )
+        return send_file(
+            io.BytesIO(clean_bytes),
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        )
+
+    except Exception as e:
+        try:
+            track_error(
+                source='backend',
+                error_message=str(e),
+                stack_trace=None,
+                input_params={'endpoint': '/api/generate/project'} if not data else {
+                    'endpoint': '/api/generate/project',
                     'subject': data.get('subjectName'),
                     'semester': data.get('semester'),
                 },
