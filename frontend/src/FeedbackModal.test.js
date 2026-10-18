@@ -24,12 +24,29 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('heading', { name: /share your feedback/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /overall website/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /assignment front page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /project front page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /gpa calculator/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/5 of 5 stars/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your feedback & suggestions/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/e\.g\. ali/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/e\.g\. student@szabist\.pk/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /submit feedback/i })).toBeInTheDocument();
+  });
+
+  test('submits project front page feedback under the project category', async () => {
+    feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
+    render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="project_cover" />);
+
+    expect(screen.getByRole('radio', { name: /project front page/i })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
+    fireEvent.change(screen.getByPlaceholderText(/tell us what you like/i), {
+      target: { value: 'The project front page looks excellent.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+
+    await waitFor(() => expect(feedbackApi.submitUserFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({ feature: 'project_cover' })
+    ));
   });
 
   test('shows validation message if rating is not selected', async () => {

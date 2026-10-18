@@ -45,6 +45,18 @@ class FeedbackTests(TestCase):
         self.assertTrue(response.get_json()['ok'])
         submit.assert_called_once()
 
+    @patch('app.submit_feedback')
+    def test_submit_project_feedback_category(self, submit):
+        submit.return_value = {'success': True, 'data': {'id': 2}}
+        response = self.client.post('/api/feedback', json={
+            'rating': 5,
+            'message': 'Group project cover works well.',
+            'feature': 'project_cover',
+        })
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(submit.call_args.kwargs['feature'], 'project_cover')
+
     def test_admin_feedback_unauthorized(self):
         self.assertEqual(self.client.get('/api/admin/feedback').status_code, 401)
 

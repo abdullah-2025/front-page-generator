@@ -167,11 +167,22 @@ describe('AdminDashboard Component', () => {
         status: 'reviewed',
         created_at: '2026-10-04T15:00:00Z',
       },
+      {
+        id: 3,
+        rating: 5,
+        message: 'The project cover handles our group perfectly.',
+        feature: 'project_cover',
+        user_name: 'Hamza Ahmed',
+        user_email: 'hamza@szabist.pk',
+        page_route: '/project',
+        status: 'reviewed',
+        created_at: '2026-10-04T16:00:00Z',
+      },
     ],
     stats: {
-      total_count: 2,
-      average_rating: 4.5,
-      rating_distribution: { '5': 1, '4': 1 },
+      total_count: 3,
+      average_rating: 4.7,
+      rating_distribution: { '5': 2, '4': 1 },
       unread_count: 1,
     },
   };
@@ -365,8 +376,11 @@ describe('AdminDashboard Component', () => {
 
     expect(screen.getByText('Usman Tariq')).toBeInTheDocument();
     expect(screen.getByText('Ayesha Khan')).toBeInTheDocument();
+    expect(screen.getByText('Hamza Ahmed')).toBeInTheDocument();
     expect(screen.getByText('The assignment generator is extremely useful!')).toBeInTheDocument();
     expect(screen.getByText('GPA calculator works accurately. Great job!')).toBeInTheDocument();
+    expect(screen.getByText('The project cover handles our group perfectly.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Project' })).toBeInTheDocument();
   });
 
   test('filters feedback by search query and opens feedback inspect modal', async () => {

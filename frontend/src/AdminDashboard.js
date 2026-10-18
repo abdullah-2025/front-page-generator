@@ -271,6 +271,7 @@ function AdminDashboard({ session, onLogout }) {
 
   const getFeatureLabel = (feat) => {
     if (feat === 'assignment_cover') return 'Assignment Front Page';
+    if (feat === 'project_cover') return 'Project Front Page';
     if (feat === 'gpa_calculator') return 'GPA Calculator';
     return 'Overall Website';
   };
@@ -1307,6 +1308,7 @@ function AdminDashboard({ session, onLogout }) {
                     {[
                       { id: 'all', label: 'All Tools' },
                       { id: 'assignment_cover', label: 'Assignment' },
+                      { id: 'project_cover', label: 'Project' },
                       { id: 'gpa_calculator', label: 'GPA' },
                       { id: 'general', label: 'General' },
                     ].map((f) => (

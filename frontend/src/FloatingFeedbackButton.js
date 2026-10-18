@@ -25,6 +25,8 @@ function FeedbackButton({ pathname }) {
   let defaultFeature = 'general';
   if (pathname === '/assignment') {
     defaultFeature = 'assignment_cover';
+  } else if (pathname === '/project') {
+    defaultFeature = 'project_cover';
   } else if (pathname === '/gpa') {
     defaultFeature = 'gpa_calculator';
   }

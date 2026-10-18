@@ -40,3 +40,9 @@ test('renders safely without a Router', () => {
   expect(screen.getByRole('dialog')).toHaveTextContent('assignment_cover');
   window.history.replaceState({}, '', '/');
 });
+
+test('opens project feedback with the project category selected', () => {
+  render(<MemoryRouter initialEntries={['/project']}><FloatingFeedbackButton /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: /share feedback/i }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('project_cover');
+});
