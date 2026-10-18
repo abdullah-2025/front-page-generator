@@ -345,7 +345,7 @@ export default function FeedbackModal({
             </div>
             <div className="feedback-header-text">
               <h2 id="feedback-dialog-title">Share Your Feedback</h2>
-              <p>Your thoughts help us improve this toolkit</p>
+              <p>Your thoughts help us improve these tools</p>
             </div>
           </div>
           <button
