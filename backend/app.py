@@ -418,9 +418,9 @@ def api_admin_downloads():
     data = get_downloads_data()
     return jsonify({
         'downloads': data,
-        'subject_distribution': get_subject_distribution(),
-        'semester_distribution': get_semester_distribution(),
-        'department_distribution': get_department_distribution(),
+        'subject_distribution': get_subject_distribution(data),
+        'semester_distribution': get_semester_distribution(data),
+        'department_distribution': get_department_distribution(data),
     })
 
 

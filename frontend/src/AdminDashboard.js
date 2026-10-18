@@ -791,8 +791,8 @@ function AdminDashboard({ session, onLogout }) {
         </div>
       </section>
 
-      {/* ─── Recent Downloads Section ─────────────────────────────── */}
-      <section className="admin-table-section" aria-label="Recent Cover Page Downloads">
+      {/* ─── All Downloads Section ────────────────────────────────── */}
+      <section className="admin-table-section" aria-label="All Cover Page Downloads">
         {(() => {
           const allDownloads = downloads?.downloads || [];
           const searchLower = downloadSearch.trim().toLowerCase();
@@ -821,7 +821,7 @@ function AdminDashboard({ session, onLogout }) {
             <>
               <div className="admin-table-header">
                 <div className="admin-table-title-group">
-                  <h3>Recent Downloads</h3>
+                  <h3>All Downloads</h3>
                   {allDownloads.length > 0 && (
                     <span className="admin-count-badge">
                       {searchLower ? `${totalFiltered} of ${allDownloads.length}` : `${allDownloads.length} total`}

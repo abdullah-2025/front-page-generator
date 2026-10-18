@@ -308,6 +308,30 @@ def require_admin(fn):
 
 # ─── Admin data queries ─────────────────────────────────────────────────────
 
+DOWNLOAD_PAGE_SIZE = 1000
+
+
+def _fetch_all_pages(query_factory) -> list:
+    """Execute an ordered Supabase query in batches until every row is read."""
+    rows = []
+    start = 0
+    total = None
+
+    while total is None or start < total:
+        response = query_factory() \
+            .range(start, start + DOWNLOAD_PAGE_SIZE - 1) \
+            .execute()
+        page = response.data or []
+        if not page:
+            break
+
+        rows.extend(page)
+        start += len(page)
+        total = response.count if response.count is not None else total
+
+    return rows
+
+
 def get_summary() -> dict:
     """Return total counts for all tables and metrics.
     total_visits represents unique visitor sessions.
@@ -406,29 +430,29 @@ def get_visits_data() -> dict:
 
 
 def get_downloads_data() -> list:
-    """Return the latest 50 downloads with safe fields only."""
+    """Return every download, newest first, with safe fields only."""
     client = _get_client()
     if not client:
         return []
 
-    legacy_fields = ("created_at, student_name, registration_number, subject, semester, section, "
+    legacy_fields = ("id, created_at, student_name, registration_number, subject, semester, section, "
                      "assignment_number, teacher_name")
     try:
-        resp = client.table("downloads") \
-            .select(f"{legacy_fields}, department") \
-            .order("created_at", desc=True) \
-            .limit(100) \
-            .execute()
-        return resp.data or []
+        return _fetch_all_pages(
+            lambda: client.table("downloads")
+                .select(f"{legacy_fields}, department", count="exact")
+                .order("created_at", desc=True)
+                .order("id", desc=True)
+        )
     except Exception as error:
         if _is_missing_department_column(error):
             try:
-                resp = client.table("downloads") \
-                    .select(legacy_fields) \
-                    .order("created_at", desc=True) \
-                    .limit(100) \
-                    .execute()
-                return resp.data or []
+                return _fetch_all_pages(
+                    lambda: client.table("downloads")
+                        .select(legacy_fields, count="exact")
+                        .order("created_at", desc=True)
+                        .order("id", desc=True)
+                )
             except Exception:
                 logger.exception("Failed to fetch downloads using the pre-migration schema")
                 return []
@@ -456,20 +480,23 @@ def get_errors_data(source_filter: str = "all") -> list:
         return []
 
 
-def get_subject_distribution() -> list:
+def get_subject_distribution(downloads: list | None = None) -> list:
     """Return subject counts for downloads."""
-    client = _get_client()
-    if not client:
-        return []
-
     try:
-        resp = client.table("downloads") \
-            .select("subject") \
-            .not_.is_("subject", "null") \
-            .execute()
+        rows = downloads
+        if rows is None:
+            client = _get_client()
+            if not client:
+                return []
+            rows = _fetch_all_pages(
+                lambda: client.table("downloads")
+                    .select("id, subject", count="exact")
+                    .not_.is_("subject", "null")
+                    .order("id")
+            )
 
         counts = {}
-        for row in (resp.data or []):
+        for row in rows:
             subj = row.get("subject", "").strip()
             if subj:
                 counts[subj] = counts.get(subj, 0) + 1
@@ -483,20 +510,23 @@ def get_subject_distribution() -> list:
         return []
 
 
-def get_semester_distribution() -> list:
+def get_semester_distribution(downloads: list | None = None) -> list:
     """Return semester counts for downloads."""
-    client = _get_client()
-    if not client:
-        return []
-
     try:
-        resp = client.table("downloads") \
-            .select("semester") \
-            .not_.is_("semester", "null") \
-            .execute()
+        rows = downloads
+        if rows is None:
+            client = _get_client()
+            if not client:
+                return []
+            rows = _fetch_all_pages(
+                lambda: client.table("downloads")
+                    .select("id, semester", count="exact")
+                    .not_.is_("semester", "null")
+                    .order("id")
+            )
 
         counts = {}
-        for row in (resp.data or []):
+        for row in rows:
             sem = row.get("semester", "").strip()
             if sem:
                 counts[sem] = counts.get(sem, 0) + 1
@@ -524,20 +554,23 @@ def _normalise_department(value: str | None) -> str | None:
     return value if value in DEPARTMENT_LABELS else None
 
 
-def get_department_distribution() -> list:
+def get_department_distribution(downloads: list | None = None) -> list:
     """Return download counts grouped by department selection."""
-    client = _get_client()
-    if not client:
-        return []
-
     try:
-        resp = client.table("downloads") \
-            .select("department") \
-            .not_.is_("department", "null") \
-            .execute()
+        rows = downloads
+        if rows is None:
+            client = _get_client()
+            if not client:
+                return []
+            rows = _fetch_all_pages(
+                lambda: client.table("downloads")
+                    .select("id, department", count="exact")
+                    .not_.is_("department", "null")
+                    .order("id")
+            )
 
         counts = {code: 0 for code in DEPARTMENT_LABELS}
-        for row in (resp.data or []):
+        for row in rows:
             code = _normalise_department(row.get("department"))
             if code:
                 counts[code] += 1

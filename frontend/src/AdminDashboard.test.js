@@ -227,6 +227,7 @@ describe('AdminDashboard Component', () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
 
     await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /all downloads/i })).toBeInTheDocument();
       expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
       expect(screen.getByText('Sara Khan')).toBeInTheDocument();
     });

@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 from unittest import TestCase
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, call, patch
 
 # Both unittest discovery and pytest work from the repository root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import app
 from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
-    get_feedback_stats, get_summary, track_download,
+    get_downloads_data, get_feedback_stats, get_summary, track_download,
 )
 
 
@@ -130,17 +130,41 @@ class FeedbackStorageTests(TestCase):
     @patch('supabase_client._get_client')
     def test_department_distribution_normalises_legacy_values(self, get_client):
         client = get_client.return_value
-        client.table.return_value.select.return_value.not_.is_.return_value.execute.return_value.data = [
+        query = client.table.return_value.select.return_value.not_.is_.return_value.order.return_value
+        query.range.return_value = query
+        query.execute.return_value = MagicMock(data=[
             {'department': 'cs'}, {'department': 'cs_se'},
             {'department': 'se'}, {'department': 'ai'}, {'department': 'ai'},
             {'department': 'unknown'},
-        ]
+        ], count=6)
 
         self.assertEqual(get_department_distribution(), [
             {'department': 'cs', 'label': 'Computer Science', 'count': 2},
             {'department': 'se', 'label': 'Software Engineering', 'count': 1},
             {'department': 'ai', 'label': 'Artificial Intelligence', 'count': 2},
         ])
+
+    @patch('supabase_client._get_client')
+    def test_downloads_are_fetched_in_pages_without_a_hundred_row_cap(self, get_client):
+        client = get_client.return_value
+        query = client.table.return_value.select.return_value.order.return_value.order.return_value
+        query.range.return_value = query
+        first_page = [{'id': row_id} for row_id in range(1000)]
+        second_page = [{'id': 1000}, {'id': 1001}]
+        query.execute.side_effect = [
+            MagicMock(data=first_page, count=1002),
+            MagicMock(data=second_page, count=1002),
+        ]
+
+        downloads = get_downloads_data()
+
+        self.assertEqual(len(downloads), 1002)
+        self.assertEqual(downloads[0]['id'], 0)
+        self.assertEqual(downloads[-1]['id'], 1001)
+        self.assertEqual(
+            query.range.call_args_list,
+            [call(0, 999), call(1000, 1999)],
+        )
 
     @patch('supabase_client._get_client')
     def test_stats_and_summary_use_database_aggregate(self, get_client):
