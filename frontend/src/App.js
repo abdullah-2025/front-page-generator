@@ -295,9 +295,9 @@ function MainScreen() {
     <main className="main-screen">
       <section className="main-screen-header">
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
-        <p className="main-screen-eyebrow">Welcome, juniors</p>
-        <h1>Your university toolkit</h1>
-        <p className="subtitle">Simple tools to make assignments and semester planning a little easier.</p>
+        <p className="main-screen-eyebrow">For SZABIST students</p>
+        <h1>Assignment front pages and GPA, made simple</h1>
+        <p className="subtitle">Create an assignment cover page in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
       <div className="feature-grid" aria-label="Available tools">
@@ -305,7 +305,7 @@ function MainScreen() {
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
-          <span className="feature-card-name">Assignment Front Page</span>
+          <span className="feature-card-name">Assignment Front Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
@@ -328,8 +328,8 @@ function MainScreen() {
             </svg>
           </div>
           <div className="feedback-home-banner-text">
-            <strong>Help shape your toolkit</strong>
-            <span>Help us improve these tools for everyone at SZABIST.</span>
+            <strong>Help improve these tools</strong>
+            <span>Have a suggestion or found an issue? Share your feedback.</span>
           </div>
         </div>
         <button
