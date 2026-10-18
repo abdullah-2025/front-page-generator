@@ -1,5 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+jest.mock('axios', () => ({ post: jest.fn() }));
 
 jest.mock('react-router-dom', () => ({
   Routes: ({ children }) => <div>{children}</div>,
@@ -10,11 +12,13 @@ jest.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
 
-import App, { AssignmentPage } from './App';
+import axios from 'axios';
+import App, { AssignmentPage, ProjectPage } from './App';
 
 test('renders the main screen feature cards', () => {
   render(<App />);
   expect(screen.getByRole('button', { name: /assignment front page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /project front page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
 });
 
@@ -46,4 +50,73 @@ test('assignment form defaults to CS and allows switching programs', () => {
 
   fireEvent.change(departmentSelect, { target: { value: 'cs' } });
   expect(departmentSelect).toHaveValue('cs');
+});
+
+test('project form adds and removes member fields dynamically', () => {
+  render(<ProjectPage />);
+
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
+  expect(screen.getAllByLabelText('Registration Number')).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(2);
+  expect(screen.getAllByLabelText('Registration Number')).toHaveLength(2);
+
+  fireEvent.change(screen.getAllByLabelText('Student Name')[1], {
+    target: { value: 'Second Student' },
+  });
+  fireEvent.change(screen.getAllByLabelText('Registration Number')[1], {
+    target: { value: '0234567' },
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove member 2' }));
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
+  expect(screen.queryByDisplayValue('Second Student')).not.toBeInTheDocument();
+  expect(screen.queryByDisplayValue('0234567')).not.toBeInTheDocument();
+});
+
+test('project form submits ordered members to the project endpoint', async () => {
+  axios.post.mockResolvedValue({ data: new Blob(['project']) });
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true,
+    value: jest.fn(() => 'blob:project-cover'),
+  });
+  jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+  const { container } = render(<ProjectPage />);
+  fireEvent.change(screen.getByLabelText('Student Name'), {
+    target: { value: 'First Student' },
+  });
+  fireEvent.change(screen.getByLabelText('Registration Number'), {
+    target: { value: '0123456' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+  fireEvent.change(screen.getAllByLabelText('Student Name')[1], {
+    target: { value: 'Second Student' },
+  });
+  fireEvent.change(screen.getAllByLabelText('Registration Number')[1], {
+    target: { value: '7654321' },
+  });
+  fireEvent.change(container.querySelector('input[name="teacherName"]'), {
+    target: { value: 'Test Teacher' },
+  });
+  fireEvent.change(container.querySelector('input[name="subjectName"]'), {
+    target: { value: 'Programming Fundamentals' },
+  });
+  fireEvent.change(container.querySelector('input[name="assignmentNumber"]'), {
+    target: { value: '2' },
+  });
+
+  fireEvent.submit(container.querySelector('form'));
+
+  await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+  const [url, payload, options] = axios.post.mock.calls[0];
+  expect(url).toMatch(/\/api\/generate\/project$/);
+  expect(payload.members).toEqual([
+    { studentName: 'First Student', regNumber: '0123456' },
+    { studentName: 'Second Student', regNumber: '7654321' },
+  ]);
+  expect(payload.studentName).toBeUndefined();
+  expect(payload.regNumber).toBeUndefined();
+  expect(options).toEqual({ responseType: 'blob' });
 });

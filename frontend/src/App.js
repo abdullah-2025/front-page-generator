@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
@@ -296,8 +296,8 @@ function MainScreen() {
       <section className="main-screen-header">
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
         <p className="main-screen-eyebrow">For SZABIST students</p>
-        <h1>Assignment front pages and GPA, made simple</h1>
-        <p className="subtitle">Create an assignment cover page in Word or calculate your semester GPA using the SZABIST grading scale.</p>
+        <h1>Front pages and GPA, made simple</h1>
+        <p className="subtitle">Create assignment and project cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
       <div className="feature-grid" aria-label="Available tools">
@@ -306,6 +306,14 @@ function MainScreen() {
             <span />
           </span>
           <span className="feature-card-name">Assignment Front Page Generator</span>
+          <span className="feature-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
+          <span className="feature-icon assignment-icon" aria-hidden="true">
+            <span />
+          </span>
+          <span className="feature-card-name">Project Front Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
@@ -377,7 +385,8 @@ function MainScreen() {
   );
 }
 
-export function AssignmentPage() {
+function CoverPageForm({ type }) {
+  const isProject = type === 'project';
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
@@ -390,10 +399,14 @@ export function AssignmentPage() {
     department: 'cs',
     date: ''
   });
+  const [members, setMembers] = useState([
+    { id: 1, studentName: '', regNumber: '' }
+  ]);
+  const nextMemberId = useRef(2);
 
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { trackVisit('/assignment'); }, []);
+  useEffect(() => { trackVisit(isProject ? '/project' : '/assignment'); }, [isProject]);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -433,6 +446,36 @@ export function AssignmentPage() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const handleMemberChange = (memberId, field, value) => {
+    if (field === 'studentName' && /\d/.test(value)) {
+      return;
+    }
+    if (field === 'regNumber' && !/^\d*$/.test(value)) {
+      return;
+    }
+
+    setMembers((currentMembers) =>
+      currentMembers.map((member) =>
+        member.id === memberId ? { ...member, [field]: value } : member
+      )
+    );
+  };
+
+  const addMember = () => {
+    const id = nextMemberId.current;
+    nextMemberId.current += 1;
+    setMembers((currentMembers) => [
+      ...currentMembers,
+      { id, studentName: '', regNumber: '' }
+    ]);
+  };
+
+  const removeMember = (memberId) => {
+    setMembers((currentMembers) =>
+      currentMembers.filter((member) => member.id !== memberId)
+    );
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -453,8 +496,17 @@ export function AssignmentPage() {
         sessionId: getSessionId(),
       };
 
+      if (isProject) {
+        delete payload.studentName;
+        delete payload.regNumber;
+        payload.members = members.map(({ studentName, regNumber }) => ({
+          studentName,
+          regNumber,
+        }));
+      }
+
       const response = await axios.post(
-        `${apiUrl}/api/generate`,
+        `${apiUrl}${isProject ? '/api/generate/project' : '/api/generate'}`,
         payload,
         { responseType: 'blob' }  // Important: receive file as binary
       );
@@ -463,14 +515,16 @@ export function AssignmentPage() {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${formData.regNumber}_Assignment_${formData.assignmentNumber}.docx`);
+      const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;
+      const documentType = isProject ? 'Project' : 'Assignment';
+      link.setAttribute('download', `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
 
     } catch (error) {
       console.error('Error generating cover:', error);
-      alert('Failed to generate cover page. Please try again.');
+      alert(`Failed to generate ${isProject ? 'project' : 'assignment'} cover page. Please try again.`);
     } finally {
       setLoading(false);
     }
@@ -486,35 +540,85 @@ export function AssignmentPage() {
       <div className="container">
         <div className="header-section">
           <img src={logo} alt="SZABIST Logo" className="app-logo" />
-          <h1>Assignment Front Page</h1>
-          <p className="subtitle">Create assignment front page in seconds.</p>
+          <h1>{isProject ? 'Project Front Page' : 'Assignment Front Page'}</h1>
+          <p className="subtitle">Create {isProject ? 'project' : 'assignment'} front page in seconds.</p>
         </div>
         <form onSubmit={handleSubmit}>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Student Name</label>
-              <input
-                type="text"
-                name="studentName"
-                value={formData.studentName}
-                onChange={handleChange}
-                placeholder="e.g., John Doe"
-                required
-              />
-            </div>
+          {isProject ? (
+            <div className="project-members">
+              {members.map((member, index) => (
+                <div className="project-member" key={member.id}>
+                  <div className="project-member-heading">
+                    <span>Member {index + 1}</span>
+                    {index > 0 && (
+                      <button
+                        type="button"
+                        className="remove-member-button"
+                        onClick={() => removeMember(member.id)}
+                        aria-label={`Remove member ${index + 1}`}
+                      >
+                        Remove Member
+                      </button>
+                    )}
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label htmlFor={`member-${member.id}-name`}>Student Name</label>
+                      <input
+                        id={`member-${member.id}-name`}
+                        type="text"
+                        value={member.studentName}
+                        onChange={(event) => handleMemberChange(member.id, 'studentName', event.target.value)}
+                        placeholder="e.g., John Doe"
+                        required
+                      />
+                    </div>
 
-            <div className="form-group">
-              <label>Registration Number</label>
-              <input
-                type="text"
-                name="regNumber"
-                value={formData.regNumber}
-                onChange={handleChange}
-                placeholder="e.g., 2312280"
-                required
-              />
+                    <div className="form-group">
+                      <label htmlFor={`member-${member.id}-registration`}>Registration Number</label>
+                      <input
+                        id={`member-${member.id}-registration`}
+                        type="text"
+                        value={member.regNumber}
+                        onChange={(event) => handleMemberChange(member.id, 'regNumber', event.target.value)}
+                        placeholder="e.g., 2312280"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <button type="button" className="add-member-button" onClick={addMember}>
+                Add Member
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="form-row">
+              <div className="form-group">
+                <label>Student Name</label>
+                <input
+                  type="text"
+                  name="studentName"
+                  value={formData.studentName}
+                  onChange={handleChange}
+                  placeholder="e.g., John Doe"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Registration Number</label>
+                <input
+                  type="text"
+                  name="regNumber"
+                  value={formData.regNumber}
+                  onChange={handleChange}
+                  placeholder="e.g., 2312280"
+                  required
+                />
+              </div>
+            </div>
+          )}
 
           <div className="form-row">
             <div className="form-group">
@@ -591,7 +695,7 @@ export function AssignmentPage() {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Assignment Number</label>
+              <label>{isProject ? 'Project Number' : 'Assignment Number'}</label>
               <input
                 type="number"
                 name="assignmentNumber"
@@ -616,12 +720,20 @@ export function AssignmentPage() {
           </div>
 
           <button type="submit" disabled={loading}>
-            {loading ? 'Generating...' : 'Generate Cover Page'}
+            {loading ? 'Generating...' : `Generate ${isProject ? 'Project' : 'Assignment'} Cover Page`}
           </button>
         </form>
       </div>
     </>
   );
+}
+
+export function AssignmentPage() {
+  return <CoverPageForm type="assignment" />;
+}
+
+export function ProjectPage() {
+  return <CoverPageForm type="project" />;
 }
 
 
@@ -716,6 +828,7 @@ function App() {
       <Routes>
         <Route path="/" element={<MainScreen />} />
         <Route path="/assignment" element={<AssignmentPage />} />
+        <Route path="/project" element={<ProjectPage />} />
         <Route path="/gpa" element={<GpaPageWrapper />} />
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/admin" element={<AdminPage />} />

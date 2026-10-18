@@ -95,7 +95,7 @@ body {
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -192,6 +192,7 @@ body {
 }
 
 .assignment-card { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
+.project-card { background: linear-gradient(145deg, #065f46, #059669); }
 .gpa-card { background: linear-gradient(145deg, #92400e, #d97706); }
 
 .feature-card:hover {
@@ -802,6 +803,68 @@ form {
 
 .form-row-single {
   grid-template-columns: 1fr;
+}
+
+.project-members {
+  display: grid;
+  gap: 16px;
+}
+
+.project-member {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.project-member-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.add-member-button,
+.remove-member-button {
+  width: auto;
+  margin-top: 0;
+  box-shadow: none;
+}
+
+.add-member-button {
+  justify-self: start;
+  padding: 11px 16px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.add-member-button:hover:not(:disabled) {
+  background: rgba(30, 58, 138, 0.08);
+  color: var(--primary-hover);
+  box-shadow: none;
+}
+
+.remove-member-button {
+  padding: 7px 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.remove-member-button:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #991b1b;
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {
