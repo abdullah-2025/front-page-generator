@@ -20,11 +20,6 @@ def update_document_xml(xml: str) -> str:
         ("Assignment #", "Project #"),
         ("<w:t>03</w:t>", "<w:t>7.5</w:t>"),
         ("<w:t>Student Name:</w:t>", "<w:t>Student Names:</w:t>"),
-        ("<w:t>Reg</w:t>", "<w:t>Registration</w:t>"),
-        (
-            '<w:t xml:space="preserve"> Number:</w:t>',
-            '<w:t xml:space="preserve"> Numbers: </w:t>',
-        ),
     )
     for original, replacement in replacements:
         if original not in xml:

@@ -146,7 +146,7 @@ class GenerateProjectCoverTests(TestCase):
             paragraphs,
         )
         self.assertIn(
-            'Registration Numbers: 0123456, 7654321',
+            'Reg Number:0123456, 7654321',
             paragraphs,
         )
 
@@ -166,10 +166,10 @@ class GenerateProjectCoverTests(TestCase):
         )
         registration_paragraph = next(
             paragraph for paragraph in paragraphs
-            if paragraph.startswith('Registration Numbers:')
+            if paragraph.startswith('Reg Number:')
         )
         self.assertEqual(student_paragraph, 'Student Names:Test Student')
-        self.assertEqual(registration_paragraph, 'Registration Numbers: 0123456')
+        self.assertEqual(registration_paragraph, 'Reg Number:0123456')
         self.assertNotIn(',', student_paragraph)
         self.assertNotIn(',', registration_paragraph)
 
