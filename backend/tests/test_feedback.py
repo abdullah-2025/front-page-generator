@@ -60,6 +60,15 @@ class FeedbackTests(TestCase):
     def test_admin_feedback_unauthorized(self):
         self.assertEqual(self.client.get('/api/admin/feedback').status_code, 401)
 
+    @patch('app.submit_feedback')
+    def test_submit_task_feedback_category(self, submit):
+        submit.return_value = {'success': True, 'data': {'id': 3}}
+        response = self.client.post('/api/feedback', json={
+            'rating': 5, 'message': 'The lab task cover is helpful.', 'feature': 'task_cover',
+        })
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(submit.call_args.kwargs['feature'], 'task_cover')
+
     @patch('supabase_client._admin_email', 'admin@test.com')
     @patch('supabase_client._verify_admin_token')
     @patch('app.get_feedback_data')

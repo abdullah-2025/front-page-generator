@@ -706,7 +706,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-download-type-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -760,6 +760,12 @@ button.admin-password-toggle:active:not(:disabled) {
   border-color: #8b5cf6 !important;
   background: rgba(139, 92, 246, 0.08) !important;
   color: #6d28d9 !important;
+}
+
+.admin-download-type-option.type-task.active {
+  border-color: #0d9488 !important;
+  background: rgba(13, 148, 136, 0.08) !important;
+  color: #0f766e !important;
 }
 
 
@@ -1275,6 +1281,11 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-document-type-badge.type-project {
   background: rgba(139, 92, 246, 0.13);
   color: #6d28d9;
+}
+
+.admin-document-type-badge.type-task {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
 }
 
 .pill-k {

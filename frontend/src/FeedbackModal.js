@@ -14,6 +14,7 @@ const FEATURE_OPTIONS = [
   { id: 'general', label: 'Overall Website' },
   { id: 'assignment_cover', label: 'Assignment Front Page' },
   { id: 'project_cover', label: 'Project Front Page' },
+  { id: 'task_cover', label: 'Task Front Page' },
   { id: 'gpa_calculator', label: 'GPA Calculator' },
 ];
 
@@ -26,6 +27,8 @@ function FeatureIcon({ feature }) {
         <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>
       ) : feature === 'project_cover' ? (
         <><path d="M4 19V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><path d="M8 13h8M8 17h5" /></>
+      ) : feature === 'task_cover' ? (
+        <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6m-12 7 2 2 5-5" /></>
       ) : (
         <><path d="M4 4v16h16M8 16v-4M12 16V8M16 16V5" /></>
       )}
@@ -113,7 +116,7 @@ export function FeedbackFormContent({
         </div>
         <h3>Thank you for your feedback!</h3>
         <p>
-          Your input has been received. It helps us improve the assignment and project front page generators and GPA calculator for everyone at SZABIST.
+          Your input has been received. It helps us improve the assignment, project, and task front page generators and GPA calculator for everyone at SZABIST.
         </p>
         <div className="feedback-success-actions">
           <button

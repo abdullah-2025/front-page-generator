@@ -21,15 +21,18 @@ const DEPARTMENT_LABELS = {
 const DOCUMENT_TYPE_LABELS = {
   assignment: 'Assignment Front Page',
   project: 'Project Front Page',
+  task: 'Task Front Page',
 };
 
 const DOCUMENT_TYPE_COLORS = {
   assignment: '#3b82f6',
   project: '#8b5cf6',
+  task: '#0d9488',
 };
 
 const getDepartmentLabel = (department) => DEPARTMENT_LABELS[department] || '—';
-const normaliseDocumentType = (documentType) => documentType === 'project' ? 'project' : 'assignment';
+const normaliseDocumentType = (documentType) =>
+  Object.prototype.hasOwnProperty.call(DOCUMENT_TYPE_LABELS, documentType) ? documentType : 'assignment';
 const getDocumentTypeLabel = (documentType) => DOCUMENT_TYPE_LABELS[normaliseDocumentType(documentType)];
 
 const buildDownloadAnalytics = (rows) => {
@@ -154,6 +157,7 @@ function AdminDashboard({ session, onLogout }) {
     if (route === '/') return 'Home';
     if (route === '/assignment') return 'Assignment Cover';
     if (route === '/project') return 'Project Cover';
+    if (route === '/task') return 'Task Cover';
     if (route === '/gpa') return 'GPA Calc';
     if (route === '/admin') return 'Admin';
     return route;
@@ -272,6 +276,7 @@ function AdminDashboard({ session, onLogout }) {
   const getFeatureLabel = (feat) => {
     if (feat === 'assignment_cover') return 'Assignment Front Page';
     if (feat === 'project_cover') return 'Project Front Page';
+    if (feat === 'task_cover') return 'Task Front Page';
     if (feat === 'gpa_calculator') return 'GPA Calculator';
     return 'Overall Website';
   };
@@ -337,7 +342,7 @@ function AdminDashboard({ session, onLogout }) {
       counts[normaliseDocumentType(row.document_type)] += 1;
       return counts;
     },
-    { assignment: 0, project: 0 }
+    Object.fromEntries(Object.keys(DOCUMENT_TYPE_LABELS).map((documentType) => [documentType, 0]))
   );
   const documentTypeDistribution = Object.entries(DOCUMENT_TYPE_LABELS).map(
     ([documentType, label]) => ({
@@ -592,8 +597,9 @@ function AdminDashboard({ session, onLogout }) {
         <div className="admin-download-type-options" role="group" aria-label="Filter by front page type">
           {[
             { value: 'all', label: 'All Front Pages', count: allDownloads.length },
-            { value: 'assignment', label: 'Assignment Front Pages', count: documentTypeCounts.assignment },
-            { value: 'project', label: 'Project Front Pages', count: documentTypeCounts.project },
+            ...Object.entries(DOCUMENT_TYPE_LABELS).map(([value, label]) => ({
+              value, label: `${label}s`, count: documentTypeCounts[value],
+            })),
           ].map((option) => (
             <button
               key={option.value}
@@ -756,7 +762,7 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Front Page Types</h3>
-              <span className="admin-chart-subtitle">Assignment versus project downloads</span>
+              <span className="admin-chart-subtitle">Assignment, project, and task downloads</span>
             </div>
           </div>
           {allDownloads.length > 0 ? (
@@ -1309,6 +1315,7 @@ function AdminDashboard({ session, onLogout }) {
                       { id: 'all', label: 'All Tools' },
                       { id: 'assignment_cover', label: 'Assignment' },
                       { id: 'project_cover', label: 'Project' },
+                      { id: 'task_cover', label: 'Task' },
                       { id: 'gpa_calculator', label: 'GPA' },
                       { id: 'general', label: 'General' },
                     ].map((f) => (

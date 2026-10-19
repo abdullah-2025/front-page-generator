@@ -25,6 +25,7 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('radio', { name: /overall website/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /assignment front page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /project front page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /task front page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /gpa calculator/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/5 of 5 stars/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your feedback & suggestions/i)).toBeInTheDocument();
@@ -57,6 +58,20 @@ describe('FeedbackModal Component', () => {
 
     expect(screen.getByText(/please select a rating/i)).toBeInTheDocument();
     expect(feedbackApi.submitUserFeedback).not.toHaveBeenCalled();
+  });
+
+  test('submits task front page feedback with the task category', async () => {
+    feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
+    render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="task_cover" />);
+    expect(screen.getByRole('radio', { name: /task front page/i })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'The task front page is helpful.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    await waitFor(() => expect(feedbackApi.submitUserFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({ feature: 'task_cover' })
+    ));
   });
 
   test('shows validation message if message is empty', async () => {
