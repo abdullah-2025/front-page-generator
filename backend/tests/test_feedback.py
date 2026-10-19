@@ -163,18 +163,31 @@ class FeedbackStorageTests(TestCase):
         self.assertNotIn('department', final_payload)
         self.assertNotIn('document_type', final_payload)
 
-    def test_document_type_distribution_separates_assignments_and_projects(self):
+    def test_document_type_distribution_separates_all_cover_types(self):
         distribution = get_document_type_distribution([
             {'document_type': 'assignment'},
             {'document_type': 'project'},
             {'document_type': 'project'},
+            {'document_type': 'task'},
             {},
         ])
 
         self.assertEqual(distribution, [
             {'document_type': 'assignment', 'label': 'Assignment Front Pages', 'count': 2},
             {'document_type': 'project', 'label': 'Project Front Pages', 'count': 2},
+            {'document_type': 'task', 'label': 'Task Front Pages', 'count': 1},
         ])
+
+    @patch('supabase_client._get_client')
+    def test_task_tracking_keeps_type_and_number(self, get_client):
+        track_download(
+            session_id='session-task', subject='Algorithms(Lab)', semester='3', section='A',
+            assignment_number='2', teacher_name='Teacher', student_name='Student',
+            registration_number='0123456', department='cs', document_type='task',
+        )
+        payload = get_client.return_value.table.return_value.insert.call_args.args[0]
+        self.assertEqual(payload['document_type'], 'task')
+        self.assertEqual(payload['assignment_number'], '2')
 
     @patch('supabase_client._get_client')
     def test_department_distribution_normalises_legacy_values(self, get_client):

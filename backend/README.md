@@ -1,5 +1,21 @@
 # Backend feedback setup
 
+## Task front pages
+
+Rebuild the single-student template with `python3 backend/create_task_template.py`
+from the repository root. `POST /api/generate/task` accepts the existing
+single-student cover fields with `taskNumber` (1–10) instead of
+`assignmentNumber`. It returns `<registration>_Task_<number>.docx`, uses `03`
+marks, and adds exactly one `(Lab)` suffix to the subject.
+
+Before deploying Task generation, apply
+`supabase/migrations/20261019130000_add_task_download_document_type.sql` after
+the existing download-type migration. Task numbers are stored in the existing
+`downloads.assignment_number` column with `document_type = 'task'`.
+Run `supabase/tests/download_document_type.sql` against a local/test database
+to check the supported types and the historical assignment default. Database
+fixture changes roll back.
+
 ## Local environment
 
 Create `backend/.env` from `backend/.env.example` and replace every placeholder.
