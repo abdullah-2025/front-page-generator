@@ -95,7 +95,7 @@ body {
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -193,6 +193,7 @@ body {
 
 .assignment-card { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
 .project-card { background: linear-gradient(145deg, #065f46, #059669); }
+.task-card { background: linear-gradient(145deg, #5b21b6, #7c3aed); }
 .gpa-card { background: linear-gradient(145deg, #92400e, #d97706); }
 
 .feature-card:hover {

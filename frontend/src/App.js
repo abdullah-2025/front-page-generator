@@ -297,7 +297,7 @@ function MainScreen() {
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
         <p className="main-screen-eyebrow">For SZABIST students</p>
         <h1>Front pages and GPA, made simple</h1>
-        <p className="subtitle">Create assignment and project cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
+        <p className="subtitle">Create assignment, project, and task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
       <div className="feature-grid" aria-label="Available tools">
@@ -314,6 +314,14 @@ function MainScreen() {
             <span />
           </span>
           <span className="feature-card-name">Project Front Page Generator</span>
+          <span className="feature-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button type="button" className="feature-card task-card" onClick={() => navigate('/task')}>
+          <span className="feature-icon assignment-icon" aria-hidden="true">
+            <span />
+          </span>
+          <span className="feature-card-name">Task Front Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
@@ -385,8 +393,15 @@ function MainScreen() {
   );
 }
 
+const COVER_PAGE_TYPES = {
+  assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate' },
+  project: { label: 'Project', path: '/project', endpoint: '/api/generate/project' },
+  task: { label: 'Task', path: '/task', endpoint: '/api/generate/task' },
+};
+
 function CoverPageForm({ type }) {
   const isProject = type === 'project';
+  const coverType = COVER_PAGE_TYPES[type];
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
@@ -406,7 +421,7 @@ function CoverPageForm({ type }) {
 
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { trackVisit(isProject ? '/project' : '/assignment'); }, [isProject]);
+  useEffect(() => { trackVisit(coverType.path); }, [coverType.path]);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -504,9 +519,13 @@ function CoverPageForm({ type }) {
           regNumber,
         }));
       }
+      if (type === 'task') {
+        payload.taskNumber = formData.assignmentNumber;
+        delete payload.assignmentNumber;
+      }
 
       const response = await axios.post(
-        `${apiUrl}${isProject ? '/api/generate/project' : '/api/generate'}`,
+        `${apiUrl}${coverType.endpoint}`,
         payload,
         { responseType: 'blob' }  // Important: receive file as binary
       );
@@ -516,7 +535,7 @@ function CoverPageForm({ type }) {
       const link = document.createElement('a');
       link.href = url;
       const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;
-      const documentType = isProject ? 'Project' : 'Assignment';
+      const documentType = coverType.label;
       link.setAttribute('download', `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`);
       document.body.appendChild(link);
       link.click();
@@ -524,7 +543,7 @@ function CoverPageForm({ type }) {
 
     } catch (error) {
       console.error('Error generating cover:', error);
-      alert(`Failed to generate ${isProject ? 'project' : 'assignment'} cover page. Please try again.`);
+      alert(`Failed to generate ${type} cover page. Please try again.`);
     } finally {
       setLoading(false);
     }
@@ -540,8 +559,8 @@ function CoverPageForm({ type }) {
       <div className="container">
         <div className="header-section">
           <img src={logo} alt="SZABIST Logo" className="app-logo" />
-          <h1>{isProject ? 'Project Front Page' : 'Assignment Front Page'}</h1>
-          <p className="subtitle">Create {isProject ? 'project' : 'assignment'} front page in seconds.</p>
+          <h1>{coverType.label} Front Page</h1>
+          <p className="subtitle">Create {type} front page in seconds.</p>
         </div>
         <form onSubmit={handleSubmit}>
           {isProject ? (
@@ -595,8 +614,9 @@ function CoverPageForm({ type }) {
           ) : (
             <div className="form-row">
               <div className="form-group">
-                <label>Student Name</label>
+                <label htmlFor="cover-student-name">Student Name</label>
                 <input
+                  id="cover-student-name"
                   type="text"
                   name="studentName"
                   value={formData.studentName}
@@ -607,8 +627,9 @@ function CoverPageForm({ type }) {
               </div>
 
               <div className="form-group">
-                <label>Registration Number</label>
+                <label htmlFor="cover-registration-number">Registration Number</label>
                 <input
+                  id="cover-registration-number"
                   type="text"
                   name="regNumber"
                   value={formData.regNumber}
@@ -695,8 +716,9 @@ function CoverPageForm({ type }) {
 
           <div className="form-row">
             <div className="form-group">
-              <label>{isProject ? 'Project Number' : 'Assignment Number'}</label>
+              <label htmlFor="cover-number">{coverType.label} Number</label>
               <input
+                id="cover-number"
                 type="number"
                 name="assignmentNumber"
                 min="1"
@@ -720,7 +742,7 @@ function CoverPageForm({ type }) {
           </div>
 
           <button type="submit" disabled={loading}>
-            {loading ? 'Generating...' : `Generate ${isProject ? 'Project' : 'Assignment'} Cover Page`}
+            {loading ? 'Generating...' : `Generate ${coverType.label} Cover Page`}
           </button>
         </form>
       </div>
@@ -736,6 +758,9 @@ export function ProjectPage() {
   return <CoverPageForm type="project" />;
 }
 
+export function TaskPage() {
+  return <CoverPageForm type="task" />;
+}
 
 function AdminPage() {
   const [session, setSession] = useState(null);
@@ -829,6 +854,7 @@ function App() {
         <Route path="/" element={<MainScreen />} />
         <Route path="/assignment" element={<AssignmentPage />} />
         <Route path="/project" element={<ProjectPage />} />
+        <Route path="/task" element={<TaskPage />} />
         <Route path="/gpa" element={<GpaPageWrapper />} />
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/admin" element={<AdminPage />} />

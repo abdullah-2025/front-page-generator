@@ -3,23 +3,34 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 jest.mock('axios', () => ({ post: jest.fn() }));
 
+const mockNavigate = jest.fn();
+
 jest.mock('react-router-dom', () => ({
   Routes: ({ children }) => <div>{children}</div>,
   Route: ({ path, element }) => (path === '/' ? <div>{element}</div> : null),
   useInRouterContext: () => false,
-  useNavigate: () => jest.fn(),
+  useNavigate: () => mockNavigate,
   MemoryRouter: ({ children }) => <div>{children}</div>,
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
 
 import axios from 'axios';
-import App, { AssignmentPage, ProjectPage } from './App';
+import App, { AssignmentPage, ProjectPage, TaskPage } from './App';
+
+beforeEach(() => jest.clearAllMocks());
 
 test('renders the main screen feature cards', () => {
   render(<App />);
   expect(screen.getByRole('button', { name: /assignment front page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /project front page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /task front page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
+});
+
+test('task card opens the task route', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /task front page generator/i }));
+  expect(mockNavigate).toHaveBeenCalledWith('/task');
 });
 
 test('home has one feedback entry point that opens the form', () => {
@@ -119,4 +130,50 @@ test('project form submits ordered members to the project endpoint', async () =>
   expect(payload.studentName).toBeUndefined();
   expect(payload.regNumber).toBeUndefined();
   expect(options).toEqual({ responseType: 'blob' });
+});
+
+test('task form has one student and keeps the existing number limits', () => {
+  render(<TaskPage />);
+  expect(screen.getByRole('heading', { name: 'Task Front Page' })).toBeInTheDocument();
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
+  expect(screen.getAllByLabelText('Registration Number')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();
+  const number = screen.getByLabelText('Task Number');
+  expect(number).toHaveAttribute('min', '1');
+  expect(number).toHaveAttribute('max', '10');
+  fireEvent.change(number, { target: { value: '10' } });
+  expect(number).toHaveValue(10);
+  fireEvent.change(number, { target: { value: '11' } });
+  expect(number).toHaveValue(10);
+  fireEvent.change(screen.getByLabelText('Registration Number'), { target: { value: 'ABC' } });
+  expect(screen.getByLabelText('Registration Number')).toHaveValue('');
+});
+
+test('task form submits single-student fields and downloads a Task file', async () => {
+  axios.post.mockResolvedValueOnce({ data: new Blob(['task']) });
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true, value: jest.fn(() => 'blob:task-cover'),
+  });
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const { container } = render(<TaskPage />);
+  fireEvent.change(screen.getByLabelText('Student Name'), { target: { value: 'Test Student' } });
+  fireEvent.change(screen.getByLabelText('Registration Number'), { target: { value: '0123456' } });
+  fireEvent.change(screen.getByLabelText('Task Number'), { target: { value: '2' } });
+  fireEvent.change(container.querySelector('input[name="teacherName"]'), { target: { value: 'Test Teacher' } });
+  fireEvent.change(container.querySelector('input[name="subjectName"]'), { target: { value: 'Algorithms' } });
+  fireEvent.change(container.querySelector('input[name="date"]'), { target: { value: '2026-10-19' } });
+  fireEvent.submit(container.querySelector('form'));
+  await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+  const [url, payload, options] = axios.post.mock.calls[0];
+  expect(url).toMatch(/\/api\/generate\/task$/);
+  expect(payload).toEqual(expect.objectContaining({
+    studentName: 'Test Student', regNumber: '0123456', taskNumber: '2',
+    date: '19 October, 2026', department: 'cs',
+  }));
+  expect(payload.members).toBeUndefined();
+  expect(payload.assignmentNumber).toBeUndefined();
+  expect(options).toEqual({ responseType: 'blob' });
+  expect(click.mock.instances[0].download).toBe('0123456_Task_2.docx');
+  expect(screen.getByRole('button', { name: 'Generate Task Cover Page' })).toBeEnabled();
+  click.mockRestore();
 });
