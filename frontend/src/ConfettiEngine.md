@@ -16,8 +16,8 @@ engine.stop(); // cancel rendering and clear the canvas
 engine.destroy(); // required when the owner unmounts
 ```
 
-Default desktop burst: twelve pulses of 20 particles per side, spaced 90ms apart
-(480 particles total). Each pulse uses separated launch lanes across the lower
+Default desktop burst: twelve pulses of 10 particles per side, spaced 90ms apart
+(240 particles total). Each pulse uses separated launch lanes across the lower
 left and right sides. Varied heights and fan angles spread the shapes across the
 card instead of squeezing them into two dense streams. Each particle has an
 independent launch delay, starting height, and velocity so pulses do not form
