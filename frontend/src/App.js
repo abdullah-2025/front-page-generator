@@ -289,7 +289,6 @@ function GpaCalculatorPage() {
 function MainScreen() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [isDownloadPreviewOpen, setIsDownloadPreviewOpen] = useState(false);
 
   useEffect(() => { trackVisit('/'); }, []);
 
@@ -337,16 +336,6 @@ function MainScreen() {
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
       </div>
-
-      <button
-        type="button"
-        className="download-preview-button"
-        onClick={() => setIsDownloadPreviewOpen(true)}
-        aria-haspopup="dialog"
-      >
-        <span aria-hidden="true">✦</span>
-        Preview download confirmation
-      </button>
 
       <div className="feedback-home-banner">
         <div className="feedback-home-banner-content">
@@ -400,10 +389,6 @@ function MainScreen() {
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
         defaultFeature="general"
-      />
-      <DownloadSuccessModal
-        isOpen={isDownloadPreviewOpen}
-        onClose={() => setIsDownloadPreviewOpen(false)}
       />
     </main>
   );

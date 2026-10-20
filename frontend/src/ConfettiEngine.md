@@ -1,9 +1,9 @@
 # Success confetti
 
-`DownloadSuccessModal` owns the canvas and controller. Opening the existing modal
-after a successful download automatically calls `fireMega()` to launch upward
-from both bottom corners. The main-screen preview button uses the same path. Do not also fire it
-from the download handler, or the celebration will run twice.
+`DownloadSuccessModal` owns the canvas and controller. Opening the modal after a
+successful download automatically calls `fireMega()` to launch upward from both
+bottom corners. Do not also fire it from the download handler, or the celebration
+will run twice.
 
 For another caller:
 

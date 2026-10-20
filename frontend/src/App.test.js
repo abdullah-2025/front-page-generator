@@ -31,19 +31,6 @@ test('renders the main screen feature cards', () => {
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
 });
 
-test('main screen can repeatedly preview the download confirmation', () => {
-  render(<App />);
-  const preview = screen.getByRole('button', { name: 'Preview download confirmation' });
-
-  fireEvent.click(preview);
-  expect(screen.getByRole('dialog', { name: 'Your cover page is ready!' })).toBeInTheDocument();
-  expect(screen.queryByText('YOUR DOCUMENT')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-
-  fireEvent.click(preview);
-  expect(screen.getByRole('dialog', { name: 'Your cover page is ready!' })).toBeInTheDocument();
-});
-
 test('task card opens the task route', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /task cover page generator/i }));
