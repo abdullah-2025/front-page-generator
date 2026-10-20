@@ -32,8 +32,11 @@ capped at 2 (1.5 on limited devices) to bound canvas memory and drawing cost.
 The optional `{ particleScale: 1, maxDpr: 2 }` constructor settings override these
 budgets. No animation dependencies or network requests are used.
 
-Physics are normalized to 60Hz and subdivided for slower frames. Particles fade
-and expire within five seconds of their wave. The RAF loop stops when empty;
+Physics are normalized to 60Hz and subdivided for slower frames. The fast ascent
+is preserved; downward gravity is 30% of ascent gravity and falling speed is
+capped at 1.8–3.1 CSS pixels per frame. The safety lifespan scales with card
+height and falling speed so particles can finish their descent and landing fade.
+The RAF loop stops when empty;
 closing the dialog, hiding the page, or enabling reduced motion cancels the burst.
 Resizing the card updates the backing buffer. The canvas lives inside the card,
 is clipped to its rounded edges, and cannot intercept clicks. Launch positions

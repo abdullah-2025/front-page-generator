@@ -98,11 +98,27 @@ test('physics at 30fps matches 60fps and caps falling velocity', () => {
   expect(slow.vy).toBeLessThanOrEqual(slow.terminal);
 });
 
+test('keeps the fast ascent but takes longer to float back to the bottom', () => {
+  engine.fireMega();
+  for (const p of engine.particles) {
+    p.launchDelay = 0;
+    let ascending = 0;
+    let descending = 0;
+    for (let i = 0; i < 600 && p.opacity > 0; i += 1) {
+      if (p.vy < 0) ascending += 1; else descending += 1;
+      engine.update(p, 1);
+    }
+    expect(descending).toBeGreaterThan(ascending * 2);
+    expect(p.y).toBeGreaterThanOrEqual(p.landingY);
+    expect(p.age).toBeLessThan(p.life * 0.8);
+  }
+});
+
 test('a long stalled frame expires old particles instead of extending the effect', () => {
   engine.fireMega();
   jest.advanceTimersByTime(1000);
   frame(0);
-  frame(6000);
+  frame(10000);
   expect(engine.particles).toHaveLength(0);
   expect(frames.size).toBe(0);
 });

@@ -50,7 +50,7 @@ export default class ConfettiEngine {
       length: this.between(12, 24),
       gravity: shape === 'disc' ? this.between(0.38, 0.42) : this.between(0.28, 0.35),
       drag: this.between(0.975, 0.985),
-      terminal: shape === 'disc' ? this.between(7, 8) : this.between(5.5, 6.5),
+      terminal: shape === 'disc' ? this.between(2.6, 3.1) : this.between(1.8, 2.4),
       rotation: this.between(0, TAU),
       spin: this.between(-0.15, 0.15),
       pitch: this.between(0, TAU),
@@ -98,6 +98,8 @@ export default class ConfettiEngine {
         // Do not correlate speed or height with the horizontal launch lane.
         particle.launchDelay = this.between(0, 5.4);
         particle.landingY = particle.y;
+        // Allow the gentler descent to finish before the safety lifespan expires.
+        particle.life = Math.max(particle.life, this.height / particle.terminal + 120);
         // Fit the complete arc to the card so the turnaround stays visible.
         const rise = this.height * this.between(0.45, 0.78);
         particle.vy = -(Math.sqrt(2 * particle.gravity * rise) + rise * (1 - particle.drag) * 0.8);
@@ -127,7 +129,9 @@ export default class ConfettiEngine {
       const step = Math.min(1, remaining);
       const resistance = Math.pow(p.drag, step);
       p.vx *= resistance;
-      p.vy = Math.min(p.terminal, p.vy * resistance + p.gravity * step);
+      // Keep the launch unchanged; lighter downward acceleration lets paper float.
+      const gravity = p.vy < 0 ? p.gravity : p.gravity * 0.3;
+      p.vy = Math.min(p.terminal, p.vy * resistance + gravity * step);
       p.x += p.vx * step;
       p.y += p.vy * step;
       p.rotation += p.spin * step;
