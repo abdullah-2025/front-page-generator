@@ -389,7 +389,7 @@ function MainScreen() {
           <a href="mailto:abdulllah.develop@gmail.com" aria-label="Email Abdullah Khan at abdulllah.develop@gmail.com" title="Email">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
           </a>
-          <a href="https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Front%20Page%20Generator." target="_blank" rel="noopener noreferrer" aria-label="Chat with Abdullah Khan on WhatsApp" title="WhatsApp">
+          <a href="https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Cover%20Page%20Generator." target="_blank" rel="noopener noreferrer" aria-label="Chat with Abdullah Khan on WhatsApp" title="WhatsApp">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2A9.93 9.93 0 0 0 3.5 17.06L2 22l5.08-1.45A9.99 9.99 0 1 0 12.04 2Zm0 18.17a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.02.86.9-2.94-.2-.31a8.17 8.17 0 1 1 6.8 3.71Zm4.5-6.14c-.25-.13-1.47-.73-1.7-.81-.23-.08-.4-.13-.57.13-.17.25-.65.81-.8.98-.15.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.24-.74-.65-1.24-1.45-1.39-1.7-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.44.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.88-.2-.49-.4-.42-.57-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08s.9 2.42 1.02 2.59c.12.17 1.76 2.69 4.28 3.77.6.26 1.07.41 1.44.53.6.19 1.15.16 1.59.1.48-.07 1.47-.6 1.68-1.19.21-.59.21-1.1.15-1.19-.06-.1-.23-.16-.48-.29Z"/></svg>
           </a>
         </nav>
