@@ -1,0 +1,123 @@
+.download-success {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 16px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--text-main, #0f172a);
+  font-family: inherit;
+}
+
+.download-success[open] { display: grid; place-items: center; }
+.download-success::backdrop { background: #081223bc; }
+
+.download-success__card {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid #e1eae5;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #f7fcf9, #fff 46%);
+  box-shadow: 0 24px 80px #02061755;
+  scrollbar-width: thin;
+}
+
+/* The card clips every particle, including at its rounded corners. */
+.download-success__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.download-success__content { padding: 36px 32px 30px; text-align: center; }
+.download-success__tick { display: block; width: 136px; height: 136px; margin: 0 auto 20px; }
+.download-success__tick-disc { transform-origin: 72px 72px; }
+.download-success__tick-mark { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.download-success__status { display: block; color: #158357; font-size: 11px; font-weight: 600; letter-spacing: .7px; }
+
+.download-success h2 {
+  margin: 12px 0;
+  color: var(--text-main, #0f172a);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: -.9px;
+}
+
+.download-success__description { margin: 0 auto; max-width: 310px; color: var(--text-muted, #475569); font-size: 14px; line-height: 1.65; }
+
+.download-success .download-success__close {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #708179;
+  box-shadow: none;
+  transition: background-color 150ms, color 150ms;
+}
+.download-success .download-success__close:hover:not(:disabled) { background: #eaf3ed; color: #273b30; transform: none; box-shadow: none; }
+
+.download-success .download-success__done {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  min-height: 48px;
+  margin: 26px 0 0;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: var(--primary, #1e3a8a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .1px;
+  box-shadow: 0 4px 10px #1e3a8a18;
+  transition: background-color 150ms;
+}
+.download-success .download-success__done:hover:not(:disabled) { background: var(--primary-hover, #172554); transform: none; box-shadow: 0 4px 10px #1e3a8a18; }
+.download-success button:focus-visible { outline: 2px solid var(--border-focus, #3b82f6); outline-offset: 3px; }
+
+.download-success[open] .download-success__card { animation: download-success-enter 280ms ease-out both; }
+.download-success[open]::backdrop { animation: download-success-fade 180ms ease-out both; }
+.download-success[open] .download-success__tick-disc { animation: download-success-pop 420ms 60ms cubic-bezier(.16, 1, .3, 1) both; }
+.download-success[open] .download-success__tick-mark { animation: download-success-draw 400ms 220ms ease-out both; }
+
+@keyframes download-success-enter { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes download-success-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes download-success-pop { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: scale(1); } }
+@keyframes download-success-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (max-width: 380px) {
+  .download-success__content { padding: 30px 24px 24px; }
+  .download-success__tick { width: 120px; height: 120px; }
+  .download-success h2 { font-size: 27px; }
+}
+@media (max-height: 560px) {
+  .download-success__content { padding-top: 24px; padding-bottom: 24px; }
+  .download-success__tick { width: 96px; height: 96px; margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .download-success[open] .download-success__card, .download-success[open]::backdrop,
+  .download-success[open] .download-success__tick-disc,
+  .download-success[open] .download-success__tick-mark { animation: none; }
+  .download-success button { transition: none; }
+  .download-success__canvas { display: none; }
+}

@@ -13,6 +13,7 @@ import AdminDashboard from './AdminDashboard';
 import FeedbackModal from './FeedbackModal';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
+import DownloadSuccessModal from './DownloadSuccessModal';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -288,6 +289,7 @@ function GpaCalculatorPage() {
 function MainScreen() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isDownloadPreviewOpen, setIsDownloadPreviewOpen] = useState(false);
 
   useEffect(() => { trackVisit('/'); }, []);
 
@@ -335,6 +337,16 @@ function MainScreen() {
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
       </div>
+
+      <button
+        type="button"
+        className="download-preview-button"
+        onClick={() => setIsDownloadPreviewOpen(true)}
+        aria-haspopup="dialog"
+      >
+        <span aria-hidden="true">✦</span>
+        Preview download confirmation
+      </button>
 
       <div className="feedback-home-banner">
         <div className="feedback-home-banner-content">
@@ -389,6 +401,10 @@ function MainScreen() {
         onClose={() => setIsFeedbackOpen(false)}
         defaultFeature="general"
       />
+      <DownloadSuccessModal
+        isOpen={isDownloadPreviewOpen}
+        onClose={() => setIsDownloadPreviewOpen(false)}
+      />
     </main>
   );
 }
@@ -420,6 +436,8 @@ function CoverPageForm({ type }) {
   const nextMemberId = useRef(2);
 
   const [loading, setLoading] = useState(false);
+  const [downloadFileName, setDownloadFileName] = useState(null);
+  const generateButtonRef = useRef(null);
 
   useEffect(() => { trackVisit(coverType.path); }, [coverType.path]);
 
@@ -536,10 +554,14 @@ function CoverPageForm({ type }) {
       link.href = url;
       const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;
       const documentType = coverType.label;
-      link.setAttribute('download', `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`);
+      const fileName = `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`;
+      link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setDownloadFileName(fileName);
+      // Allow the browser to consume the URL before releasing its blob.
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60000);
 
     } catch (error) {
       console.error('Error generating cover:', error);
@@ -741,11 +763,18 @@ function CoverPageForm({ type }) {
             </div>
           </div>
 
-          <button type="submit" disabled={loading}>
+          <button ref={generateButtonRef} type="submit" disabled={loading}>
             {loading ? 'Generating...' : `Generate ${coverType.label} Cover Page`}
           </button>
         </form>
       </div>
+      <DownloadSuccessModal
+        isOpen={downloadFileName !== null}
+        onClose={() => {
+          setDownloadFileName(null);
+          generateButtonRef.current?.focus();
+        }}
+      />
     </>
   );
 }

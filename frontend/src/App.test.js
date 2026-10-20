@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 jest.mock('axios', () => ({ post: jest.fn() }));
+jest.mock('./trackingApi', () => ({ trackVisit: jest.fn(), trackGpa: jest.fn() }));
 
 const mockNavigate = jest.fn();
 
@@ -17,7 +18,10 @@ jest.mock('react-router-dom', () => ({
 import axios from 'axios';
 import App, { AssignmentPage, ProjectPage, TaskPage } from './App';
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
 
 test('renders the main screen feature cards', () => {
   render(<App />);
@@ -25,6 +29,19 @@ test('renders the main screen feature cards', () => {
   expect(screen.getByRole('button', { name: /project front page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /task front page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
+});
+
+test('main screen can repeatedly preview the download confirmation', () => {
+  render(<App />);
+  const preview = screen.getByRole('button', { name: 'Preview download confirmation' });
+
+  fireEvent.click(preview);
+  expect(screen.getByRole('dialog', { name: 'Your front page is ready!' })).toBeInTheDocument();
+  expect(screen.queryByText('YOUR DOCUMENT')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  fireEvent.click(preview);
+  expect(screen.getByRole('dialog', { name: 'Your front page is ready!' })).toBeInTheDocument();
 });
 
 test('task card opens the task route', () => {
@@ -176,4 +193,49 @@ test('task form submits single-student fields and downloads a Task file', async 
   expect(click.mock.instances[0].download).toBe('0123456_Task_2.docx');
   expect(screen.getByRole('button', { name: 'Generate Task Cover Page' })).toBeEnabled();
   click.mockRestore();
+});
+
+test.each([
+  ['assignment', AssignmentPage, 'Assignment'],
+  ['project', ProjectPage, 'Project'],
+  ['task', TaskPage, 'Task'],
+])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label) => {
+  axios.post.mockResolvedValue({ data: new Blob(['document']) });
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true, value: jest.fn(() => 'blob:cover'),
+  });
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const { container } = render(<Page />);
+  fireEvent.change(screen.getByLabelText('Student Name'), { target: { value: 'Test Student' } });
+  fireEvent.change(screen.getByLabelText('Registration Number'), { target: { value: '0123456' } });
+  fireEvent.change(container.querySelector('input[name="assignmentNumber"]'), { target: { value: '2' } });
+  const generate = screen.getByRole('button', { name: `Generate ${label} Cover Page` });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    fireEvent.submit(container.querySelector('form'));
+    await screen.findByRole('dialog', { name: 'Your front page is ready!' });
+    expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(generate).toHaveFocus();
+    expect(screen.getByLabelText('Student Name')).toHaveValue('Test Student');
+  }
+  expect(click).toHaveBeenCalledTimes(2);
+  click.mockRestore();
+});
+
+test('pending and failed requests do not show a success confirmation', async () => {
+  let rejectRequest;
+  axios.post.mockReturnValueOnce(new Promise((resolve, reject) => { rejectRequest = reject; }));
+  const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const { container } = render(<AssignmentPage />);
+  fireEvent.submit(container.querySelector('form'));
+  expect(screen.getByRole('button', { name: 'Generating...' })).toBeDisabled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  rejectRequest(new Error('Request failed'));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith('Failed to generate assignment cover page. Please try again.'));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Generate Assignment Cover Page' })).toBeEnabled();
+  alert.mockRestore();
+  consoleError.mockRestore();
 });

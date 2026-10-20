@@ -99,6 +99,30 @@ body {
   gap: 20px;
 }
 
+.download-preview-button {
+  width: fit-content;
+  align-self: center;
+  margin: 20px 0 0;
+  padding: 10px 16px;
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.28);
+  box-shadow: none;
+  color: #fef3c7;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.download-preview-button:hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.16);
+  box-shadow: none;
+}
+
+.download-preview-button span {
+  margin-right: 7px;
+  color: #fbbf24;
+}
+
 .main-screen-footer {
   display: flex;
   flex-direction: column;
