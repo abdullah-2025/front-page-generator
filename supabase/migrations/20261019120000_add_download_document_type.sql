@@ -1,4 +1,4 @@
--- Distinguish assignment and project front-page downloads in analytics.
+-- Distinguish assignment and project cover-page downloads in analytics.
 -- Existing rows predate the project generator, so they are backfilled as assignments.
 
 ALTER TABLE public.downloads

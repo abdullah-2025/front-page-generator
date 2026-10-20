@@ -23,9 +23,9 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /share your feedback/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /overall website/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /assignment front page/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /project front page/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /task front page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /assignment cover page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /project cover page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /task cover page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /gpa calculator/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/5 of 5 stars/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your feedback & suggestions/i)).toBeInTheDocument();
@@ -34,14 +34,14 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('button', { name: /submit feedback/i })).toBeInTheDocument();
   });
 
-  test('submits project front page feedback under the project category', async () => {
+  test('submits project cover page feedback under the project category', async () => {
     feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="project_cover" />);
 
-    expect(screen.getByRole('radio', { name: /project front page/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /project cover page/i })).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
     fireEvent.change(screen.getByPlaceholderText(/tell us what you like/i), {
-      target: { value: 'The project front page looks excellent.' },
+      target: { value: 'The project cover page looks excellent.' },
     });
     fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
 
@@ -60,13 +60,13 @@ describe('FeedbackModal Component', () => {
     expect(feedbackApi.submitUserFeedback).not.toHaveBeenCalled();
   });
 
-  test('submits task front page feedback with the task category', async () => {
+  test('submits task cover page feedback with the task category', async () => {
     feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="task_cover" />);
-    expect(screen.getByRole('radio', { name: /task front page/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /task cover page/i })).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
     fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
-      target: { value: 'The task front page is helpful.' },
+      target: { value: 'The task cover page is helpful.' },
     });
     fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
     await waitFor(() => expect(feedbackApi.submitUserFeedback).toHaveBeenCalledWith(

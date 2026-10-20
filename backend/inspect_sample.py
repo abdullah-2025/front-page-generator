@@ -1,10 +1,10 @@
-"""Script to inspect the structure of Sample-Front-Page.docx"""
+"""Script to inspect the structure of Sample-Cover-Page.docx"""
 from docx import Document
 from docx.shared import Inches, Pt, Cm, Emu
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 import json
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 
 # Page setup
 section = doc.sections[0]

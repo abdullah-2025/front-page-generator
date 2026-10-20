@@ -1,5 +1,5 @@
 """
-Create template.docx based on Sample-Front-Page.docx layout with Jinja2 placeholders.
+Create template.docx based on Sample-Cover-Page.docx layout with Jinja2 placeholders.
 
 Layout structure (from sample analysis):
 - Header: Logo (centered), University name, Department name

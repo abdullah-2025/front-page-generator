@@ -1,7 +1,7 @@
 """Inspect header and footer tables, paragraphs and shapes in detail"""
 from docx import Document
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 section = doc.sections[0]
 
 print("--- HEADER TABLES ---")

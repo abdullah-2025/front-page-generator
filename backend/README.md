@@ -1,6 +1,6 @@
 # Backend feedback setup
 
-## Task front pages
+## Task cover pages
 
 Rebuild the single-student template with `python3 backend/create_task_template.py`
 from the repository root. `POST /api/generate/task` accepts the existing

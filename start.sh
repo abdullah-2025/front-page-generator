@@ -17,7 +17,7 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 
 echo "==========================================="
-echo " Starting Front Page Generator"
+echo " Starting Cover Page Generator"
 echo "==========================================="
 
 BACKEND_PORT="${BACKEND_PORT:-5001}"

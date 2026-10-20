@@ -2,7 +2,7 @@
 from docx import Document
 from lxml import etree
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 table = doc.tables[0]
 tbl_xml = table._tbl.xml
 

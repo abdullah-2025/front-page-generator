@@ -25,9 +25,9 @@ beforeEach(() => {
 
 test('renders the main screen feature cards', () => {
   render(<App />);
-  expect(screen.getByRole('button', { name: /assignment front page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /project front page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /task front page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /assignment cover page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /project cover page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /task cover page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
 });
 
@@ -36,17 +36,17 @@ test('main screen can repeatedly preview the download confirmation', () => {
   const preview = screen.getByRole('button', { name: 'Preview download confirmation' });
 
   fireEvent.click(preview);
-  expect(screen.getByRole('dialog', { name: 'Your front page is ready!' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Your cover page is ready!' })).toBeInTheDocument();
   expect(screen.queryByText('YOUR DOCUMENT')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 
   fireEvent.click(preview);
-  expect(screen.getByRole('dialog', { name: 'Your front page is ready!' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Your cover page is ready!' })).toBeInTheDocument();
 });
 
 test('task card opens the task route', () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /task front page generator/i }));
+  fireEvent.click(screen.getByRole('button', { name: /task cover page generator/i }));
   expect(mockNavigate).toHaveBeenCalledWith('/task');
 });
 
@@ -151,7 +151,7 @@ test('project form submits ordered members to the project endpoint', async () =>
 
 test('task form has one student and keeps the existing number limits', () => {
   render(<TaskPage />);
-  expect(screen.getByRole('heading', { name: 'Task Front Page' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Task Cover Page' })).toBeInTheDocument();
   expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
   expect(screen.getAllByLabelText('Registration Number')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();
@@ -212,9 +212,9 @@ test.each([
   const generate = screen.getByRole('button', { name: `Generate ${label} Cover Page` });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     fireEvent.submit(container.querySelector('form'));
-    const dialog = await screen.findByRole('dialog', { name: `Your ${type} front page is ready!` });
-    expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${type} front page in your browser’s Downloads section.`);
-    expect(screen.getByText(`${label} front page generated`)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: `Your ${type} cover page is ready!` });
+    expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${type} cover page in your browser’s Downloads section.`);
+    expect(screen.getByText(`${label} cover page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

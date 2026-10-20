@@ -182,9 +182,9 @@ class FeedbackStorageTests(TestCase):
         ])
 
         self.assertEqual(distribution, [
-            {'document_type': 'assignment', 'label': 'Assignment Front Pages', 'count': 2},
-            {'document_type': 'project', 'label': 'Project Front Pages', 'count': 2},
-            {'document_type': 'task', 'label': 'Task Front Pages', 'count': 1},
+            {'document_type': 'assignment', 'label': 'Assignment Cover Pages', 'count': 2},
+            {'document_type': 'project', 'label': 'Project Cover Pages', 'count': 2},
+            {'document_type': 'task', 'label': 'Task Cover Pages', 'count': 1},
         ])
 
     @patch('supabase_client._get_client')

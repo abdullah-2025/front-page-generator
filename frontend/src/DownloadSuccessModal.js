@@ -3,13 +3,13 @@ import './DownloadSuccessModal.css';
 import ConfettiEngine from './ConfettiEngine';
 
 const PAGE_NAMES = {
-  assignment: 'Assignment front page',
-  project: 'Project front page',
-  task: 'Task front page',
+  assignment: 'Assignment cover page',
+  project: 'Project cover page',
+  task: 'Task cover page',
 };
 
 export default function DownloadSuccessModal({ isOpen, onClose, pageType }) {
-  const pageName = PAGE_NAMES[pageType] || 'Front page';
+  const pageName = PAGE_NAMES[pageType] || 'Cover page';
   const heading = `Your ${pageName.toLowerCase()} is ready!`;
   const description = PAGE_NAMES[pageType]
     ? `Thanks for downloading. Find your ${pageName.toLowerCase()} in your browser’s Downloads section.`

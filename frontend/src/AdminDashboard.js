@@ -19,9 +19,9 @@ const DEPARTMENT_LABELS = {
 };
 
 const DOCUMENT_TYPE_LABELS = {
-  assignment: 'Assignment Front Page',
-  project: 'Project Front Page',
-  task: 'Task Front Page',
+  assignment: 'Assignment Cover Page',
+  project: 'Project Cover Page',
+  task: 'Task Cover Page',
 };
 
 const DOCUMENT_TYPE_COLORS = {
@@ -274,9 +274,9 @@ function AdminDashboard({ session, onLogout }) {
   };
 
   const getFeatureLabel = (feat) => {
-    if (feat === 'assignment_cover') return 'Assignment Front Page';
-    if (feat === 'project_cover') return 'Project Front Page';
-    if (feat === 'task_cover') return 'Task Front Page';
+    if (feat === 'assignment_cover') return 'Assignment Cover Page';
+    if (feat === 'project_cover') return 'Project Cover Page';
+    if (feat === 'task_cover') return 'Task Cover Page';
     if (feat === 'gpa_calculator') return 'GPA Calculator';
     return 'Overall Website';
   };
@@ -358,7 +358,7 @@ function AdminDashboard({ session, onLogout }) {
       );
   const downloadAnalytics = buildDownloadAnalytics(typeFilteredDownloads);
   const activeDownloadTypeLabel = downloadTypeFilter === 'all'
-    ? 'All front pages'
+    ? 'All cover pages'
     : `${DOCUMENT_TYPE_LABELS[downloadTypeFilter]}s`;
   const downloadTableTitle = downloadTypeFilter === 'all'
     ? 'All Downloads'
@@ -372,7 +372,7 @@ function AdminDashboard({ session, onLogout }) {
       <header className="admin-header">
         <div className="admin-header-branding">
           <div className="admin-header-top-meta">
-            <a href="/" className="admin-home-link" title="Return to Front Page Generator">
+            <a href="/" className="admin-home-link" title="Return to Cover Page Generator">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
@@ -584,19 +584,19 @@ function AdminDashboard({ session, onLogout }) {
         </div>
       </section>
 
-      <section className="admin-download-type-panel" aria-label="Front Page Download Type">
+      <section className="admin-download-type-panel" aria-label="Cover Page Download Type">
         <div className="admin-download-type-header">
           <div>
-            <h2>Front Page Downloads</h2>
+            <h2>Cover Page Downloads</h2>
             <p>Choose a type to filter the download analytics and records below.</p>
           </div>
           <span className="admin-download-type-total">
             {allDownloads.length.toLocaleString()} total
           </span>
         </div>
-        <div className="admin-download-type-options" role="group" aria-label="Filter by front page type">
+        <div className="admin-download-type-options" role="group" aria-label="Filter by cover page type">
           {[
-            { value: 'all', label: 'All Front Pages', count: allDownloads.length },
+            { value: 'all', label: 'All Cover Pages', count: allDownloads.length },
             ...Object.entries(DOCUMENT_TYPE_LABELS).map(([value, label]) => ({
               value, label: `${label}s`, count: documentTypeCounts[value],
             })),
@@ -757,11 +757,11 @@ function AdminDashboard({ session, onLogout }) {
           )}
         </div>
 
-        {/* Front Page Type Donut Chart */}
+        {/* Cover Page Type Donut Chart */}
         <div className="admin-chart-card">
           <div className="admin-chart-header">
             <div>
-              <h3>Front Page Types</h3>
+              <h3>Cover Page Types</h3>
               <span className="admin-chart-subtitle">Assignment, project, and task downloads</span>
             </div>
           </div>

@@ -1,5 +1,5 @@
 """
-Create template.docx by modifying Sample-Front-Page.docx.
+Create template.docx by modifying Sample-Cover-Page.docx.
 This preserves all styling, spacing, table borders and fonts.
 It removes Word's header/footer bands and puts the header logo/text and footer text into the body paragraphs.
 """
@@ -12,7 +12,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 # Load sample
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 
 # Clear header and footer sections (remove Word header/footer bands)
 for section in doc.sections:

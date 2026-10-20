@@ -1,4 +1,4 @@
--- Track the selected assignment program on generated front-page downloads.
+-- Track the selected assignment program on generated cover-page downloads.
 -- Historical rows remain NULL because their original selection is unknown.
 
 ALTER TABLE public.downloads

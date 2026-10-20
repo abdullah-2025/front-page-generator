@@ -1,7 +1,7 @@
-"""Inspect tab stops in the footer paragraph of Sample-Front-Page.docx"""
+"""Inspect tab stops in the footer paragraph of Sample-Cover-Page.docx"""
 from docx import Document
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 section = doc.sections[0]
 footer = section.footer
 p = footer.paragraphs[0]

@@ -568,9 +568,9 @@ DEPARTMENT_LABELS = {
 }
 
 DOCUMENT_TYPE_LABELS = {
-    "assignment": "Assignment Front Pages",
-    "project": "Project Front Pages",
-    "task": "Task Front Pages",
+    "assignment": "Assignment Cover Pages",
+    "project": "Project Cover Pages",
+    "task": "Task Cover Pages",
 }
 
 
@@ -587,7 +587,7 @@ def _normalise_document_type(value: str | None) -> str:
 
 
 def get_document_type_distribution(downloads: list | None = None) -> list:
-    """Return download totals for every supported front-page type."""
+    """Return download totals for every supported cover-page type."""
     rows = downloads or []
     counts = {document_type: 0 for document_type in DOCUMENT_TYPE_LABELS}
     for row in rows:

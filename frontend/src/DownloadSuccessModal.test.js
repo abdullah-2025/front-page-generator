@@ -10,9 +10,9 @@ test('opens an accessible success confirmation and restores scrolling', () => {
   const { rerender } = render(<DownloadSuccessModal isOpen={false} onClose={() => {}} />);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   rerender(<DownloadSuccessModal isOpen onClose={() => {}} />);
-  expect(screen.getByRole('dialog', { name: 'Your front page is ready!' })).toHaveAccessibleDescription('Thanks for downloading. Find your file in your browser’s Downloads section.');
+  expect(screen.getByRole('dialog', { name: 'Your cover page is ready!' })).toHaveAccessibleDescription('Thanks for downloading. Find your file in your browser’s Downloads section.');
   expect(screen.queryByText('YOUR DOCUMENT')).not.toBeInTheDocument();
-  expect(screen.getByText('Front page generated')).toBeInTheDocument();
+  expect(screen.getByText('Cover page generated')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
   expect(document.body.style.overflow).toBe('hidden');
   rerender(<DownloadSuccessModal isOpen={false} onClose={() => {}} />);
@@ -33,7 +33,7 @@ test('only a pointer click outside the card dismisses the backdrop', () => {
   render(<DownloadSuccessModal isOpen onClose={onClose} />);
   const dialog = screen.getByRole('dialog');
   dialog.querySelector('.download-success__card').getBoundingClientRect = () => ({ left: 100, right: 540, top: 100, bottom: 650 });
-  fireEvent.click(screen.getByRole('heading', { name: 'Your front page is ready!' }));
+  fireEvent.click(screen.getByRole('heading', { name: 'Your cover page is ready!' }));
   expect(onClose).not.toHaveBeenCalled();
   // Supply pointer coordinates because JSDOM lacks PointerEvent.
   const pointerDown = new MouseEvent('pointerdown', { bubbles: true, clientX: 20, clientY: 20 });
