@@ -45,22 +45,22 @@ function frame(time) {
 
 test('only launches upward from the two bottom corners with no later showers', () => {
   engine.fireMega();
-  expect(engine.particles).toHaveLength(20);
-  expect(engine.particles.slice(0, 10).every(p => p.vx > 0 && p.x >= engine.width * 0.06 && p.x <= engine.width * 0.3)).toBe(true);
-  expect(engine.particles.slice(10).every(p => p.vx < 0 && p.x >= engine.width * 0.7 && p.x <= engine.width * 0.94)).toBe(true);
-  const origins = engine.particles.slice(0, 10).map(p => p.x);
-  expect(new Set(origins).size).toBe(10);
-  expect(origins[9] - origins[0]).toBeGreaterThan(engine.width * 0.2);
+  expect(engine.particles).toHaveLength(10);
+  expect(engine.particles.slice(0, 5).every(p => p.vx > 0 && p.x >= engine.width * 0.06 && p.x <= engine.width * 0.3)).toBe(true);
+  expect(engine.particles.slice(5).every(p => p.vx < 0 && p.x >= engine.width * 0.7 && p.x <= engine.width * 0.94)).toBe(true);
+  const origins = engine.particles.slice(0, 5).map(p => p.x);
+  expect(new Set(origins).size).toBe(5);
+  expect(origins[4] - origins[0]).toBeGreaterThan(engine.width * 0.18);
   expect(engine.particles.every(p => p.vy < 0 && p.y >= engine.height * 0.91 && p.y <= engine.height * 0.97)).toBe(true);
   jest.advanceTimersByTime(89);
-  expect(engine.particles).toHaveLength(20);
+  expect(engine.particles).toHaveLength(10);
   jest.advanceTimersByTime(1);
-  expect(engine.particles).toHaveLength(40);
+  expect(engine.particles).toHaveLength(20);
   jest.advanceTimersByTime(900);
-  expect(engine.particles).toHaveLength(240);
+  expect(engine.particles).toHaveLength(120);
   expect(engine.particles.every(p => p.vy < 0 && p.y >= engine.height * 0.91 && p.y <= engine.height * 0.97)).toBe(true);
   jest.advanceTimersByTime(1000);
-  expect(engine.particles).toHaveLength(240);
+  expect(engine.particles).toHaveLength(120);
 });
 
 test('stop clears pixels and leaves no animation frames', () => {
@@ -71,7 +71,7 @@ test('stop clears pixels and leaves no animation frames', () => {
   expect(frames.size).toBe(0);
   expect(ctx.clearRect).toHaveBeenCalled();
   engine.fireMega();
-  expect(engine.particles).toHaveLength(20);
+  expect(engine.particles).toHaveLength(10);
   expect(frames.size).toBe(1);
 });
 
@@ -168,8 +168,8 @@ test('launches both cannons within the card dimensions after a resize', () => {
   jest.advanceTimersByTime(360);
   expect(engine.width).toBe(288);
   expect(engine.height).toBe(400);
-  expect(engine.particles[0].x).toBeCloseTo(288 * 0.072);
-  expect(engine.particles[10].x).toBeCloseTo(288 * 0.928);
+  expect(engine.particles[0].x).toBeCloseTo(288 * 0.084);
+  expect(engine.particles[5].x).toBeCloseTo(288 * 0.916);
   expect(engine.particles.every(p => Math.abs(p.y - 400 * 0.94) < 0.001)).toBe(true);
 });
 
@@ -215,7 +215,8 @@ test('launch timing and trajectories scatter independently instead of forming ro
     return seed / 4294967296;
   };
   engine.fireMega();
-  const left = engine.particles.slice(0, 10);
+  jest.advanceTimersByTime(90);
+  const left = [...engine.particles.slice(0, 5), ...engine.particles.slice(10, 15)];
   expect(new Set(left.map(p => Math.round(p.y))).size).toBeGreaterThan(5);
   expect(new Set(left.map(p => Math.floor(p.launchDelay))).size).toBeGreaterThan(3);
   const speeds = left.map(p => Math.abs(p.vx));

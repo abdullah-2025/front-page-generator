@@ -76,7 +76,7 @@ export default class ConfettiEngine {
     const launch = () => {
       this.followUpBurst = null;
       if (this.destroyed) return;
-      this.launchCannons(10);
+      this.launchCannons(5);
       pulse += 1;
       if (pulse < 12) this.followUpBurst = window.setTimeout(launch, 90);
     };
