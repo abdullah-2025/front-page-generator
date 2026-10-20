@@ -34,9 +34,10 @@ budgets. No animation dependencies or network requests are used.
 
 Physics are normalized to 60Hz and subdivided for slower frames. The fast ascent
 is preserved; downward gravity is 30% of ascent gravity and falling speed is
-capped at 1.8–3.1 CSS pixels per frame. The safety lifespan scales with card
-height and falling speed so particles can finish their descent and landing fade.
-The RAF loop stops when empty;
+capped at 1.8–3.1 CSS pixels per frame. The complete effect is capped at two
+seconds. Remaining particles ease out over the final 350ms, then the controller
+clears the canvas, cancels pending pulses, and stops the RAF loop. The RAF loop
+also stops early when empty;
 closing the dialog, hiding the page, or enabling reduced motion cancels the burst.
 Resizing the card updates the backing buffer. The canvas lives inside the card,
 is clipped to its rounded edges, and cannot intercept clicks. Launch positions

@@ -123,6 +123,21 @@ test('a long stalled frame expires old particles instead of extending the effect
   expect(frames.size).toBe(0);
 });
 
+test('fades the celebration out and stops completely at two seconds', () => {
+  engine.fireMega();
+  jest.advanceTimersByTime(1000);
+  frame(0);
+  frame(1825);
+  expect(engine.particles.length).toBeGreaterThan(0);
+  expect(ctx.globalAlpha).toBeLessThan(1);
+  expect(frames.size).toBe(1);
+  frame(2000);
+  expect(engine.particles).toHaveLength(0);
+  expect(engine.frame).toBeNull();
+  expect(engine.followUpBurst).toBeNull();
+  expect(frames.size).toBe(0);
+});
+
 test('renders all four shapes and fades old particles', () => {
   const p = engine.createParticle(200, 20, 10, -15);
   for (const shape of ['ribbon', 'disc', 'star', 'streamer']) engine.draw({ ...p, shape });

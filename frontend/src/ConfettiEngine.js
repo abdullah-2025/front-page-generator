@@ -1,5 +1,7 @@
 const COLORS = ['#10B981', '#06B6D4', '#8B5CF6', '#F43F5E', '#F59E0B', '#FBBF24', '#34D399'];
 const FRAME_MS = 1000 / 60;
+const EFFECT_DURATION_MS = 2000;
+const END_FADE_MS = 350;
 const TAU = Math.PI * 2;
 
 /** Canvas-only, one-shot celebration. Coordinates and physics use CSS pixels.
@@ -18,6 +20,7 @@ export default class ConfettiEngine {
     this.followUpBurst = null;
     this.frame = null;
     this.lastTime = null;
+    this.effectElapsedMs = 0;
     this.destroyed = false;
     this.resize = this.resize.bind(this);
     this.tick = this.tick.bind(this);
@@ -151,13 +154,13 @@ export default class ConfettiEngine {
     p.opacity = lifeFade * landingFade;
   }
 
-  draw(p) {
+  draw(p, opacityMultiplier = 1) {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rotation);
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.opacity;
+    ctx.globalAlpha = p.opacity * opacityMultiplier;
     if (p.shape === 'ribbon') {
       ctx.scale(Math.cos(p.yaw), Math.cos(p.pitch));
       ctx.fillRect(-p.size / 2, -p.length / 2, p.size, p.length);
@@ -188,9 +191,18 @@ export default class ConfettiEngine {
   tick(time) {
     this.frame = null;
     if (this.destroyed || !this.ctx) return;
-    const elapsed = this.lastTime === null ? 1 : Math.max(0, (time - this.lastTime) / FRAME_MS);
+    const firstFrame = this.lastTime === null;
+    const deltaMs = firstFrame ? 0 : Math.max(0, time - this.lastTime);
+    this.effectElapsedMs += deltaMs;
+    if (this.effectElapsedMs >= EFFECT_DURATION_MS) {
+      this.stop();
+      return;
+    }
+    const elapsed = firstFrame ? 1 : deltaMs / FRAME_MS;
     const frames = Math.min(3, elapsed);
     this.lastTime = time;
+    const fadeProgress = Math.min(1, (EFFECT_DURATION_MS - this.effectElapsedMs) / END_FADE_MS);
+    const endFade = fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
     this.ctx.clearRect(0, 0, this.width, this.height);
     let alive = 0;
     for (const p of this.particles) {
@@ -199,7 +211,7 @@ export default class ConfettiEngine {
       this.update(p, frames);
       if (p.age >= p.life || p.opacity <= 0 || p.y > this.height + 50) continue;
       this.particles[alive++] = p;
-      if (p.launchDelay <= 0) this.draw(p);
+      if (p.launchDelay <= 0) this.draw(p, endFade);
     }
     this.particles.length = alive;
     if (alive) this.frame = requestAnimationFrame(this.tick);
@@ -212,6 +224,7 @@ export default class ConfettiEngine {
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.frame = null;
     this.lastTime = null;
+    this.effectElapsedMs = 0;
     this.particles.length = 0;
     this.ctx?.clearRect(0, 0, this.width, this.height);
   }
