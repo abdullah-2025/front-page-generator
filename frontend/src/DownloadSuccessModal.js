@@ -2,7 +2,18 @@ import React, { useEffect, useId, useRef } from 'react';
 import './DownloadSuccessModal.css';
 import ConfettiEngine from './ConfettiEngine';
 
-export default function DownloadSuccessModal({ isOpen, onClose }) {
+const PAGE_NAMES = {
+  assignment: 'Assignment front page',
+  project: 'Project front page',
+  task: 'Task front page',
+};
+
+export default function DownloadSuccessModal({ isOpen, onClose, pageType }) {
+  const pageName = PAGE_NAMES[pageType] || 'Front page';
+  const heading = `Your ${pageName.toLowerCase()} is ready!`;
+  const description = PAGE_NAMES[pageType]
+    ? `Thanks for downloading. Find your ${pageName.toLowerCase()} in your browser’s Downloads section.`
+    : 'Thanks for downloading. Find your file in your browser’s Downloads section.';
   const dialogRef = useRef(null);
   const cardRef = useRef(null);
   const canvasRef = useRef(null);
@@ -78,9 +89,9 @@ export default function DownloadSuccessModal({ isOpen, onClose }) {
             <circle className="download-success__tick-disc" cx="72" cy="72" r="46" fill="#16A36A" />
             <path className="download-success__tick-mark" pathLength="1" d="m51 72 14 14 28-29" stroke="white" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="download-success__status">Front page generated</span>
-          <h2 id={titleId}>Your front page<br /> is ready!</h2>
-          <p id={descriptionId} className="download-success__description">Thanks for downloading. Find your file in your browser’s Downloads section.</p>
+          <span className="download-success__status">{pageName} generated</span>
+          <h2 id={titleId}>{heading}</h2>
+          <p id={descriptionId} className="download-success__description">{description}</p>
 
           <button ref={doneButtonRef} type="button" className="download-success__done" onClick={() => dialogRef.current.close()}>
             Done

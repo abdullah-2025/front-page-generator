@@ -212,7 +212,9 @@ test.each([
   const generate = screen.getByRole('button', { name: `Generate ${label} Cover Page` });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     fireEvent.submit(container.querySelector('form'));
-    await screen.findByRole('dialog', { name: 'Your front page is ready!' });
+    const dialog = await screen.findByRole('dialog', { name: `Your ${type} front page is ready!` });
+    expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${type} front page in your browser’s Downloads section.`);
+    expect(screen.getByText(`${label} front page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

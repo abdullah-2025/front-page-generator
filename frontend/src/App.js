@@ -770,6 +770,7 @@ function CoverPageForm({ type }) {
       </div>
       <DownloadSuccessModal
         isOpen={downloadFileName !== null}
+        pageType={type}
         onClose={() => {
           setDownloadFileName(null);
           generateButtonRef.current?.focus();
