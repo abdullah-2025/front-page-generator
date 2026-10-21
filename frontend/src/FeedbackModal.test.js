@@ -183,14 +183,35 @@ describe('FeedbackModal Component', () => {
     });
   });
 
-  test('closes modal on close button click and escape key', () => {
+  test('keeps entered feedback when the backdrop is clicked', () => {
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+
+    fireEvent.click(screen.getByRole('radio', { name: /project cover page/i }));
+    fireEvent.click(screen.getByLabelText(/4 of 5 stars/i));
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'Please keep this draft feedback.' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. ali/i), {
+      target: { value: 'Ali' },
+    });
+
+    fireEvent.click(screen.getByRole('dialog'));
+
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: /project cover page/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText(/4 of 5 stars/i)).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText(/your feedback & suggestions/i)).toHaveValue('Please keep this draft feedback.');
+    expect(screen.getByPlaceholderText(/e\.g\. ali/i)).toHaveValue('Ali');
+  });
+
+  test('only closes through the close button, not the Escape key', () => {
+    render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mockOnClose).not.toHaveBeenCalled();
 
     const closeBtn = screen.getByRole('button', { name: /close feedback modal/i });
     fireEvent.click(closeBtn);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(mockOnClose).toHaveBeenCalledTimes(2);
   });
 });

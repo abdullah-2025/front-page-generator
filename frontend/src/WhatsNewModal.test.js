@@ -47,7 +47,7 @@ test('explore reports the primary action', () => {
   expect(props.onDismiss).not.toHaveBeenCalled();
 });
 
-test('backdrop click dismisses and document scrolling is restored', () => {
+test('backdrop click does not dismiss and document scrolling is restored after intentional close', () => {
   document.body.style.overflow = 'auto';
   document.body.style.overscrollBehavior = 'contain';
   document.documentElement.style.overflow = 'scroll';
@@ -64,6 +64,10 @@ test('backdrop click dismisses and document scrolling is restored', () => {
   fireEvent.pointerDown(dialog);
   fireEvent.pointerUp(dialog);
 
+  expect(props.onDismiss).not.toHaveBeenCalled();
+  expect(dialog).toHaveAttribute('open');
+
+  fireEvent.click(screen.getByRole('button', { name: /close what's new/i }));
   expect(props.onDismiss).toHaveBeenCalledTimes(1);
   props.unmount();
   expect(document.body.style.overflow).toBe('auto');

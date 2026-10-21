@@ -32,7 +32,6 @@ export default function WhatsNewModal({ isOpen, announcement, onDismiss, onExplo
   const dialogRef = useRef(null);
   const exploreButtonRef = useRef(null);
   const actionRef = useRef('dismiss');
-  const pointerDownOnBackdrop = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -78,17 +77,6 @@ export default function WhatsNewModal({ isOpen, announcement, onDismiss, onExplo
     else onDismiss();
   };
 
-  const handlePointerDown = (event) => {
-    pointerDownOnBackdrop.current = event.target === dialogRef.current;
-  };
-
-  const handlePointerUp = (event) => {
-    if (pointerDownOnBackdrop.current && event.target === dialogRef.current) {
-      closeDialog();
-    }
-    pointerDownOnBackdrop.current = false;
-  };
-
   return (
     <dialog
       ref={dialogRef}
@@ -98,8 +86,6 @@ export default function WhatsNewModal({ isOpen, announcement, onDismiss, onExplo
       aria-describedby="whats-new-description"
       onClose={handleDialogClose}
       onCancel={() => { actionRef.current = 'dismiss'; }}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
     >
       <div className="whats-new-card">
         <header className="whats-new-header">

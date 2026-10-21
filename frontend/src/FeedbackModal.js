@@ -322,41 +322,29 @@ export default function FeedbackModal({
       rootOverflow: root.style.overflow,
       rootOverscrollBehavior: root.style.overscrollBehavior,
     };
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
     document.body.style.overscrollBehavior = 'none';
     root.style.overflow = 'hidden';
     root.style.overscrollBehavior = 'none';
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = previousScrollStyles.bodyOverflow;
       document.body.style.overscrollBehavior = previousScrollStyles.bodyOverscrollBehavior;
       root.style.overflow = previousScrollStyles.rootOverflow;
       root.style.overscrollBehavior = previousScrollStyles.rootOverscrollBehavior;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
     <div
       className="feedback-modal-backdrop"
-      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="feedback-dialog-title"
     >
-      <div
-        className="feedback-modal-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="feedback-modal-card">
         <header className="feedback-modal-header">
           <div className="feedback-header-title-wrap">
             <div className="feedback-header-icon" aria-hidden="true">
