@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { submitUserFeedback } from './feedbackApi';
+import SuccessTick from './SuccessTick';
 import './FeedbackModal.css';
 
 const RATING_CAPTIONS = {
@@ -40,6 +41,7 @@ export function FeedbackFormContent({
   defaultFeature = 'general',
   onClose,
   isStandalone = false,
+  onSubmissionChange,
 }) {
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -56,6 +58,11 @@ export function FeedbackFormContent({
   const messageInputRef = useRef(null);
   const ratingSectionRef = useRef(null);
   const firstRatingButtonRef = useRef(null);
+  const submissionPendingRef = useRef(false);
+
+  useEffect(() => {
+    onSubmissionChange?.(isSubmitted);
+  }, [isSubmitted, onSubmissionChange]);
 
   useEffect(() => {
     if (defaultFeature) {
@@ -85,6 +92,7 @@ export function FeedbackFormContent({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submissionPendingRef.current) return;
     setErrorMessage('');
     const hasRatingError = !rating;
     const hasMessageError = message.trim().length < 2;
@@ -95,6 +103,7 @@ export function FeedbackFormContent({
       return;
     }
 
+    submissionPendingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -111,6 +120,7 @@ export function FeedbackFormContent({
     } catch (err) {
       setErrorMessage(err.message || 'Failed to submit feedback. Please try again.');
     } finally {
+      submissionPendingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -118,6 +128,7 @@ export function FeedbackFormContent({
   const handleReset = () => {
     setRating(0);
     setHoverRating(0);
+    setFeature(defaultFeature);
     setMessage('');
     setUserName('');
     setUserEmail('');
@@ -130,14 +141,10 @@ export function FeedbackFormContent({
   if (isSubmitted) {
     return (
       <div className="feedback-success-card">
-        <div className="feedback-success-icon" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </div>
+        <SuccessTick className="feedback-success-icon" />
         <h3>Thank you for your feedback!</h3>
         <p>
-          Your input has been received. It helps us improve the assignment, project, and lab task cover page generators and GPA calculator for everyone at SZABIST.
+          Your feedback has been submitted successfully. Your suggestions help us improve the experience for everyone at SZABIST.
         </p>
         <div className="feedback-success-actions">
           <button
@@ -351,6 +358,12 @@ export default function FeedbackModal({
   onClose,
   defaultFeature = 'general',
 }) {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setIsSubmitted(false);
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -392,8 +405,8 @@ export default function FeedbackModal({
               </svg>
             </div>
             <div className="feedback-header-text">
-              <h2 id="feedback-dialog-title">Share Your Feedback</h2>
-              <p>Your thoughts help us improve these tools</p>
+              <h2 id="feedback-dialog-title">{isSubmitted ? 'Feedback Submitted' : 'Share Your Feedback'}</h2>
+              {!isSubmitted && <p>Your thoughts help us improve these tools</p>}
             </div>
           </div>
           <button
@@ -409,6 +422,7 @@ export default function FeedbackModal({
         <FeedbackFormContent
           defaultFeature={defaultFeature}
           onClose={onClose}
+          onSubmissionChange={setIsSubmitted}
         />
       </div>
     </div>

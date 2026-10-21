@@ -42,8 +42,8 @@
 
 .download-success__content { padding: 36px 32px 30px; text-align: center; }
 .download-success__tick { display: block; width: 136px; height: 136px; margin: 0 auto 20px; }
-.download-success__tick-disc { transform-origin: 72px 72px; }
-.download-success__tick-mark { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.download-success:not([open]) .success-tick__disc,
+.download-success:not([open]) .success-tick__mark { animation: none; }
 .download-success__status { display: block; color: #158357; font-size: 11px; font-weight: 600; letter-spacing: .7px; }
 
 .download-success h2 {
@@ -97,13 +97,9 @@
 
 .download-success[open] .download-success__card { animation: download-success-enter 280ms ease-out both; }
 .download-success[open]::backdrop { animation: download-success-fade 180ms ease-out both; }
-.download-success[open] .download-success__tick-disc { animation: download-success-pop 420ms 60ms cubic-bezier(.16, 1, .3, 1) both; }
-.download-success[open] .download-success__tick-mark { animation: download-success-draw 400ms 220ms ease-out both; }
 
 @keyframes download-success-enter { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes download-success-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes download-success-pop { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: scale(1); } }
-@keyframes download-success-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 @media (max-width: 380px) {
   .download-success__content { padding: 30px 24px 24px; }
@@ -115,9 +111,7 @@
   .download-success__tick { width: 96px; height: 96px; margin-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .download-success[open] .download-success__card, .download-success[open]::backdrop,
-  .download-success[open] .download-success__tick-disc,
-  .download-success[open] .download-success__tick-mark { animation: none; }
+  .download-success[open] .download-success__card, .download-success[open]::backdrop { animation: none; }
   .download-success button { transition: none; }
   .download-success__canvas { display: none; }
 }

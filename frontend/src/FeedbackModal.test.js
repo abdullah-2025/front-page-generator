@@ -234,6 +234,73 @@ describe('FeedbackModal Component', () => {
     await waitFor(() => {
       expect(screen.getByText(/failed to connect to database/i)).toBeInTheDocument();
     });
+    expect(screen.queryByText(/thank you for your feedback!/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
+    expect(submitBtn).toBeEnabled();
+  });
+
+  test('waits for confirmation and prevents duplicate submissions while pending', async () => {
+    let resolveSubmission;
+    feedbackApi.submitUserFeedback.mockReturnValueOnce(new Promise((resolve) => {
+      resolveSubmission = resolve;
+    }));
+    const { container } = render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+    fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'Great tools!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+
+    expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
+    expect(screen.queryByText(/thank you for your feedback!/i)).not.toBeInTheDocument();
+    fireEvent.submit(container.querySelector('form'));
+    expect(feedbackApi.submitUserFeedback).toHaveBeenCalledTimes(1);
+
+    resolveSubmission({ ok: true });
+    expect(await screen.findByRole('dialog', { name: /feedback submitted/i })).toBeInTheDocument();
+    expect(screen.getByText('Your feedback has been submitted successfully. Your suggestions help us improve the experience for everyone at SZABIST.')).toBeInTheDocument();
+  });
+
+  test('Submit Another returns to a fresh form with the default category', async () => {
+    feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
+    render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="assignment_cover" />);
+    fireEvent.click(screen.getByRole('radio', { name: /gpa calculator/i }));
+    fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'Great tools!' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. ali/i), { target: { value: 'Ali' } });
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. student@szabist\.pk/i), {
+      target: { value: 'ali@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /submit another/i }));
+
+    expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/your feedback & suggestions/i)).toHaveValue('');
+    expect(screen.getByPlaceholderText(/e\.g\. ali/i)).toHaveValue('');
+    expect(screen.getByPlaceholderText(/e\.g\. student@szabist\.pk/i)).toHaveValue('');
+    expect(screen.getByLabelText(/5 of 5 stars/i)).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: /assignment cover page/i })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test.each(['Done', 'Close feedback modal'])('%s closes the success modal; outside clicks keep it open', async (buttonName) => {
+    feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
+    function ModalHarness() {
+      const [isOpen, setIsOpen] = React.useState(true);
+      return <FeedbackModal isOpen={isOpen} onClose={() => setIsOpen(false)} />;
+    }
+    render(<ModalHarness />);
+    fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'Great tools!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await screen.findByRole('dialog', { name: /feedback submitted/i });
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(screen.getByText(/thank you for your feedback!/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: buttonName }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('keeps entered feedback when the backdrop is clicked', () => {

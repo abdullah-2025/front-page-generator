@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import './DownloadSuccessModal.css';
 import ConfettiEngine from './ConfettiEngine';
+import SuccessTick from './SuccessTick';
 
 const PAGE_NAMES = {
   assignment: 'Assignment cover page',
@@ -83,12 +84,7 @@ export default function DownloadSuccessModal({ isOpen, onClose, pageType }) {
           </button>
 
         <div className="download-success__content">
-          <svg className="download-success__tick" viewBox="0 0 144 144" fill="none" aria-hidden="true">
-            <circle cx="72" cy="72" r="70" fill="#EFFAF4" />
-            <circle cx="72" cy="72" r="60" stroke="#CCEBD8" />
-            <circle className="download-success__tick-disc" cx="72" cy="72" r="46" fill="#16A36A" />
-            <path className="download-success__tick-mark" pathLength="1" d="m51 72 14 14 28-29" stroke="white" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <SuccessTick className="download-success__tick" />
           <span className="download-success__status">{pageName} generated</span>
           <h2 id={titleId}>{heading}</h2>
           <p id={descriptionId} className="download-success__description">{description}</p>
