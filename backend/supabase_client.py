@@ -531,9 +531,10 @@ def get_subject_distribution(downloads: list | None = None) -> list:
 
         counts = {}
         for row in rows:
-            subj = row.get("subject", "").strip()
-            if subj:
-                counts[subj] = counts.get(subj, 0) + 1
+            subj = (row.get("subject") or "").strip()
+            if not subj:
+                continue
+            counts[subj] = counts.get(subj, 0) + 1
 
         return sorted(
             [{"subject": s, "count": c} for s, c in counts.items()],
@@ -561,9 +562,10 @@ def get_semester_distribution(downloads: list | None = None) -> list:
 
         counts = {}
         for row in rows:
-            sem = row.get("semester", "").strip()
-            if sem:
-                counts[sem] = counts.get(sem, 0) + 1
+            sem = (row.get("semester") or "").strip()
+            if not sem:
+                continue
+            counts[sem] = counts.get(sem, 0) + 1
 
         return sorted(
             [{"semester": f"Semester {s}", "count": c} for s, c in counts.items()],

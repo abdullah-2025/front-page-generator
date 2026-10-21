@@ -11,7 +11,8 @@ from app import app
 from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
     get_document_type_distribution, get_downloads_data, get_feedback_stats,
-    get_summary, is_download_tracking_enabled, track_download,
+    get_semester_distribution, get_subject_distribution, get_summary,
+    is_download_tracking_enabled, track_download,
 )
 
 
@@ -310,3 +311,76 @@ class DownloadTrackingEnvironmentTests(TestCase):
         get_client.assert_called_once()
         get_client.return_value.table.assert_called_once_with('downloads')
         get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class DownloadDistributionTests(TestCase):
+    def test_mixed_valid_and_null_values_keep_valid_counts(self):
+        downloads = [
+            {'subject': 'Algorithms', 'semester': '3'},
+            {'subject': None, 'semester': None},
+            {'subject': ' Algorithms ', 'semester': ' 3 '},
+            {'subject': 'Databases', 'semester': '4'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Algorithms', 'count': 2},
+            {'subject': 'Databases', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 3', 'count': 2},
+            {'semester': 'Semester 4', 'count': 1},
+        ])
+
+    def test_empty_and_whitespace_values_are_skipped(self):
+        downloads = [
+            {'subject': '', 'semester': ''},
+            {'subject': '   ', 'semester': '   '},
+            {'subject': 'Networks', 'semester': '5'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Networks', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 5', 'count': 1},
+        ])
+
+    def test_each_distribution_skips_invalid_values_independently(self):
+        downloads = [
+            {'subject': None, 'semester': '3'},
+            {'subject': 'Algorithms', 'semester': None},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Algorithms', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 3', 'count': 1},
+        ])
+
+    def test_only_valid_values_are_counted_as_before(self):
+        downloads = [
+            {'subject': 'Databases', 'semester': '4'},
+            {'subject': 'Databases', 'semester': '4'},
+            {'subject': 'Networks', 'semester': '5'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Databases', 'count': 2},
+            {'subject': 'Networks', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 4', 'count': 2},
+            {'semester': 'Semester 5', 'count': 1},
+        ])
+
+    def test_only_null_or_empty_values_return_empty_distributions(self):
+        downloads = [
+            {'subject': None, 'semester': None},
+            {'subject': '', 'semester': ''},
+            {'subject': '   ', 'semester': '   '},
+            {},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [])
+        self.assertEqual(get_semester_distribution(downloads), [])
