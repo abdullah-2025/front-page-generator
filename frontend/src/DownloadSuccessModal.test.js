@@ -20,6 +20,17 @@ test('opens an accessible success confirmation and restores scrolling', () => {
   document.body.style.overflow = '';
 });
 
+test('uses the Lab Task name for task download confirmations', () => {
+  render(<DownloadSuccessModal isOpen pageType="task" onClose={() => {}} />);
+
+  expect(screen.getByRole('dialog', {
+    name: 'Your lab task cover page is ready!',
+  })).toHaveAccessibleDescription(
+    'Thanks for downloading. Find your lab task cover page in your browser’s Downloads section.'
+  );
+  expect(screen.getByText('Lab Task cover page generated')).toBeInTheDocument();
+});
+
 test.each(['Done', 'Close download confirmation'])('%s dismisses the dialog', (name) => {
   const onClose = jest.fn();
   render(<DownloadSuccessModal isOpen onClose={onClose} />);

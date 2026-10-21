@@ -25,7 +25,7 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('radio', { name: /overall website/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /assignment cover page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /project cover page/i })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /task cover page/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /lab task cover page/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /gpa calculator/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/5 of 5 stars/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your feedback & suggestions/i)).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('FeedbackModal Component', () => {
   test('submits task cover page feedback with the task category', async () => {
     feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="task_cover" />);
-    expect(screen.getByRole('radio', { name: /task cover page/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /lab task cover page/i })).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(screen.getByLabelText(/5 of 5 stars/i));
     fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
       target: { value: 'The task cover page is helpful.' },

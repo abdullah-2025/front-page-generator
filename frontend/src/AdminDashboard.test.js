@@ -346,12 +346,12 @@ describe('AdminDashboard Component', () => {
 
   test('keeps task downloads separate in counts, records, and analytics', async () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
-    const taskFilter = await screen.findByRole('button', { name: /task cover pages: 1 download/i });
+    const taskFilter = await screen.findByRole('button', { name: /lab task cover pages: 1 download/i });
     expect(screen.getByRole('button', { name: /all cover pages: 3 download/i })).toBeInTheDocument();
-    expect(screen.getByText('Task Cover')).toBeInTheDocument();
+    expect(screen.getByText('Lab Task Cover')).toBeInTheDocument();
     fireEvent.click(taskFilter);
     expect(taskFilter).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { name: 'Task Cover Page Downloads' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lab Task Cover Page Downloads' })).toBeInTheDocument();
     expect(screen.getByText('2012102')).toBeInTheDocument();
     expect(screen.getByText('Computer Networks(Lab)')).toBeInTheDocument();
     expect(screen.queryByText('2012100')).not.toBeInTheDocument();
@@ -466,14 +466,14 @@ describe('AdminDashboard Component', () => {
 
   test('filters task feedback and shows its category in the inspection dialog', async () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Task', exact: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lab Task', exact: true }));
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('feature=task_cover'), expect.any(Object)
     ));
     await waitFor(() => expect(screen.queryByText('Usman Tariq')).not.toBeInTheDocument());
     expect(screen.getByText('The lab task cover works perfectly.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /view details/i }));
-    expect(within(screen.getByRole('dialog')).getByText('Task Cover Page')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Lab Task Cover Page')).toBeInTheDocument();
   });
   test('offers the archived filter and updates unread counts across status transitions', async () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);

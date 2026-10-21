@@ -21,7 +21,7 @@ const DEPARTMENT_LABELS = {
 const DOCUMENT_TYPE_LABELS = {
   assignment: 'Assignment Cover Page',
   project: 'Project Cover Page',
-  task: 'Task Cover Page',
+  task: 'Lab Task Cover Page',
 };
 
 const DOCUMENT_TYPE_COLORS = {
@@ -157,7 +157,7 @@ function AdminDashboard({ session, onLogout }) {
     if (route === '/') return 'Home';
     if (route === '/assignment') return 'Assignment Cover';
     if (route === '/project') return 'Project Cover';
-    if (route === '/task') return 'Task Cover';
+    if (route === '/task') return 'Lab Task Cover';
     if (route === '/gpa') return 'GPA Calc';
     if (route === '/admin') return 'Admin';
     return route;
@@ -276,7 +276,7 @@ function AdminDashboard({ session, onLogout }) {
   const getFeatureLabel = (feat) => {
     if (feat === 'assignment_cover') return 'Assignment Cover Page';
     if (feat === 'project_cover') return 'Project Cover Page';
-    if (feat === 'task_cover') return 'Task Cover Page';
+    if (feat === 'task_cover') return 'Lab Task Cover Page';
     if (feat === 'gpa_calculator') return 'GPA Calculator';
     return 'Overall Website';
   };
@@ -762,7 +762,7 @@ function AdminDashboard({ session, onLogout }) {
           <div className="admin-chart-header">
             <div>
               <h3>Cover Page Types</h3>
-              <span className="admin-chart-subtitle">Assignment, project, and task downloads</span>
+              <span className="admin-chart-subtitle">Assignment, project, and lab task downloads</span>
             </div>
           </div>
           {allDownloads.length > 0 ? (
@@ -1315,7 +1315,7 @@ function AdminDashboard({ session, onLogout }) {
                       { id: 'all', label: 'All Tools' },
                       { id: 'assignment_cover', label: 'Assignment' },
                       { id: 'project_cover', label: 'Project' },
-                      { id: 'task_cover', label: 'Task' },
+                      { id: 'task_cover', label: 'Lab Task' },
                       { id: 'gpa_calculator', label: 'GPA' },
                       { id: 'general', label: 'General' },
                     ].map((f) => (

@@ -14,7 +14,7 @@ const FEATURE_OPTIONS = [
   { id: 'general', label: 'Overall Website' },
   { id: 'assignment_cover', label: 'Assignment Cover Page' },
   { id: 'project_cover', label: 'Project Cover Page' },
-  { id: 'task_cover', label: 'Task Cover Page' },
+  { id: 'task_cover', label: 'Lab Task Cover Page' },
   { id: 'gpa_calculator', label: 'GPA Calculator' },
 ];
 
@@ -116,7 +116,7 @@ export function FeedbackFormContent({
         </div>
         <h3>Thank you for your feedback!</h3>
         <p>
-          Your input has been received. It helps us improve the assignment, project, and task cover page generators and GPA calculator for everyone at SZABIST.
+          Your input has been received. It helps us improve the assignment, project, and lab task cover page generators and GPA calculator for everyone at SZABIST.
         </p>
         <div className="feedback-success-actions">
           <button

@@ -342,8 +342,8 @@ function MainScreen() {
       <section className="main-screen-header">
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
         <p className="main-screen-eyebrow">For SZABIST students</p>
-        <h1>Cover pages and GPA, made simple</h1>
-        <p className="subtitle">Create assignment, project, and task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
+        <h1>Cover pages and GPA calculation, made simple</h1>
+        <p className="subtitle">Create assignment, project, and lab task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
       <div ref={featureGridRef} className="feature-grid" aria-label="Available tools">
@@ -367,7 +367,7 @@ function MainScreen() {
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
-          <span className="feature-card-name">Task Cover Page Generator</span>
+          <span className="feature-card-name">Lab Task Cover Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
@@ -448,7 +448,7 @@ function MainScreen() {
 const COVER_PAGE_TYPES = {
   assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate' },
   project: { label: 'Project', path: '/project', endpoint: '/api/generate/project' },
-  task: { label: 'Task', path: '/task', endpoint: '/api/generate/task' },
+  task: { label: 'Lab Task', path: '/task', endpoint: '/api/generate/task' },
 };
 
 function CoverPageForm({ type }) {

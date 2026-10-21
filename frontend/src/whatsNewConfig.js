@@ -13,8 +13,8 @@ export const WHATS_NEW_ANNOUNCEMENT = {
     {
       id: 'task',
       icon: 'task',
-      title: 'Task Cover Page Generator',
-      description: 'Generate professional, university-formatted task cover pages in seconds.',
+      title: 'Lab Task Cover Page Generator',
+      description: 'Generate professional, university-formatted lab task cover pages in seconds.',
     },
     {
       id: 'feedback',

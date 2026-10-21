@@ -21,7 +21,7 @@ test('presents all announcement content in an accessible dialog', () => {
   const dialog = screen.getByRole('dialog', { name: /what's new/i });
   expect(dialog).toHaveAccessibleDescription(WHATS_NEW_ANNOUNCEMENT.subtitle);
   expect(screen.getByText('Project Cover Page Generator')).toBeInTheDocument();
-  expect(screen.getByText('Task Cover Page Generator')).toBeInTheDocument();
+  expect(screen.getByText('Lab Task Cover Page Generator')).toBeInTheDocument();
   expect(screen.getByText('Feedback System')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Explore New Features' })).toHaveFocus();
 });

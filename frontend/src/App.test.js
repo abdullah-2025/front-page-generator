@@ -27,9 +27,12 @@ beforeEach(() => {
 
 test('renders the main screen feature cards', () => {
   render(<App />);
+  expect(screen.getByRole('heading', {
+    name: 'Cover pages and GPA calculation, made simple',
+  })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /assignment cover page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /project cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /task cover page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /lab task cover page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
 });
 
@@ -64,7 +67,7 @@ test('does not announce updates on a visitor’s first visit', () => {
 
 test('task card opens the task route', () => {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /task cover page generator/i }));
+  fireEvent.click(screen.getByRole('button', { name: /lab task cover page generator/i }));
   expect(mockNavigate).toHaveBeenCalledWith('/task');
 });
 
@@ -169,11 +172,11 @@ test('project form submits ordered members to the project endpoint', async () =>
 
 test('task form has one student and keeps the existing number limits', () => {
   render(<TaskPage />);
-  expect(screen.getByRole('heading', { name: 'Task Cover Page' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Lab Task Cover Page' })).toBeInTheDocument();
   expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
   expect(screen.getAllByLabelText('Registration Number')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();
-  const number = screen.getByLabelText('Task Number');
+  const number = screen.getByLabelText('Lab Task Number');
   expect(number).toHaveAttribute('min', '1');
   expect(number).toHaveAttribute('max', '10');
   fireEvent.change(number, { target: { value: '10' } });
@@ -193,7 +196,7 @@ test('task form submits single-student fields and downloads a Task file', async 
   const { container } = render(<TaskPage />);
   fireEvent.change(screen.getByLabelText('Student Name'), { target: { value: 'Test Student' } });
   fireEvent.change(screen.getByLabelText('Registration Number'), { target: { value: '0123456' } });
-  fireEvent.change(screen.getByLabelText('Task Number'), { target: { value: '2' } });
+  fireEvent.change(screen.getByLabelText('Lab Task Number'), { target: { value: '2' } });
   fireEvent.change(container.querySelector('input[name="teacherName"]'), { target: { value: 'Test Teacher' } });
   fireEvent.change(container.querySelector('input[name="subjectName"]'), { target: { value: 'Algorithms' } });
   fireEvent.change(container.querySelector('input[name="date"]'), { target: { value: '2026-10-19' } });
@@ -208,15 +211,15 @@ test('task form submits single-student fields and downloads a Task file', async 
   expect(payload.members).toBeUndefined();
   expect(payload.assignmentNumber).toBeUndefined();
   expect(options).toEqual({ responseType: 'blob' });
-  expect(click.mock.instances[0].download).toBe('0123456_Task_2.docx');
-  expect(screen.getByRole('button', { name: 'Generate Task Cover Page' })).toBeEnabled();
+  expect(click.mock.instances[0].download).toBe('0123456_Lab Task_2.docx');
+  expect(screen.getByRole('button', { name: 'Generate Lab Task Cover Page' })).toBeEnabled();
   click.mockRestore();
 });
 
 test.each([
   ['assignment', AssignmentPage, 'Assignment'],
   ['project', ProjectPage, 'Project'],
-  ['task', TaskPage, 'Task'],
+  ['task', TaskPage, 'Lab Task'],
 ])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label) => {
   axios.post.mockResolvedValue({ data: new Blob(['document']) });
   Object.defineProperty(window.URL, 'createObjectURL', {
@@ -230,8 +233,9 @@ test.each([
   const generate = screen.getByRole('button', { name: `Generate ${label} Cover Page` });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     fireEvent.submit(container.querySelector('form'));
-    const dialog = await screen.findByRole('dialog', { name: `Your ${type} cover page is ready!` });
-    expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${type} cover page in your browser’s Downloads section.`);
+    const pageName = label.toLowerCase();
+    const dialog = await screen.findByRole('dialog', { name: `Your ${pageName} cover page is ready!` });
+    expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${pageName} cover page in your browser’s Downloads section.`);
     expect(screen.getByText(`${label} cover page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

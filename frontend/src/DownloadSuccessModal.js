@@ -5,7 +5,7 @@ import ConfettiEngine from './ConfettiEngine';
 const PAGE_NAMES = {
   assignment: 'Assignment cover page',
   project: 'Project cover page',
-  task: 'Task cover page',
+  task: 'Lab Task cover page',
 };
 
 export default function DownloadSuccessModal({ isOpen, onClose, pageType }) {
