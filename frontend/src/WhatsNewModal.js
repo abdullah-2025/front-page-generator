@@ -39,15 +39,27 @@ export default function WhatsNewModal({ isOpen, announcement, onDismiss, onExplo
     if (!dialog || !isOpen) return undefined;
 
     const previouslyFocused = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
+    const root = document.documentElement;
+    const previousScrollStyles = {
+      bodyOverflow: document.body.style.overflow,
+      bodyOverscrollBehavior: document.body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscrollBehavior: root.style.overscrollBehavior,
+    };
     document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
     actionRef.current = 'dismiss';
 
     if (!dialog.open) dialog.showModal();
     exploreButtonRef.current?.focus();
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousScrollStyles.bodyOverflow;
+      document.body.style.overscrollBehavior = previousScrollStyles.bodyOverscrollBehavior;
+      root.style.overflow = previousScrollStyles.rootOverflow;
+      root.style.overscrollBehavior = previousScrollStyles.rootOverscrollBehavior;
       if (dialog.open) dialog.close();
       if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
         previouslyFocused.focus();
@@ -81,6 +93,7 @@ export default function WhatsNewModal({ isOpen, announcement, onDismiss, onExplo
     <dialog
       ref={dialogRef}
       className="whats-new-dialog"
+      aria-modal="true"
       aria-labelledby="whats-new-title"
       aria-describedby="whats-new-description"
       onClose={handleDialogClose}

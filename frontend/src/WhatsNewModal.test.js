@@ -47,15 +47,32 @@ test('explore reports the primary action', () => {
   expect(props.onDismiss).not.toHaveBeenCalled();
 });
 
-test('backdrop click dismisses and body scrolling is restored', () => {
+test('backdrop click dismisses and document scrolling is restored', () => {
+  document.body.style.overflow = 'auto';
+  document.body.style.overscrollBehavior = 'contain';
+  document.documentElement.style.overflow = 'scroll';
+  document.documentElement.style.overscrollBehavior = 'auto';
   const props = renderModal();
   const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(dialog).toHaveAttribute('open');
   expect(document.body.style.overflow).toBe('hidden');
+  expect(document.body.style.overscrollBehavior).toBe('none');
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  expect(document.documentElement.style.overscrollBehavior).toBe('none');
 
   fireEvent.pointerDown(dialog);
   fireEvent.pointerUp(dialog);
 
   expect(props.onDismiss).toHaveBeenCalledTimes(1);
   props.unmount();
-  expect(document.body.style.overflow).toBe('');
+  expect(document.body.style.overflow).toBe('auto');
+  expect(document.body.style.overscrollBehavior).toBe('contain');
+  expect(document.documentElement.style.overflow).toBe('scroll');
+  expect(document.documentElement.style.overscrollBehavior).toBe('auto');
+
+  document.body.style.overflow = '';
+  document.body.style.overscrollBehavior = '';
+  document.documentElement.style.overflow = '';
+  document.documentElement.style.overscrollBehavior = '';
 });

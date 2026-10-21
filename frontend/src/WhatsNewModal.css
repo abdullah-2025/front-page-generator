@@ -25,6 +25,8 @@
 
 .whats-new-dialog::backdrop {
   background: rgba(5, 15, 32, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   animation: whats-new-backdrop-in 240ms ease-out both;
 }
 
