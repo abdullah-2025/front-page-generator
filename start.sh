@@ -66,6 +66,9 @@ export REACT_APP_SUPABASE_URL="${REACT_APP_SUPABASE_URL:-${SUPABASE_URL:-}}"
 export REACT_APP_SUPABASE_ANON_KEY="${REACT_APP_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}"
 export REACT_APP_ADMIN_EMAIL="${REACT_APP_ADMIN_EMAIL:-${ADMIN_EMAIL:-}}"
 
+# Follow the local backend port unless an API URL was explicitly configured.
+export REACT_APP_API_URL="${REACT_APP_API_URL:-http://localhost:$BACKEND_PORT}"
+
 missing_frontend_vars=()
 [[ -z "$REACT_APP_SUPABASE_URL" || "$REACT_APP_SUPABASE_URL" == *"your-project-id"* ]] && missing_frontend_vars+=("SUPABASE_URL")
 [[ -z "$REACT_APP_SUPABASE_ANON_KEY" || "$REACT_APP_SUPABASE_ANON_KEY" == your-* ]] && missing_frontend_vars+=("SUPABASE_ANON_KEY")
