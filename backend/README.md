@@ -58,6 +58,29 @@ in development and on localhost or loopback hosts, including when a local fronte
 points at the production API or serves a production build. Tracking is non-blocking:
 generation and download behavior does not depend on Supabase availability.
 
+### Visit analytics deployment
+
+Apply `supabase/migrations/20261022120000_visit_analytics.sql` before deploying
+the backend version that calls the `visit_summary` and `visit_analytics` RPCs.
+The migration only creates service-role-only aggregate functions: it does not
+update, delete, or reset any `page_visits` records. The functions calculate
+unique sessions, total page views, daily visits, and route popularity inside
+Postgres, so Supabase's per-request row limit does not affect the results.
+
+Safe production order:
+
+1. Apply the migration with `supabase db push` for the linked project, or paste
+   the complete migration into the Supabase SQL Editor and run it once.
+2. Verify `select public.visit_summary();` returns the current totals.
+3. Deploy the backend.
+4. Refresh the admin dashboard and compare its unique/page-view totals with the
+   RPC result.
+
+The backend has a paginated compatibility fallback if it is deployed before
+PostgREST sees the new functions. That fallback remains accurate above 1,000
+rows, but the RPC migration should still be applied first because database-side
+aggregation is the scalable production path.
+
 Apply `supabase/migrations/20261010120000_feedback_stats_and_rate_limit.sql`
 after the feedback table migration and **before deploying this backend**. It
 adds service-role-only RPCs for full-table statistics and shared rate limiting,
@@ -86,9 +109,14 @@ python3 -m pytest backend/tests  # requires pytest
 Both commands execute the same backend regression tests; no `PYTHONPATH` override
 is needed. Database calls are mocked in these unit tests.
 
-Database regression checks are in `supabase/tests/feedback.sql`. Run them against
-a local/test database after applying the migrations:
+Database regression checks are in `supabase/tests/feedback.sql` and
+`supabase/tests/visit_analytics.sql`. Run them against a local/test database
+after applying the migrations:
 
 ```sh
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/feedback.sql
+psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/visit_analytics.sql
 ```
+
+The visit analytics check inserts 1,939 fixture rows representing 775 sessions,
+verifies all aggregates, and rolls the transaction back.
