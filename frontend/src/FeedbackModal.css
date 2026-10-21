@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(24px, 4vw, 48px);
+  padding: 16px;
   box-sizing: border-box;
   height: 100vh;
   height: 100dvh;
@@ -28,8 +28,9 @@
 
 .feedback-modal-card {
   position: relative;
-  width: min(520px, 100%);
-  max-height: min(720px, 100%);
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -67,7 +68,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 20px 24px 16px;
+  padding: 24px 28px 18px;
   border-bottom: 1px solid #f1f5f9;
   background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
 }
@@ -133,13 +134,13 @@ button.feedback-close-btn:focus-visible {
 .feedback-modal-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 18px 24px;
+  padding: 20px 28px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 /* Feature Selector */
@@ -398,7 +399,7 @@ button.feedback-close-btn:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  padding: 16px 24px 20px;
+  padding: 18px 28px 24px;
   border-top: 1px solid #f1f5f9;
   background: #ffffff;
 }
@@ -661,19 +662,13 @@ button.feedback-cancel-btn:focus-visible {
   margin-top: 16px;
 }
 
-@media (max-width: 900px) {
-  .feedback-modal-backdrop {
-    padding: 24px;
-  }
-}
-
 @media (max-width: 640px) {
   .feedback-modal-backdrop {
-    padding: 12px;
+    padding: clamp(12px, 4vw, 18px);
   }
   .feedback-modal-card {
-    width: 100%;
-    max-height: 100%;
+    width: min(440px, 100%);
+    max-height: min(620px, 100%);
     border-radius: 20px;
   }
   .feedback-inputs-row {
@@ -760,9 +755,6 @@ button.feedback-cancel-btn:focus-visible {
 }
 
 @media (max-width: 360px) {
-  .feedback-modal-backdrop {
-    padding: 8px;
-  }
   .feedback-modal-card {
     border-radius: 16px;
   }
