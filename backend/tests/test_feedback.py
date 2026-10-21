@@ -9,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import app
 from supabase_client import (
-    _sanitise_text, check_feedback_rate_limit, get_department_distribution,
+    _get_visit_analytics, _get_visit_summary, _sanitise_text,
+    check_feedback_rate_limit, get_department_distribution,
     get_document_type_distribution, get_downloads_data, get_feedback_stats,
     get_semester_distribution, get_subject_distribution, get_summary,
-    is_download_tracking_enabled, track_download, track_visit, track_gpa,
+    get_visits_data, is_download_tracking_enabled, track_download, track_visit,
+    track_gpa,
 )
 
 
@@ -266,6 +268,145 @@ class FeedbackStorageTests(TestCase):
         self.assertEqual(name, 'consume_feedback_attempt')
         self.assertEqual(len(args['client_key']), 64)
         self.assertNotIn('192.0.2.1', args['client_key'])
+
+
+class VisitAnalyticsTests(TestCase):
+    @staticmethod
+    def rpc_response(data):
+        response = MagicMock()
+        response.execute.return_value = MagicMock(data=data)
+        return response
+
+    @patch('supabase_client._get_client')
+    def test_summary_uses_database_aggregate_beyond_row_limit(self, get_client):
+        client = MagicMock()
+        get_client.return_value = client
+
+        def rpc(function_name, _arguments):
+            if function_name == 'visit_summary':
+                return self.rpc_response({
+                    'total_visits': 775,
+                    'total_page_views': 1939,
+                })
+            if function_name == 'feedback_stats':
+                return self.rpc_response({
+                    'total_count': 0, 'average_rating': 0.0, 'unread_count': 0,
+                    'rating_distribution': {}, 'feature_distribution': {},
+                })
+            raise AssertionError(f'Unexpected RPC: {function_name}')
+
+        client.rpc.side_effect = rpc
+        client.table.return_value.select.return_value.execute.return_value = MagicMock(count=0)
+
+        summary = get_summary()
+
+        self.assertEqual(summary['total_visits'], 775)
+        self.assertEqual(summary['total_page_views'], 1939)
+        self.assertIn(call('visit_summary', {}), client.rpc.call_args_list)
+        self.assertNotIn(call('page_visits'), client.table.call_args_list)
+
+    @patch('supabase_client._get_client')
+    def test_thirty_day_analytics_use_complete_database_aggregate(self, get_client):
+        expected = {
+            'daily_visits': [
+                {'date': '2026-10-20', 'visits': 400, 'page_views': 1000},
+                {'date': '2026-10-21', 'visits': 375, 'page_views': 939},
+            ],
+            'route_popularity': [
+                {'route': '/', 'count': 1200},
+                {'route': '/assignment', 'count': 739},
+            ],
+        }
+        client = get_client.return_value
+        client.rpc.return_value = self.rpc_response(expected)
+
+        analytics = get_visits_data()
+
+        self.assertEqual(analytics, expected)
+        self.assertEqual(
+            sum(row['page_views'] for row in analytics['daily_visits']),
+            1939,
+        )
+        self.assertEqual(
+            sum(row['count'] for row in analytics['route_popularity']),
+            1939,
+        )
+        client.rpc.assert_called_once_with('visit_analytics', {'lookback_days': 30})
+        client.table.assert_not_called()
+
+    def test_missing_summary_rpc_falls_back_to_every_page(self):
+        client = MagicMock()
+        client.rpc.return_value.execute.side_effect = RuntimeError(
+            'Could not find the function public.visit_summary in the schema cache'
+        )
+        query = client.table.return_value.select.return_value.order.return_value
+        query.range.return_value = query
+        first_page = [
+            {'session_id': f'session-{index % 419}'}
+            for index in range(1000)
+        ]
+        second_page = [
+            {'session_id': f'session-{419 + (index % 356)}'}
+            for index in range(939)
+        ]
+        query.execute.side_effect = [
+            MagicMock(data=first_page, count=1939),
+            MagicMock(data=second_page, count=1939),
+        ]
+
+        summary = _get_visit_summary(client)
+
+        self.assertEqual(summary, {'total_visits': 775, 'total_page_views': 1939})
+        self.assertEqual(
+            query.range.call_args_list,
+            [call(0, 999), call(1000, 1999)],
+        )
+
+    def test_missing_analytics_rpc_falls_back_to_every_page(self):
+        client = MagicMock()
+        client.rpc.return_value.execute.side_effect = RuntimeError(
+            'Could not find the function public.visit_analytics in the schema cache'
+        )
+        query = (
+            client.table.return_value.select.return_value.gte.return_value
+            .order.return_value.order.return_value
+        )
+        query.range.return_value = query
+        first_page = [
+            {
+                'created_at': '2026-10-20T12:00:00+00:00',
+                'route': '/',
+                'session_id': f'session-{index % 400}',
+            }
+            for index in range(1000)
+        ]
+        second_page = [
+            {
+                'created_at': '2026-10-21T12:00:00+00:00',
+                'route': '/assignment',
+                'session_id': f'session-{400 + (index % 375)}',
+            }
+            for index in range(939)
+        ]
+        query.execute.side_effect = [
+            MagicMock(data=first_page, count=1939),
+            MagicMock(data=second_page, count=1939),
+        ]
+
+        analytics = _get_visit_analytics(client)
+
+        self.assertEqual(analytics['daily_visits'], [
+            {'date': '2026-10-20', 'visits': 400, 'page_views': 1000},
+            {'date': '2026-10-21', 'visits': 375, 'page_views': 939},
+        ])
+        self.assertEqual(analytics['route_popularity'], [
+            {'route': '/', 'count': 1000},
+            {'route': '/assignment', 'count': 939},
+        ])
+        self.assertEqual(
+            query.range.call_args_list,
+            [call(0, 999), call(1000, 1999)],
+        )
 
 
 class DownloadTrackingEnvironmentTests(TestCase):

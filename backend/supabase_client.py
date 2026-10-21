@@ -348,6 +348,7 @@ def require_admin(fn):
 # ─── Admin data queries ─────────────────────────────────────────────────────
 
 DOWNLOAD_PAGE_SIZE = 1000
+VISIT_ANALYTICS_LOOKBACK_DAYS = 30
 
 
 def _fetch_all_pages(query_factory) -> list:
@@ -371,6 +372,124 @@ def _fetch_all_pages(query_factory) -> list:
     return rows
 
 
+def _is_missing_database_function(error: Exception, function_name: str) -> bool:
+    """Return whether PostgREST has not loaded an expected RPC yet."""
+    message = str(error).lower()
+    return function_name.lower() in message and (
+        "schema cache" in message
+        or "could not find the function" in message
+        or "pgrst202" in message
+    )
+
+
+def _empty_visit_summary() -> dict:
+    return {"total_visits": 0, "total_page_views": 0}
+
+
+def _empty_visit_analytics() -> dict:
+    return {"daily_visits": [], "route_popularity": []}
+
+
+def _aggregate_visit_rows(rows: list[dict]) -> dict:
+    """Aggregate visit rows for the temporary pre-migration fallback."""
+    daily_sessions = {}
+    daily_views = {}
+    route_counts = {}
+    for row in rows:
+        created_at = row.get("created_at") or ""
+        if len(created_at) < 10:
+            continue
+        date_str = created_at[:10]
+        session_id = row.get("session_id")
+        if session_id:
+            daily_sessions.setdefault(date_str, set()).add(session_id)
+        daily_views[date_str] = daily_views.get(date_str, 0) + 1
+        route = row.get("route") or "/"
+        route_counts[route] = route_counts.get(route, 0) + 1
+
+    all_dates = sorted(set(daily_sessions) | set(daily_views))
+    return {
+        "daily_visits": [
+            {
+                "date": date,
+                "visits": len(daily_sessions.get(date, set())),
+                "page_views": daily_views.get(date, 0),
+            }
+            for date in all_dates
+        ],
+        "route_popularity": [
+            {"route": route, "count": count}
+            for route, count in sorted(
+                route_counts.items(), key=lambda item: item[1], reverse=True
+            )
+        ],
+    }
+
+
+def _get_visit_summary(client: Client) -> dict:
+    """Return all-time visit totals from a database aggregate."""
+    try:
+        data = client.rpc("visit_summary", {}).execute().data or {}
+        return {
+            "total_visits": int(data.get("total_visits") or 0),
+            "total_page_views": int(data.get("total_page_views") or 0),
+        }
+    except Exception as error:
+        if not _is_missing_database_function(error, "visit_summary"):
+            logger.exception("Failed to compute visit summary")
+            return _empty_visit_summary()
+
+        logger.warning("visit_summary RPC is not available; using paginated fallback")
+        try:
+            rows = _fetch_all_pages(
+                lambda: client.table("page_visits")
+                    .select("session_id", count="exact")
+                    .order("id", desc=False)
+            )
+            return {
+                "total_visits": len({
+                    row["session_id"] for row in rows if row.get("session_id")
+                }),
+                "total_page_views": len(rows),
+            }
+        except Exception:
+            logger.exception("Failed to compute paginated visit summary")
+            return _empty_visit_summary()
+
+
+def _get_visit_analytics(client: Client) -> dict:
+    """Return 30-day visit analytics from a database aggregate."""
+    try:
+        data = client.rpc("visit_analytics", {
+            "lookback_days": VISIT_ANALYTICS_LOOKBACK_DAYS,
+        }).execute().data or {}
+        return {
+            "daily_visits": data.get("daily_visits") or [],
+            "route_popularity": data.get("route_popularity") or [],
+        }
+    except Exception as error:
+        if not _is_missing_database_function(error, "visit_analytics"):
+            logger.exception("Failed to compute visit analytics")
+            return _empty_visit_analytics()
+
+        logger.warning("visit_analytics RPC is not available; using paginated fallback")
+        try:
+            thirty_days_ago = datetime.now(timezone.utc).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            ) - timedelta(days=VISIT_ANALYTICS_LOOKBACK_DAYS)
+            rows = _fetch_all_pages(
+                lambda: client.table("page_visits")
+                    .select("created_at, route, session_id", count="exact")
+                    .gte("created_at", thirty_days_ago.isoformat())
+                    .order("created_at", desc=False)
+                    .order("id", desc=False)
+            )
+            return _aggregate_visit_rows(rows)
+        except Exception:
+            logger.exception("Failed to compute paginated visit analytics")
+            return _empty_visit_analytics()
+
+
 def get_summary() -> dict:
     """Return total counts for all tables and metrics.
     total_visits represents unique visitor sessions.
@@ -390,24 +509,14 @@ def get_summary() -> dict:
             logger.exception("Failed to count %s", table)
             return 0
 
-    def _count_unique_sessions() -> int:
-        try:
-            resp = client.table("page_visits").select("session_id").execute()
-            if not resp.data:
-                return 0
-            unique = {row["session_id"] for row in resp.data if row.get("session_id")}
-            return len(unique)
-        except Exception:
-            logger.exception("Failed to count unique sessions")
-            return 0
-
+    visit_summary = _get_visit_summary(client)
     feedback_stats = get_feedback_stats()
     fb_count = feedback_stats["total_count"]
     fb_avg = feedback_stats["average_rating"]
 
     return {
-        "total_visits":           _count_unique_sessions(),
-        "total_page_views":       _count("page_visits"),
+        "total_visits":           visit_summary["total_visits"],
+        "total_page_views":       visit_summary["total_page_views"],
         "total_downloads":        _count("downloads"),
         "total_errors":           _count("error_logs"),
         "total_gpa_calculations": _count("gpa_calculations"),
@@ -420,52 +529,9 @@ def get_visits_data() -> dict:
     """Return daily visits (unique sessions), daily page views (30 days), and route popularity."""
     client = _get_client()
     if not client:
-        return {"daily_visits": [], "route_popularity": []}
+        return _empty_visit_analytics()
 
-    try:
-        # Fetch visits from the last 30 days
-        thirty_days_ago = datetime.now(timezone.utc).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        ) - timedelta(days=30)
-
-        resp = client.table("page_visits") \
-            .select("created_at, route, session_id") \
-            .gte("created_at", thirty_days_ago.isoformat()) \
-            .order("created_at", desc=False) \
-            .execute()
-
-        rows = resp.data or []
-
-        # Aggregate daily unique visits and total views
-        daily_sessions = {}
-        daily_views = {}
-        route_counts = {}
-        for row in rows:
-            date_str = row["created_at"][:10]  # YYYY-MM-DD
-            sess = row.get("session_id")
-            if sess:
-                daily_sessions.setdefault(date_str, set()).add(sess)
-            daily_views[date_str] = daily_views.get(date_str, 0) + 1
-            route = row.get("route", "/")
-            route_counts[route] = route_counts.get(route, 0) + 1
-
-        all_dates = sorted(set(daily_sessions.keys()) | set(daily_views.keys()))
-        daily_visits = [
-            {
-                "date": d,
-                "visits": len(daily_sessions.get(d, set())),
-                "page_views": daily_views.get(d, 0),
-            }
-            for d in all_dates
-        ]
-        route_popularity = [{"route": r, "count": c}
-                            for r, c in sorted(route_counts.items(),
-                                               key=lambda x: x[1], reverse=True)]
-
-        return {"daily_visits": daily_visits, "route_popularity": route_popularity}
-    except Exception:
-        logger.exception("Failed to fetch visits data")
-        return {"daily_visits": [], "route_popularity": []}
+    return _get_visit_analytics(client)
 
 
 def get_downloads_data() -> list:
