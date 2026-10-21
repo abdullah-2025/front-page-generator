@@ -188,6 +188,22 @@ def normalise_project_members(value) -> list[dict]:
     return members
 
 
+REQUIRED_COVER_FIELDS = (
+    ('semester', 'Semester'),
+    ('section', 'Section'),
+    ('date', 'Date'),
+)
+
+
+def get_required_cover_field_error(data: dict) -> str | None:
+    """Return a client-safe error for the first missing shared cover field."""
+    for field, label in REQUIRED_COVER_FIELDS:
+        value = data.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return f'{label} is required.'
+    return None
+
+
 # ─── ROUTES ──────────────────────────────────────────────────────────────────
 
 @app.route('/api/generate', methods=['POST'])
@@ -195,6 +211,10 @@ def generate_cover():
     data = None
     try:
         data = request.get_json(silent=True) or {}
+
+        validation_error = get_required_cover_field_error(data)
+        if validation_error:
+            return jsonify({'error': validation_error}), 400
 
         # Load the template using absolute path relative to this script
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -271,6 +291,10 @@ def generate_project_cover():
     data = None
     try:
         data = request.get_json(silent=True) or {}
+
+        validation_error = get_required_cover_field_error(data)
+        if validation_error:
+            return jsonify({'error': validation_error}), 400
 
         base_dir = os.path.dirname(os.path.abspath(__file__))
         template_path = os.path.join(base_dir, 'templates', 'project_template.docx')
@@ -354,6 +378,10 @@ def generate_task_cover():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({'error': 'A task cover payload is required.'}), 400
+
+    validation_error = get_required_cover_field_error(data)
+    if validation_error:
+        return jsonify({'error': validation_error}), 400
 
     student_name = data.get('studentName')
     reg_number = data.get('regNumber')
