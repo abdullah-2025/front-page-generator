@@ -89,13 +89,54 @@ describe('FeedbackModal Component', () => {
     ));
   });
 
-  test('shows validation message if rating is not selected', async () => {
+  test('shows and reveals the rating validation message if rating is not selected', async () => {
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+
+    fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
+      target: { value: 'Helpful feedback' },
+    });
+
+    const ratingGroup = screen.getByRole('radiogroup', { name: /star rating from 1 to 5/i });
+    const ratingSection = ratingGroup.closest('.feedback-field-group');
+    ratingSection.scrollIntoView = jest.fn();
 
     const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/please select a rating/i)).toBeInTheDocument();
+    expect(ratingGroup).toHaveAttribute('aria-invalid', 'true');
+    expect(ratingGroup).toHaveAttribute('aria-describedby', 'feedback-rating-error');
+    await waitFor(() => {
+      expect(ratingSection.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      expect(screen.getByLabelText(/1 of 5 stars/i)).toHaveFocus();
+    });
+    expect(feedbackApi.submitUserFeedback).not.toHaveBeenCalled();
+  });
+
+  test('shows both required-field errors when feedback and rating are empty', async () => {
+    render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+
+    const messageInput = screen.getByLabelText(/your feedback & suggestions/i);
+    const messageSection = messageInput.closest('.feedback-field-group');
+    messageSection.scrollIntoView = jest.fn();
+    const ratingGroup = screen.getByRole('radiogroup', { name: /star rating from 1 to 5/i });
+
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+
+    expect(screen.getByText(/please enter a feedback message/i)).toBeInTheDocument();
+    expect(screen.getByText(/please select a rating/i)).toBeInTheDocument();
+    expect(messageInput).toHaveAttribute('aria-invalid', 'true');
+    expect(ratingGroup).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => {
+      expect(messageSection.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      expect(messageInput).toHaveFocus();
+    });
     expect(feedbackApi.submitUserFeedback).not.toHaveBeenCalled();
   });
 
@@ -113,17 +154,29 @@ describe('FeedbackModal Component', () => {
     ));
   });
 
-  test('shows validation message if message is empty', async () => {
+  test('shows and reveals the validation message if feedback is empty', async () => {
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
 
-    // Select 5 stars
     const fiveStars = screen.getByLabelText(/5 of 5 stars/i);
     fireEvent.click(fiveStars);
+
+    const messageInput = screen.getByLabelText(/your feedback & suggestions/i);
+    const messageSection = messageInput.closest('.feedback-field-group');
+    messageSection.scrollIntoView = jest.fn();
 
     const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/please enter a feedback message/i)).toBeInTheDocument();
+    expect(messageInput).toHaveAttribute('aria-invalid', 'true');
+    expect(messageInput).toHaveAttribute('aria-describedby', 'feedback-message-error');
+    await waitFor(() => {
+      expect(messageSection.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      expect(messageInput).toHaveFocus();
+    });
     expect(feedbackApi.submitUserFeedback).not.toHaveBeenCalled();
   });
 
