@@ -5,7 +5,7 @@ import logo from './szabist-new-logo.png';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 import { trackVisit, trackGpa } from './trackingApi';
-import { getSessionId, hasExistingVisitorMarker } from './sessionId';
+import { getSessionId } from './sessionId';
 import { supabase } from './supabaseClient';
 import { getApiUrl, getAdminEmail } from './env';
 import AdminLogin from './AdminLogin';
@@ -18,8 +18,8 @@ import WhatsNewModal from './WhatsNewModal';
 import {
   WHATS_NEW_ANNOUNCEMENT,
   WHATS_NEW_DELAY_MS,
-  hasSeenWhatsNew,
-  markWhatsNewSeen,
+  hasPresentedWhatsNew,
+  markWhatsNewPresented,
 } from './whatsNewConfig';
 
 const createEmptyCourse = (id) => ({
@@ -298,7 +298,7 @@ function MainScreen() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [isWhatsNewEligible] = useState(
-    () => hasExistingVisitorMarker() && !hasSeenWhatsNew()
+    () => !hasPresentedWhatsNew()
   );
   const announcementPresentedRef = useRef(false);
   const featureGridRef = useRef(null);
@@ -311,6 +311,7 @@ function MainScreen() {
 
     const timerId = window.setTimeout(() => {
       announcementPresentedRef.current = true;
+      markWhatsNewPresented();
       setIsWhatsNewOpen(true);
     }, WHATS_NEW_DELAY_MS);
 
@@ -320,12 +321,12 @@ function MainScreen() {
   useEffect(() => { trackVisit('/'); }, []);
 
   const dismissWhatsNew = () => {
-    markWhatsNewSeen();
+    markWhatsNewPresented();
     setIsWhatsNewOpen(false);
   };
 
   const exploreWhatsNew = () => {
-    markWhatsNewSeen();
+    markWhatsNewPresented();
     setIsWhatsNewOpen(false);
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

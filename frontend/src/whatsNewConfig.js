@@ -1,6 +1,6 @@
 export const WHATS_NEW_ANNOUNCEMENT = {
   version: 'v1',
-  storageKey: 'whats_new_seen_v1',
+  sessionStorageKey: 'whats_new_presented_this_session',
   heading: "What's New?",
   subtitle: "We've added some exciting new features to make your experience even better!",
   features: [
@@ -27,18 +27,25 @@ export const WHATS_NEW_ANNOUNCEMENT = {
 
 export const WHATS_NEW_DELAY_MS = 1200;
 
-export function hasSeenWhatsNew(announcement = WHATS_NEW_ANNOUNCEMENT) {
+let inMemoryPresentationMarker = false;
+
+export function hasPresentedWhatsNew(announcement = WHATS_NEW_ANNOUNCEMENT) {
   try {
-    return localStorage.getItem(announcement.storageKey) === announcement.version;
+    inMemoryPresentationMarker = sessionStorage.getItem(
+      announcement.sessionStorageKey
+    ) !== null;
+    return inMemoryPresentationMarker;
   } catch {
-    return true;
+    return inMemoryPresentationMarker;
   }
 }
 
-export function markWhatsNewSeen(announcement = WHATS_NEW_ANNOUNCEMENT) {
+export function markWhatsNewPresented(announcement = WHATS_NEW_ANNOUNCEMENT) {
+  inMemoryPresentationMarker = true;
+
   try {
-    localStorage.setItem(announcement.storageKey, announcement.version);
+    sessionStorage.setItem(announcement.sessionStorageKey, announcement.version);
   } catch {
-    // Storage can be unavailable in private or restricted browser contexts.
+    // The in-memory marker still prevents repeat presentation during this app load.
   }
 }

@@ -48,9 +48,8 @@ test('renders the main screen feature cards', () => {
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
 });
 
-test('shows the announcement to a returning visitor after a delay and remembers dismissal', () => {
+test('shows the announcement once per browser session, including the first visit', () => {
   jest.useFakeTimers();
-  localStorage.setItem('front_page_session_id', 'returning-visitor');
 
   const firstVisit = render(<App />);
   expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
@@ -58,9 +57,9 @@ test('shows the announcement to a returning visitor after a delay and remembers 
   expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(1));
   expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
+  expect(sessionStorage.getItem('whats_new_presented_this_session')).toBe('v1');
 
   fireEvent.click(screen.getByRole('button', { name: 'Maybe Later' }));
-  expect(localStorage.getItem('whats_new_seen_v1')).toBe('v1');
   firstVisit.unmount();
 
   render(<App />);
@@ -69,11 +68,52 @@ test('shows the announcement to a returning visitor after a delay and remembers 
   jest.useRealTimers();
 });
 
-test('does not announce updates on a visitor’s first visit', () => {
+test('shows the announcement again after a fresh browser session', () => {
   jest.useFakeTimers();
+  const firstVisit = render(<App />);
+  act(() => jest.advanceTimersByTime(1200));
+  fireEvent.click(screen.getByRole('button', { name: 'Maybe Later' }));
+  firstVisit.unmount();
+
+  sessionStorage.clear();
   render(<App />);
-  act(() => jest.advanceTimersByTime(1500));
+  act(() => jest.advanceTimersByTime(1200));
+  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
+  jest.useRealTimers();
+});
+
+test('does not present the announcement twice if the main screen remounts', () => {
+  jest.useFakeTimers();
+  const firstMount = render(<App />);
+  act(() => jest.advanceTimersByTime(1200));
+  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
+
+  firstMount.unmount();
+  render(<App />);
+  act(() => jest.advanceTimersByTime(1200));
   expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
+  jest.useRealTimers();
+});
+
+test('Explore New Features keeps its scroll and focus behavior for the session', () => {
+  jest.useFakeTimers();
+  const requestAnimationFrame = jest.spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((callback) => callback());
+  render(<App />);
+  const featureGrid = screen.getByLabelText('Available tools');
+  featureGrid.scrollIntoView = jest.fn();
+  const projectCard = screen.getByRole('button', { name: /project cover page generator/i });
+
+  act(() => jest.advanceTimersByTime(1200));
+  fireEvent.click(screen.getByRole('button', { name: 'Explore New Features' }));
+
+  expect(featureGrid.scrollIntoView).toHaveBeenCalledWith({
+    behavior: 'smooth',
+    block: 'center',
+  });
+  expect(projectCard).toHaveFocus();
+  expect(sessionStorage.getItem('whats_new_presented_this_session')).toBe('v1');
+  requestAnimationFrame.mockRestore();
   jest.useRealTimers();
 });
 
