@@ -79,7 +79,7 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.tracker.call_args.kwargs['department'], 'cs')
         xml = document_xml(response.data)
-        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('COMPUTER SCIENCE DEPARTMENT', xml)
         self.assertIn('BSCS', xml)
         self.assertNotIn('{{ program_code }}', xml)
         self.assertNotIn('{{ department_name }}', xml)
@@ -89,7 +89,7 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.tracker.call_args.kwargs['department'], 'se')
         xml = document_xml(response.data)
-        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('COMPUTER SCIENCE DEPARTMENT', xml)
         self.assertIn('BSSE', xml)
 
     def test_ai_department_is_robotics_and_artificial_intelligence(self):
@@ -105,7 +105,7 @@ class GenerateCoverDepartmentTests(TestCase):
         response = self.generate('unknown')
         self.assertEqual(response.status_code, 200)
         xml = document_xml(response.data)
-        self.assertIn('DEPARTMENT OF COMPUTER SCIENCE', xml)
+        self.assertIn('COMPUTER SCIENCE DEPARTMENT', xml)
         self.assertIn('BSCS', xml)
 
     def test_assignment_output_keeps_existing_subject_and_marks(self):
@@ -169,6 +169,7 @@ class GenerateProjectCoverTests(TestCase):
         )
         xml = document_xml(response.data)
         self.assertEqual(xml.count('Programming Fundamentals(Lab)'), 2)
+        self.assertIn('COMPUTER SCIENCE DEPARTMENT', xml)
         self.assertIn('Project # 2', xml)
         self.assertIn('7.5', xml)
         self.assertIn('Test Student', xml)

@@ -1,5 +1,5 @@
 export function getApiUrl() {
-  let url = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+  let url = process.env.REACT_APP_API_URL || 'http://localhost:5001';
   if (url.endsWith('/')) url = url.slice(0, -1);
   return url;
 }
