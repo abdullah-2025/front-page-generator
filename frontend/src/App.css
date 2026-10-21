@@ -888,6 +888,21 @@ form {
   letter-spacing: 0.5px;
 }
 
+.required-indicator {
+  color: #dc2626;
+}
+
+.form-field-error {
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-group input[aria-invalid="true"],
+.form-group select[aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
 .form-group input,
 .form-group select {
   width: 100%;

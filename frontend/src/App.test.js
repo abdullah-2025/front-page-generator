@@ -25,6 +25,18 @@ beforeEach(() => {
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 
+function fillRequiredCoverDetails(container) {
+  fireEvent.change(container.querySelector('input[name="semester"]'), {
+    target: { value: '1' },
+  });
+  fireEvent.change(container.querySelector('select[name="section"]'), {
+    target: { value: 'A' },
+  });
+  fireEvent.change(container.querySelector('input[name="date"]'), {
+    target: { value: '2026-10-19' },
+  });
+}
+
 test('renders the main screen feature cards', () => {
   render(<App />);
   expect(screen.getByRole('heading', {
@@ -101,6 +113,31 @@ test('assignment form defaults to CS and allows switching programs', () => {
   expect(departmentSelect).toHaveValue('cs');
 });
 
+test.each([
+  ['assignment', AssignmentPage, 'Generate Assignment Cover Page'],
+  ['project', ProjectPage, 'Generate Project Cover Page'],
+  ['lab task', TaskPage, 'Generate Lab Task Cover Page'],
+])('%s requires semester, section, and date before generation', (_type, Page, buttonName) => {
+  const { container } = render(<Page />);
+  const semester = screen.getByLabelText(/^Semester/);
+  const section = screen.getByLabelText(/^Section/);
+  const date = screen.getByLabelText(/^Date/);
+
+  expect(semester).toBeRequired();
+  expect(section).toBeRequired();
+  expect(date).toBeRequired();
+  expect(semester.validity.valueMissing).toBe(true);
+  expect(section.validity.valueMissing).toBe(true);
+  expect(date.validity.valueMissing).toBe(true);
+  expect(container.querySelectorAll('.required-indicator')).toHaveLength(3);
+
+  fireEvent.click(screen.getByRole('button', { name: buttonName }));
+  expect(axios.post).not.toHaveBeenCalled();
+  expect(screen.getByText('Semester is required.')).toBeInTheDocument();
+  expect(screen.getByText('Section is required.')).toBeInTheDocument();
+  expect(screen.getByText('Date is required.')).toBeInTheDocument();
+});
+
 test('project form adds and removes member fields dynamically', () => {
   render(<ProjectPage />);
 
@@ -155,6 +192,7 @@ test('project form submits ordered members to the project endpoint', async () =>
   fireEvent.change(container.querySelector('input[name="assignmentNumber"]'), {
     target: { value: '2' },
   });
+  fillRequiredCoverDetails(container);
 
   fireEvent.submit(container.querySelector('form'));
 
@@ -199,7 +237,7 @@ test('task form submits single-student fields and downloads a Task file', async 
   fireEvent.change(screen.getByLabelText('Lab Task Number'), { target: { value: '2' } });
   fireEvent.change(container.querySelector('input[name="teacherName"]'), { target: { value: 'Test Teacher' } });
   fireEvent.change(container.querySelector('input[name="subjectName"]'), { target: { value: 'Algorithms' } });
-  fireEvent.change(container.querySelector('input[name="date"]'), { target: { value: '2026-10-19' } });
+  fillRequiredCoverDetails(container);
   fireEvent.submit(container.querySelector('form'));
   await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
   const [url, payload, options] = axios.post.mock.calls[0];
@@ -230,6 +268,7 @@ test.each([
   fireEvent.change(screen.getByLabelText('Student Name'), { target: { value: 'Test Student' } });
   fireEvent.change(screen.getByLabelText('Registration Number'), { target: { value: '0123456' } });
   fireEvent.change(container.querySelector('input[name="assignmentNumber"]'), { target: { value: '2' } });
+  fillRequiredCoverDetails(container);
   const generate = screen.getByRole('button', { name: `Generate ${label} Cover Page` });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     fireEvent.submit(container.querySelector('form'));
@@ -253,6 +292,7 @@ test('pending and failed requests do not show a success confirmation', async () 
   const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
   const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   const { container } = render(<AssignmentPage />);
+  fillRequiredCoverDetails(container);
   fireEvent.submit(container.querySelector('form'));
   expect(screen.getByRole('button', { name: 'Generating...' })).toBeDisabled();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

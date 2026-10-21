@@ -473,6 +473,7 @@ function CoverPageForm({ type }) {
 
   const [loading, setLoading] = useState(false);
   const [downloadFileName, setDownloadFileName] = useState(null);
+  const [requiredFieldErrors, setRequiredFieldErrors] = useState({});
   const generateButtonRef = useRef(null);
 
   useEffect(() => { trackVisit(coverType.path); }, [coverType.path]);
@@ -513,6 +514,12 @@ function CoverPageForm({ type }) {
       }
     }
     setFormData({ ...formData, [name]: value });
+    if (['semester', 'section', 'date'].includes(name) && value) {
+      setRequiredFieldErrors((currentErrors) => ({
+        ...currentErrors,
+        [name]: '',
+      }));
+    }
   };
 
   const handleMemberChange = (memberId, field, value) => {
@@ -547,6 +554,18 @@ function CoverPageForm({ type }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const missingFields = ['semester', 'section', 'date'].filter(
+      (field) => !String(formData[field] || '').trim()
+    );
+    if (missingFields.length > 0) {
+      setRequiredFieldErrors(Object.fromEntries(
+        missingFields.map((field) => [field, `${field[0].toUpperCase()}${field.slice(1)} is required.`])
+      ));
+      document.getElementById(`cover-${missingFields[0]}`)?.focus();
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -742,24 +761,49 @@ function CoverPageForm({ type }) {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Semester</label>
+              <label htmlFor="cover-semester">
+                Semester <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <input
+                id="cover-semester"
                 type="number"
                 name="semester"
                 min="1"
                 max="8"
                 value={formData.semester}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  semester: 'Semester is required.',
+                }))}
                 placeholder="e.g., 1 - 8"
+                required
+                aria-invalid={Boolean(requiredFieldErrors.semester)}
+                aria-describedby={requiredFieldErrors.semester ? 'cover-semester-error' : undefined}
               />
+              {requiredFieldErrors.semester && (
+                <span id="cover-semester-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.semester}
+                </span>
+              )}
             </div>
 
             <div className="form-group">
-              <label>Section</label>
+              <label htmlFor="cover-section">
+                Section <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <select
+                id="cover-section"
                 name="section"
                 value={formData.section}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  section: 'Section is required.',
+                }))}
+                required
+                aria-invalid={Boolean(requiredFieldErrors.section)}
+                aria-describedby={requiredFieldErrors.section ? 'cover-section-error' : undefined}
               >
                 <option value="">Select Section</option>
                 <option value="A">A</option>
@@ -769,6 +813,11 @@ function CoverPageForm({ type }) {
                 <option value="E">E</option>
                 <option value="F">F</option>
               </select>
+              {requiredFieldErrors.section && (
+                <span id="cover-section-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.section}
+                </span>
+              )}
             </div>
           </div>
 
@@ -789,13 +838,28 @@ function CoverPageForm({ type }) {
             </div>
 
             <div className="form-group">
-              <label>Date</label>
+              <label htmlFor="cover-date">
+                Date <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <input
+                id="cover-date"
                 type="date"
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  date: 'Date is required.',
+                }))}
+                required
+                aria-invalid={Boolean(requiredFieldErrors.date)}
+                aria-describedby={requiredFieldErrors.date ? 'cover-date-error' : undefined}
               />
+              {requiredFieldErrors.date && (
+                <span id="cover-date-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.date}
+                </span>
+              )}
             </div>
           </div>
 
