@@ -46,3 +46,9 @@ test('opens project feedback with the project category selected', () => {
   fireEvent.click(screen.getByRole('button', { name: /share feedback/i }));
   expect(screen.getByRole('dialog')).toHaveTextContent('project_cover');
 });
+
+test('opens task feedback with the task category selected', () => {
+  render(<MemoryRouter initialEntries={['/task']}><FloatingFeedbackButton /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: /share feedback/i }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('task_cover');
+});

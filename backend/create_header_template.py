@@ -1,5 +1,5 @@
 """
-Create template.docx by modifying Sample-Front-Page.docx.
+Create template.docx by modifying Sample-Cover-Page.docx.
 This leaves the header section completely untouched so that the logo remains floating in the header on the left,
 and the university text remains centered in the header.
 It updates the footer section with placeholders and updates the body with placeholders.
@@ -9,7 +9,7 @@ from docx.shared import Pt
 from docx.oxml.ns import qn
 
 # Load sample
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 
 # 1. Update the Footer section with placeholders
 section = doc.sections[0]

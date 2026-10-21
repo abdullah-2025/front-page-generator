@@ -1,5 +1,5 @@
 -- ============================================================================
--- SZABIST Front Page Generator — Feedback System Migration
+-- SZABIST Cover Page Generator — Feedback System Migration
 -- Creates user_feedback table with RLS, public anon insert policy, and indexes.
 -- Run this in the Supabase SQL Editor (Dashboard → SQL Editor → New Query).
 -- ============================================================================

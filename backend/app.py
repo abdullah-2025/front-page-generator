@@ -155,7 +155,7 @@ def render_cover_document(template_path: str, context: dict) -> bytes:
 def normalise_lab_subject(value) -> str:
     """Return a subject with exactly one compact ``(Lab)`` suffix."""
     subject = value.strip() if isinstance(value, str) else ''
-    subject = re.sub(r'\s*\(\s*lab\s*\)\s*$', '', subject, flags=re.IGNORECASE)
+    subject = re.sub(r'(?:\s*\(\s*lab\s*\))+\s*$', '', subject, flags=re.IGNORECASE)
     return f'{subject}(Lab)' if subject else ''
 
 
@@ -188,6 +188,22 @@ def normalise_project_members(value) -> list[dict]:
     return members
 
 
+REQUIRED_COVER_FIELDS = (
+    ('semester', 'Semester'),
+    ('section', 'Section'),
+    ('date', 'Date'),
+)
+
+
+def get_required_cover_field_error(data: dict) -> str | None:
+    """Return a client-safe error for the first missing shared cover field."""
+    for field, label in REQUIRED_COVER_FIELDS:
+        value = data.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return f'{label} is required.'
+    return None
+
+
 # ─── ROUTES ──────────────────────────────────────────────────────────────────
 
 @app.route('/api/generate', methods=['POST'])
@@ -195,6 +211,10 @@ def generate_cover():
     data = None
     try:
         data = request.get_json(silent=True) or {}
+
+        validation_error = get_required_cover_field_error(data)
+        if validation_error:
+            return jsonify({'error': validation_error}), 400
 
         # Load the template using absolute path relative to this script
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -272,6 +292,10 @@ def generate_project_cover():
     try:
         data = request.get_json(silent=True) or {}
 
+        validation_error = get_required_cover_field_error(data)
+        if validation_error:
+            return jsonify({'error': validation_error}), 400
+
         base_dir = os.path.dirname(os.path.abspath(__file__))
         template_path = os.path.join(base_dir, 'templates', 'project_template.docx')
         if not os.path.exists(template_path):
@@ -347,6 +371,91 @@ def generate_project_cover():
         except Exception:
             pass
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/generate/task', methods=['POST'])
+def generate_task_cover():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'A task cover payload is required.'}), 400
+
+    validation_error = get_required_cover_field_error(data)
+    if validation_error:
+        return jsonify({'error': validation_error}), 400
+
+    student_name = data.get('studentName')
+    reg_number = data.get('regNumber')
+    if not isinstance(student_name, str) or not student_name.strip():
+        return jsonify({'error': 'Student name is required.'}), 400
+    if any(character.isdigit() for character in student_name):
+        return jsonify({'error': 'Student name cannot contain numbers.'}), 400
+    if not isinstance(reg_number, str) or not reg_number.strip().isdigit():
+        return jsonify({'error': 'Registration number must contain digits only.'}), 400
+
+    subject_name = normalise_lab_subject(data.get('subjectName'))
+    if not subject_name:
+        return jsonify({'error': 'Subject name is required.'}), 400
+    task_number = str(data.get('taskNumber', '')).strip()
+    if not task_number.isascii() or not task_number.isdigit() or not 1 <= int(task_number) <= 10:
+        return jsonify({'error': 'Task number must be an integer between 1 and 10.'}), 400
+
+    student_name = student_name.strip()
+    reg_number = reg_number.strip()
+    try:
+        template_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'task_template.docx')
+        if not os.path.exists(template_path):
+            return jsonify({'error': 'Task template file not found.'}), 404
+
+        department = normalise_department(data.get('department', 'cs'))
+        context = {
+            'student_name': student_name,
+            'reg_number': reg_number,
+            'assignment_number': task_number,
+            'teacher_name': data.get('teacherName', ''),
+            'section': data.get('section', ''),
+            'semester': data.get('semester', ''),
+            'date': data.get('date', ''),
+            'subject_name': subject_name,
+            'department_name': DEPARTMENT_NAMES[department],
+            'program_code': PROGRAM_CODES[department],
+        }
+        clean_bytes = render_cover_document(template_path, context)
+
+        try:
+            track_download(
+                session_id=data.get('sessionId'),
+                subject=subject_name,
+                semester=data.get('semester'),
+                section=data.get('section'),
+                assignment_number=task_number,
+                teacher_name=data.get('teacherName'),
+                student_name=student_name,
+                registration_number=reg_number,
+                department=department,
+                document_type='task',
+            )
+        except Exception:
+            logging.exception('Task download tracking failed (non-blocking)')
+
+        return send_file(
+            io.BytesIO(clean_bytes),
+            as_attachment=True,
+            download_name=f'{reg_number}_Task_{task_number}.docx',
+            mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        )
+    except Exception as error:
+        try:
+            track_error(
+                source='backend', error_message=str(error), stack_trace=None,
+                input_params={
+                    'endpoint': '/api/generate/task',
+                    'subject': subject_name,
+                    'semester': data.get('semester'),
+                },
+            )
+        except Exception:
+            pass
+        return jsonify({'error': str(error)}), 500
 
 
 @app.route('/api/health', methods=['GET'])

@@ -74,6 +74,7 @@ describe('AdminDashboard Component', () => {
     route_popularity: [
       { route: '/', count: 250 },
       { route: '/assignment', count: 180 },
+      { route: '/task', count: 20 },
       { route: '/gpa', count: 65 },
     ],
   };
@@ -104,10 +105,23 @@ describe('AdminDashboard Component', () => {
         assignment_number: '2',
         created_at: '2026-10-04T11:30:00Z',
       },
+      {
+        id: 3,
+        student_name: 'Zara Malik',
+        registration_number: '2012102',
+        subject: 'Computer Networks(Lab)',
+        document_type: 'task',
+        department: 'se',
+        semester: '5',
+        section: 'C',
+        assignment_number: '3',
+        created_at: '2026-10-04T12:00:00Z',
+      },
     ],
     document_type_distribution: [
-      { document_type: 'assignment', label: 'Assignment Front Pages', count: 1 },
-      { document_type: 'project', label: 'Project Front Pages', count: 1 },
+      { document_type: 'assignment', label: 'Assignment Cover Pages', count: 1 },
+      { document_type: 'project', label: 'Project Cover Pages', count: 1 },
+      { document_type: 'task', label: 'Task Cover Pages', count: 1 },
     ],
     subject_distribution: [
       { subject: 'Data Structures', count: 45 },
@@ -178,11 +192,21 @@ describe('AdminDashboard Component', () => {
         status: 'reviewed',
         created_at: '2026-10-04T16:00:00Z',
       },
+      {
+        id: 4,
+        rating: 5,
+        message: 'The lab task cover works perfectly.',
+        feature: 'task_cover',
+        user_name: 'Zara Malik',
+        page_route: '/task',
+        status: 'reviewed',
+        created_at: '2026-10-04T17:00:00Z',
+      },
     ],
     stats: {
-      total_count: 3,
-      average_rating: 4.7,
-      rating_distribution: { '5': 2, '4': 1 },
+      total_count: 4,
+      average_rating: 4.8,
+      rating_distribution: { '5': 3, '4': 1 },
       unread_count: 1,
     },
   };
@@ -202,7 +226,11 @@ describe('AdminDashboard Component', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockErrors) });
       }
       if (url.includes('/api/admin/feedback')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockFeedback) });
+        const feature = new URL(url, 'http://localhost').searchParams.get('feature');
+        const feedback = feature && feature !== 'all'
+          ? mockFeedback.feedback.filter((row) => row.feature === feature)
+          : mockFeedback.feedback;
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockFeedback, feedback }) });
       }
       return Promise.reject(new Error(`Unhandled URL: ${url}`));
     });
@@ -290,30 +318,53 @@ describe('AdminDashboard Component', () => {
     expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
   });
 
-  test('segments download records and analytics by front page type', async () => {
+  test('segments download records and analytics by cover page type', async () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
 
     const assignmentFilter = await screen.findByRole('button', {
-      name: /assignment front pages: 1 download/i,
+      name: /assignment cover pages: 1 download/i,
     });
     const projectFilter = screen.getByRole('button', {
-      name: /project front pages: 1 download/i,
+      name: /project cover pages: 1 download/i,
     });
 
-    expect(screen.getByRole('heading', { name: /front page types/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /cover page types/i })).toBeInTheDocument();
     expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
     expect(screen.getByText('Sara Khan')).toBeInTheDocument();
 
     fireEvent.click(projectFilter);
-    expect(screen.getByRole('heading', { name: /project front page downloads/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /project cover page downloads/i })).toBeInTheDocument();
     expect(screen.getByText('Sara Khan')).toBeInTheDocument();
     expect(screen.queryByText('Muhammad Ali')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/project front pages/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/project cover pages/i).length).toBeGreaterThan(0);
 
     fireEvent.click(assignmentFilter);
-    expect(screen.getByRole('heading', { name: /assignment front page downloads/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /assignment cover page downloads/i })).toBeInTheDocument();
     expect(screen.getByText('Muhammad Ali')).toBeInTheDocument();
     expect(screen.queryByText('Sara Khan')).not.toBeInTheDocument();
+  });
+
+  test('keeps task downloads separate in counts, records, and analytics', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+    const taskFilter = await screen.findByRole('button', { name: /lab task cover pages: 1 download/i });
+    expect(screen.getByRole('button', { name: /all cover pages: 3 download/i })).toBeInTheDocument();
+    expect(screen.getByText('Lab Task Cover')).toBeInTheDocument();
+    fireEvent.click(taskFilter);
+    expect(taskFilter).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Lab Task Cover Page Downloads' })).toBeInTheDocument();
+    expect(screen.getByText('2012102')).toBeInTheDocument();
+    expect(screen.getByText('Computer Networks(Lab)')).toBeInTheDocument();
+    expect(screen.queryByText('2012100')).not.toBeInTheDocument();
+    expect(screen.queryByText('2012101')).not.toBeInTheDocument();
+    const departmentChart = screen.getByRole('heading', { name: 'Department Distribution' }).closest('.admin-chart-card');
+    expect(within(departmentChart).getByText('Software Engineering')).toBeInTheDocument();
+    expect(within(departmentChart).queryByText('Computer Science')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /table view/i }));
+    expect(screen.getByText('2012102')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /all cover pages: 3 download/i }));
+    expect(screen.getByText('2012100')).toBeInTheDocument();
+    expect(screen.getByText('2012101')).toBeInTheDocument();
+    expect(screen.getByText('2012102')).toBeInTheDocument();
   });
 
   test('opens and closes error inspection modal dialog', async () => {
@@ -411,6 +462,18 @@ describe('AdminDashboard Component', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /feedback details/i })).toBeInTheDocument();
+  });
+
+  test('filters task feedback and shows its category in the inspection dialog', async () => {
+    render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lab Task', exact: true }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('feature=task_cover'), expect.any(Object)
+    ));
+    await waitFor(() => expect(screen.queryByText('Usman Tariq')).not.toBeInTheDocument());
+    expect(screen.getByText('The lab task cover works perfectly.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /view details/i }));
+    expect(within(screen.getByRole('dialog')).getByText('Lab Task Cover Page')).toBeInTheDocument();
   });
   test('offers the archived filter and updates unread counts across status transitions', async () => {
     render(<AdminDashboard session={mockSession} onLogout={jest.fn()} />);

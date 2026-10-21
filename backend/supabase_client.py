@@ -11,6 +11,8 @@ Environment variables required:
   SUPABASE_URL              — e.g. https://xxxx.supabase.co
   SUPABASE_SERVICE_ROLE_KEY — the secret service-role key (NEVER expose to frontend)
   ADMIN_EMAIL               — the single admin email address
+
+Visit, GPA calculation, and download tracking require production.
 """
 
 import os
@@ -131,8 +133,24 @@ def _is_missing_department_column(error: Exception) -> bool:
 
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
 
+def is_production_tracking_enabled() -> bool:
+    """Enable analytics inserts only in a confirmed production environment."""
+    vercel_environment = os.environ.get("VERCEL_ENV", "").strip().lower()
+    if vercel_environment:
+        return vercel_environment == "production"
+
+    return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+
+
+def is_download_tracking_enabled() -> bool:
+    return is_production_tracking_enabled()
+
+
 def track_visit(session_id: str, route: str, referrer: str | None,
                 device_type: str | None) -> None:
+    if not is_production_tracking_enabled():
+        return
+
     client = _get_client()
     if not client:
         return
@@ -164,6 +182,9 @@ def track_error(source: str, error_message: str, stack_trace: str | None,
 
 
 def track_gpa(mode: str, courses_count: int, calculated_gpa: float) -> None:
+    if not is_production_tracking_enabled():
+        return
+
     client = _get_client()
     if not client:
         return
@@ -184,6 +205,9 @@ def track_download(session_id: str | None, subject: str | None,
                    registration_number: str | None,
                    department: str | None = None,
                    document_type: str = "assignment") -> None:
+    if not is_download_tracking_enabled():
+        return
+
     client = _get_client()
     if not client:
         return
@@ -518,9 +542,10 @@ def get_subject_distribution(downloads: list | None = None) -> list:
 
         counts = {}
         for row in rows:
-            subj = row.get("subject", "").strip()
-            if subj:
-                counts[subj] = counts.get(subj, 0) + 1
+            subj = (row.get("subject") or "").strip()
+            if not subj:
+                continue
+            counts[subj] = counts.get(subj, 0) + 1
 
         return sorted(
             [{"subject": s, "count": c} for s, c in counts.items()],
@@ -548,9 +573,10 @@ def get_semester_distribution(downloads: list | None = None) -> list:
 
         counts = {}
         for row in rows:
-            sem = row.get("semester", "").strip()
-            if sem:
-                counts[sem] = counts.get(sem, 0) + 1
+            sem = (row.get("semester") or "").strip()
+            if not sem:
+                continue
+            counts[sem] = counts.get(sem, 0) + 1
 
         return sorted(
             [{"semester": f"Semester {s}", "count": c} for s, c in counts.items()],
@@ -568,8 +594,9 @@ DEPARTMENT_LABELS = {
 }
 
 DOCUMENT_TYPE_LABELS = {
-    "assignment": "Assignment Front Pages",
-    "project": "Project Front Pages",
+    "assignment": "Assignment Cover Pages",
+    "project": "Project Cover Pages",
+    "task": "Task Cover Pages",
 }
 
 
@@ -586,7 +613,7 @@ def _normalise_document_type(value: str | None) -> str:
 
 
 def get_document_type_distribution(downloads: list | None = None) -> list:
-    """Return assignment and project download totals."""
+    """Return download totals for every supported cover-page type."""
     rows = downloads or []
     counts = {document_type: 0 for document_type in DOCUMENT_TYPE_LABELS}
     for row in rows:

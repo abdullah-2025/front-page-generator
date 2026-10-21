@@ -1,7 +1,7 @@
-"""Inspect header/footer types and different_first_page property of Sample-Front-Page.docx"""
+"""Inspect header/footer types and different_first_page property of Sample-Cover-Page.docx"""
 from docx import Document
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 section = doc.sections[0]
 
 print("=== SECTION PROPERTIES ===")

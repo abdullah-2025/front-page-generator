@@ -1,5 +1,5 @@
 -- ============================================================================
--- SZABIST Front Page Generator — Supabase Migration
+-- SZABIST Cover Page Generator — Supabase Migration
 -- Creates analytics/tracking tables with RLS and indexes.
 -- Run this in the Supabase SQL Editor (Dashboard → SQL Editor → New Query).
 -- ============================================================================

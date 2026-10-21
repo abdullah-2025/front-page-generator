@@ -1,8 +1,8 @@
-"""Print the exact sequence of body elements (paragraphs and tables) in Sample-Front-Page.docx"""
+"""Print the exact sequence of body elements (paragraphs and tables) in Sample-Cover-Page.docx"""
 from docx import Document
 from docx.oxml.ns import qn
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 
 body_elements = []
 for child in doc._body._body:

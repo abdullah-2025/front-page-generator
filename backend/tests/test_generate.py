@@ -30,6 +30,29 @@ def document_paragraphs(response_data):
     ]
 
 
+def assert_required_cover_fields(test_case, client, endpoint, valid_payload, tracker):
+    for field, label in (
+        ('semester', 'Semester'),
+        ('section', 'Section'),
+        ('date', 'Date'),
+    ):
+        for invalid_value in (None, '', '   '):
+            with test_case.subTest(field=field, invalid_value=invalid_value):
+                payload = {**valid_payload, field: invalid_value}
+                response = client.post(endpoint, json=payload)
+                test_case.assertEqual(response.status_code, 400)
+                test_case.assertEqual(response.get_json(), {'error': f'{label} is required.'})
+
+        missing_payload = valid_payload.copy()
+        missing_payload.pop(field)
+        with test_case.subTest(field=field, invalid_value='missing'):
+            response = client.post(endpoint, json=missing_payload)
+            test_case.assertEqual(response.status_code, 400)
+            test_case.assertEqual(response.get_json(), {'error': f'{label} is required.'})
+
+    tracker.assert_not_called()
+
+
 class GenerateCoverDepartmentTests(TestCase):
     def setUp(self):
         app.config['TESTING'] = True
@@ -93,6 +116,21 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertNotIn('Test Subject(Lab)', xml)
         self.assertIn('03', xml)
         self.assertEqual(self.tracker.call_args.kwargs['document_type'], 'assignment')
+
+    def test_rejects_missing_required_cover_fields_without_tracking(self):
+        payload = {
+            'studentName': 'Test Student',
+            'regNumber': '1234567',
+            'assignmentNumber': '1',
+            'teacherName': 'Test Teacher',
+            'subjectName': 'Test Subject',
+            'semester': '1',
+            'section': 'A',
+            'date': '18 October, 2026',
+        }
+        assert_required_cover_fields(
+            self, self.client, '/api/generate', payload, self.tracker
+        )
 
 
 class GenerateProjectCoverTests(TestCase):
@@ -203,3 +241,96 @@ class GenerateProjectCoverTests(TestCase):
                 response = self.generate(members=members)
                 self.assertEqual(response.status_code, 400)
                 self.assertIn('error', response.get_json())
+
+    def test_rejects_missing_required_cover_fields_without_tracking(self):
+        assert_required_cover_fields(
+            self, self.client, '/api/generate/project', self.payload(), self.tracker
+        )
+
+
+class GenerateTaskCoverTests(TestCase):
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.tracker = self.enterContext(patch('app.track_download'))
+        self.error_tracker = self.enterContext(patch('app.track_error'))
+
+    def generate(self, **updates):
+        payload = {
+            'studentName': 'Test Student', 'regNumber': '0123456',
+            'taskNumber': '2', 'teacherName': 'Test Teacher',
+            'subjectName': 'Programming Fundamentals', 'department': 'cs',
+            'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+        }
+        payload.update(updates)
+        return self.client.post('/api/generate/task', json=payload)
+
+    def test_generates_single_student_task_with_lab_subject_and_assignment_marks(self):
+        response = self.generate()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('filename=0123456_Task_2.docx', response.headers['Content-Disposition'])
+        paragraphs = document_paragraphs(response.data)
+        self.assertIn('Student Name:Test Student', paragraphs)
+        self.assertIn('Reg Number:0123456', paragraphs)
+        xml = document_xml(response.data)
+        self.assertIn('Lab Task # 2', xml)
+        self.assertIn('>03<', xml)
+        self.assertNotIn('>7.5<', xml)
+        self.assertNotIn('Student Names:', xml)
+        self.assertNotIn('{{', xml)
+        self.assertEqual(xml.count('Programming Fundamentals(Lab)'), 2)
+        tracked = self.tracker.call_args.kwargs
+        self.assertEqual(tracked['document_type'], 'task')
+        self.assertEqual(tracked['assignment_number'], '2')
+        self.assertEqual(tracked['registration_number'], '0123456')
+        self.assertEqual(tracked['subject'], 'Programming Fundamentals(Lab)')
+
+    def test_existing_lab_suffixes_are_not_duplicated(self):
+        for subject in ('Algorithms (Lab)', 'Algorithms(lab)', 'Algorithms (Lab) (LAB) '):
+            with self.subTest(subject=subject):
+                response = self.generate(subjectName=subject)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(document_xml(response.data).count('Algorithms(Lab)'), 2)
+
+    def test_department_mapping_and_escaping_are_preserved(self):
+        response = self.generate(department='ai', studentName='Ali & Ahmed')
+        self.assertEqual(response.status_code, 200)
+        xml = document_xml(response.data)
+        self.assertIn('BSAI', xml)
+        self.assertIn('DEPARTMENT OF ROBOTICS AND ARTIFICIAL INTELLIGENCE', xml)
+        self.assertIn('Student Name:Ali & Ahmed', document_paragraphs(response.data))
+
+    def test_invalid_single_student_payloads_are_rejected_without_tracking(self):
+        for updates in (
+            {'studentName': ''}, {'studentName': 'Student 2'},
+            {'regNumber': ''}, {'regNumber': 'ABC'}, {'subjectName': ''},
+            {'taskNumber': None}, {'taskNumber': '0'}, {'taskNumber': '11'},
+            {'taskNumber': '1.5'}, {'taskNumber': True},
+        ):
+            with self.subTest(updates=updates):
+                self.assertEqual(self.generate(**updates).status_code, 400)
+        self.assertEqual(self.client.post('/api/generate/task', json=['invalid']).status_code, 400)
+        self.tracker.assert_not_called()
+
+    def test_rejects_missing_required_cover_fields_without_tracking(self):
+        payload = {
+            'studentName': 'Test Student', 'regNumber': '0123456',
+            'taskNumber': '2', 'teacherName': 'Test Teacher',
+            'subjectName': 'Programming Fundamentals', 'department': 'cs',
+            'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+        }
+        assert_required_cover_fields(
+            self, self.client, '/api/generate/task', payload, self.tracker
+        )
+
+    def test_tracking_failure_does_not_prevent_download(self):
+        self.tracker.side_effect = RuntimeError('Database unavailable')
+        self.assertEqual(self.generate().status_code, 200)
+
+    def test_generation_failure_is_reported(self):
+        with patch('app.render_cover_document', side_effect=RuntimeError('Render failed')):
+            response = self.generate()
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json()['error'], 'Render failed')
+        self.error_tracker.assert_called_once()
+        self.tracker.assert_not_called()

@@ -34,8 +34,19 @@ function fireAndForget(endpoint, payload) {
 let lastTrackedRoute = null;
 let lastTrackedTime = 0;
 
+function isProductionTrackingEnabled() {
+  const hostname = window.location.hostname.toLowerCase();
+  return process.env.NODE_ENV === 'production' && !(
+    hostname === 'localhost' || hostname.endsWith('.localhost') ||
+    hostname === '0.0.0.0' || /^127\./.test(hostname) ||
+    hostname === '[::1]' || hostname === '::1'
+  );
+}
+
 /** Track a page visit (deduplicated against rapid re-renders / StrictMode). */
 export function trackVisit(route) {
+  if (!isProductionTrackingEnabled()) return;
+
   const normalizedRoute = route || '/';
   const now = Date.now();
 
@@ -66,6 +77,8 @@ export function trackError(errorMessage, stackTrace, inputParams) {
 
 /** Track a GPA calculation. */
 export function trackGpa(mode, coursesCount, calculatedGpa) {
+  if (!isProductionTrackingEnabled()) return;
+
   fireAndForget('/api/track/gpa', {
     mode: mode || 'percentage',
     courses_count: coursesCount || 0,

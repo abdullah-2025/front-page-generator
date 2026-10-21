@@ -10,6 +10,16 @@ const SESSION_KEY = 'front_page_session_id';
 const TIMESTAMP_KEY = 'front_page_session_ts';
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
+export function hasExistingVisitorMarker() {
+  try {
+    return Boolean(
+      sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function generateUUID() {
   return typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()

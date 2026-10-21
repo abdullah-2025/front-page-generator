@@ -13,6 +13,14 @@ import AdminDashboard from './AdminDashboard';
 import FeedbackModal from './FeedbackModal';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
+import DownloadSuccessModal from './DownloadSuccessModal';
+import WhatsNewModal from './WhatsNewModal';
+import {
+  WHATS_NEW_ANNOUNCEMENT,
+  WHATS_NEW_DELAY_MS,
+  hasPresentedWhatsNew,
+  markWhatsNewPresented,
+} from './whatsNewConfig';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -288,32 +296,79 @@ function GpaCalculatorPage() {
 function MainScreen() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
+  const [isWhatsNewEligible] = useState(
+    () => !hasPresentedWhatsNew()
+  );
+  const announcementPresentedRef = useRef(false);
+  const featureGridRef = useRef(null);
+  const projectCardRef = useRef(null);
+
+  useEffect(() => {
+    if (!isWhatsNewEligible || isFeedbackOpen || announcementPresentedRef.current) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      announcementPresentedRef.current = true;
+      markWhatsNewPresented();
+      setIsWhatsNewOpen(true);
+    }, WHATS_NEW_DELAY_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [isFeedbackOpen, isWhatsNewEligible]);
 
   useEffect(() => { trackVisit('/'); }, []);
+
+  const dismissWhatsNew = () => {
+    markWhatsNewPresented();
+    setIsWhatsNewOpen(false);
+  };
+
+  const exploreWhatsNew = () => {
+    markWhatsNewPresented();
+    setIsWhatsNewOpen(false);
+    window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      featureGridRef.current?.scrollIntoView?.({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      projectCardRef.current?.focus();
+    });
+  };
 
   return (
     <main className="main-screen">
       <section className="main-screen-header">
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
         <p className="main-screen-eyebrow">For SZABIST students</p>
-        <h1>Front pages and GPA, made simple</h1>
-        <p className="subtitle">Create assignment and project cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
+        <h1>Cover pages and GPA calculation, made simple</h1>
+        <p className="subtitle">Create assignment, project, and lab task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
-      <div className="feature-grid" aria-label="Available tools">
+      <div ref={featureGridRef} className="feature-grid" aria-label="Available tools">
         <button type="button" className="feature-card assignment-card" onClick={() => navigate('/assignment')}>
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
-          <span className="feature-card-name">Assignment Front Page Generator</span>
+          <span className="feature-card-name">Assignment Cover Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
-        <button type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
+        <button ref={projectCardRef} type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
-          <span className="feature-card-name">Project Front Page Generator</span>
+          <span className="feature-card-name">Project Cover Page Generator</span>
+          <span className="feature-card-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button type="button" className="feature-card task-card" onClick={() => navigate('/task')}>
+          <span className="feature-icon assignment-icon" aria-hidden="true">
+            <span />
+          </span>
+          <span className="feature-card-name">Lab Task Cover Page Generator</span>
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
@@ -369,7 +424,7 @@ function MainScreen() {
           <a href="mailto:abdulllah.develop@gmail.com" aria-label="Email Abdullah Khan at abdulllah.develop@gmail.com" title="Email">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
           </a>
-          <a href="https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Front%20Page%20Generator." target="_blank" rel="noopener noreferrer" aria-label="Chat with Abdullah Khan on WhatsApp" title="WhatsApp">
+          <a href="https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Cover%20Page%20Generator." target="_blank" rel="noopener noreferrer" aria-label="Chat with Abdullah Khan on WhatsApp" title="WhatsApp">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2A9.93 9.93 0 0 0 3.5 17.06L2 22l5.08-1.45A9.99 9.99 0 1 0 12.04 2Zm0 18.17a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.02.86.9-2.94-.2-.31a8.17 8.17 0 1 1 6.8 3.71Zm4.5-6.14c-.25-.13-1.47-.73-1.7-.81-.23-.08-.4-.13-.57.13-.17.25-.65.81-.8.98-.15.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.24-.74-.65-1.24-1.45-1.39-1.7-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.44.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.88-.2-.49-.4-.42-.57-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08s.9 2.42 1.02 2.59c.12.17 1.76 2.69 4.28 3.77.6.26 1.07.41 1.44.53.6.19 1.15.16 1.59.1.48-.07 1.47-.6 1.68-1.19.21-.59.21-1.1.15-1.19-.06-.1-.23-.16-.48-.29Z"/></svg>
           </a>
         </nav>
@@ -381,12 +436,25 @@ function MainScreen() {
         onClose={() => setIsFeedbackOpen(false)}
         defaultFeature="general"
       />
+      <WhatsNewModal
+        isOpen={isWhatsNewOpen}
+        announcement={WHATS_NEW_ANNOUNCEMENT}
+        onDismiss={dismissWhatsNew}
+        onExplore={exploreWhatsNew}
+      />
     </main>
   );
 }
 
+const COVER_PAGE_TYPES = {
+  assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate' },
+  project: { label: 'Project', path: '/project', endpoint: '/api/generate/project' },
+  task: { label: 'Lab Task', path: '/task', endpoint: '/api/generate/task' },
+};
+
 function CoverPageForm({ type }) {
   const isProject = type === 'project';
+  const coverType = COVER_PAGE_TYPES[type];
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
@@ -405,8 +473,11 @@ function CoverPageForm({ type }) {
   const nextMemberId = useRef(2);
 
   const [loading, setLoading] = useState(false);
+  const [downloadFileName, setDownloadFileName] = useState(null);
+  const [requiredFieldErrors, setRequiredFieldErrors] = useState({});
+  const generateButtonRef = useRef(null);
 
-  useEffect(() => { trackVisit(isProject ? '/project' : '/assignment'); }, [isProject]);
+  useEffect(() => { trackVisit(coverType.path); }, [coverType.path]);
 
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -444,6 +515,12 @@ function CoverPageForm({ type }) {
       }
     }
     setFormData({ ...formData, [name]: value });
+    if (['semester', 'section', 'date'].includes(name) && value) {
+      setRequiredFieldErrors((currentErrors) => ({
+        ...currentErrors,
+        [name]: '',
+      }));
+    }
   };
 
   const handleMemberChange = (memberId, field, value) => {
@@ -478,6 +555,18 @@ function CoverPageForm({ type }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const missingFields = ['semester', 'section', 'date'].filter(
+      (field) => !String(formData[field] || '').trim()
+    );
+    if (missingFields.length > 0) {
+      setRequiredFieldErrors(Object.fromEntries(
+        missingFields.map((field) => [field, `${field[0].toUpperCase()}${field.slice(1)} is required.`])
+      ));
+      document.getElementById(`cover-${missingFields[0]}`)?.focus();
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -504,9 +593,13 @@ function CoverPageForm({ type }) {
           regNumber,
         }));
       }
+      if (type === 'task') {
+        payload.taskNumber = formData.assignmentNumber;
+        delete payload.assignmentNumber;
+      }
 
       const response = await axios.post(
-        `${apiUrl}${isProject ? '/api/generate/project' : '/api/generate'}`,
+        `${apiUrl}${coverType.endpoint}`,
         payload,
         { responseType: 'blob' }  // Important: receive file as binary
       );
@@ -516,15 +609,19 @@ function CoverPageForm({ type }) {
       const link = document.createElement('a');
       link.href = url;
       const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;
-      const documentType = isProject ? 'Project' : 'Assignment';
-      link.setAttribute('download', `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`);
+      const documentType = coverType.label;
+      const fileName = `${registrationNumber}_${documentType}_${formData.assignmentNumber}.docx`;
+      link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setDownloadFileName(fileName);
+      // Allow the browser to consume the URL before releasing its blob.
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60000);
 
     } catch (error) {
       console.error('Error generating cover:', error);
-      alert(`Failed to generate ${isProject ? 'project' : 'assignment'} cover page. Please try again.`);
+      alert(`Failed to generate ${coverType.label.toLowerCase()} cover page. Please try again.`);
     } finally {
       setLoading(false);
     }
@@ -540,8 +637,8 @@ function CoverPageForm({ type }) {
       <div className="container">
         <div className="header-section">
           <img src={logo} alt="SZABIST Logo" className="app-logo" />
-          <h1>{isProject ? 'Project Front Page' : 'Assignment Front Page'}</h1>
-          <p className="subtitle">Create {isProject ? 'project' : 'assignment'} front page in seconds.</p>
+          <h1>{coverType.label} Cover Page</h1>
+          <p className="subtitle">Create {coverType.label.toLowerCase()} cover page in seconds.</p>
         </div>
         <form onSubmit={handleSubmit}>
           {isProject ? (
@@ -595,8 +692,9 @@ function CoverPageForm({ type }) {
           ) : (
             <div className="form-row">
               <div className="form-group">
-                <label>Student Name</label>
+                <label htmlFor="cover-student-name">Student Name</label>
                 <input
+                  id="cover-student-name"
                   type="text"
                   name="studentName"
                   value={formData.studentName}
@@ -607,8 +705,9 @@ function CoverPageForm({ type }) {
               </div>
 
               <div className="form-group">
-                <label>Registration Number</label>
+                <label htmlFor="cover-registration-number">Registration Number</label>
                 <input
+                  id="cover-registration-number"
                   type="text"
                   name="regNumber"
                   value={formData.regNumber}
@@ -663,24 +762,49 @@ function CoverPageForm({ type }) {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Semester</label>
+              <label htmlFor="cover-semester">
+                Semester <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <input
+                id="cover-semester"
                 type="number"
                 name="semester"
                 min="1"
                 max="8"
                 value={formData.semester}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  semester: 'Semester is required.',
+                }))}
                 placeholder="e.g., 1 - 8"
+                required
+                aria-invalid={Boolean(requiredFieldErrors.semester)}
+                aria-describedby={requiredFieldErrors.semester ? 'cover-semester-error' : undefined}
               />
+              {requiredFieldErrors.semester && (
+                <span id="cover-semester-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.semester}
+                </span>
+              )}
             </div>
 
             <div className="form-group">
-              <label>Section</label>
+              <label htmlFor="cover-section">
+                Section <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <select
+                id="cover-section"
                 name="section"
                 value={formData.section}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  section: 'Section is required.',
+                }))}
+                required
+                aria-invalid={Boolean(requiredFieldErrors.section)}
+                aria-describedby={requiredFieldErrors.section ? 'cover-section-error' : undefined}
               >
                 <option value="">Select Section</option>
                 <option value="A">A</option>
@@ -690,13 +814,19 @@ function CoverPageForm({ type }) {
                 <option value="E">E</option>
                 <option value="F">F</option>
               </select>
+              {requiredFieldErrors.section && (
+                <span id="cover-section-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.section}
+                </span>
+              )}
             </div>
           </div>
 
           <div className="form-row">
             <div className="form-group">
-              <label>{isProject ? 'Project Number' : 'Assignment Number'}</label>
+              <label htmlFor="cover-number">{coverType.label} Number</label>
               <input
+                id="cover-number"
                 type="number"
                 name="assignmentNumber"
                 min="1"
@@ -709,21 +839,44 @@ function CoverPageForm({ type }) {
             </div>
 
             <div className="form-group">
-              <label>Date</label>
+              <label htmlFor="cover-date">
+                Date <span className="required-indicator" aria-hidden="true">*</span>
+              </label>
               <input
+                id="cover-date"
                 type="date"
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
+                onInvalid={() => setRequiredFieldErrors((currentErrors) => ({
+                  ...currentErrors,
+                  date: 'Date is required.',
+                }))}
+                required
+                aria-invalid={Boolean(requiredFieldErrors.date)}
+                aria-describedby={requiredFieldErrors.date ? 'cover-date-error' : undefined}
               />
+              {requiredFieldErrors.date && (
+                <span id="cover-date-error" className="form-field-error" role="alert">
+                  {requiredFieldErrors.date}
+                </span>
+              )}
             </div>
           </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? 'Generating...' : `Generate ${isProject ? 'Project' : 'Assignment'} Cover Page`}
+          <button ref={generateButtonRef} type="submit" disabled={loading}>
+            {loading ? 'Generating...' : `Generate ${coverType.label} Cover Page`}
           </button>
         </form>
       </div>
+      <DownloadSuccessModal
+        isOpen={downloadFileName !== null}
+        pageType={type}
+        onClose={() => {
+          setDownloadFileName(null);
+          generateButtonRef.current?.focus();
+        }}
+      />
     </>
   );
 }
@@ -736,6 +889,9 @@ export function ProjectPage() {
   return <CoverPageForm type="project" />;
 }
 
+export function TaskPage() {
+  return <CoverPageForm type="task" />;
+}
 
 function AdminPage() {
   const [session, setSession] = useState(null);
@@ -829,6 +985,7 @@ function App() {
         <Route path="/" element={<MainScreen />} />
         <Route path="/assignment" element={<AssignmentPage />} />
         <Route path="/project" element={<ProjectPage />} />
+        <Route path="/task" element={<TaskPage />} />
         <Route path="/gpa" element={<GpaPageWrapper />} />
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/admin" element={<AdminPage />} />

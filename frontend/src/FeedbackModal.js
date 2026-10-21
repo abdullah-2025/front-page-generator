@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { submitUserFeedback } from './feedbackApi';
+import SuccessTick from './SuccessTick';
 import './FeedbackModal.css';
 
 const RATING_CAPTIONS = {
@@ -12,8 +13,9 @@ const RATING_CAPTIONS = {
 
 const FEATURE_OPTIONS = [
   { id: 'general', label: 'Overall Website' },
-  { id: 'assignment_cover', label: 'Assignment Front Page' },
-  { id: 'project_cover', label: 'Project Front Page' },
+  { id: 'assignment_cover', label: 'Assignment Cover Page' },
+  { id: 'project_cover', label: 'Project Cover Page' },
+  { id: 'task_cover', label: 'Lab Task Cover Page' },
   { id: 'gpa_calculator', label: 'GPA Calculator' },
 ];
 
@@ -26,6 +28,8 @@ function FeatureIcon({ feature }) {
         <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>
       ) : feature === 'project_cover' ? (
         <><path d="M4 19V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><path d="M8 13h8M8 17h5" /></>
+      ) : feature === 'task_cover' ? (
+        <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6m-12 7 2 2 5-5" /></>
       ) : (
         <><path d="M4 4v16h16M8 16v-4M12 16V8M16 16V5" /></>
       )}
@@ -37,6 +41,7 @@ export function FeedbackFormContent({
   defaultFeature = 'general',
   onClose,
   isStandalone = false,
+  onSubmissionChange,
 }) {
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -47,7 +52,17 @@ export function FeedbackFormContent({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
   const [ratingError, setRatingError] = useState(false);
+  const messageSectionRef = useRef(null);
+  const messageInputRef = useRef(null);
+  const ratingSectionRef = useRef(null);
+  const firstRatingButtonRef = useRef(null);
+  const submissionPendingRef = useRef(false);
+
+  useEffect(() => {
+    onSubmissionChange?.(isSubmitted);
+  }, [isSubmitted, onSubmissionChange]);
 
   useEffect(() => {
     if (defaultFeature) {
@@ -55,23 +70,40 @@ export function FeedbackFormContent({
     }
   }, [defaultFeature]);
 
+  useEffect(() => {
+    if (!ratingError || messageError) return;
+
+    if (typeof ratingSectionRef.current?.scrollIntoView === 'function') {
+      ratingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    firstRatingButtonRef.current?.focus({ preventScroll: true });
+  }, [ratingError, messageError]);
+
+  useEffect(() => {
+    if (!messageError) return;
+
+    if (typeof messageSectionRef.current?.scrollIntoView === 'function') {
+      messageSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    messageInputRef.current?.focus({ preventScroll: true });
+  }, [messageError]);
+
   const activeRating = hoverRating || rating;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submissionPendingRef.current) return;
     setErrorMessage('');
-    setRatingError(false);
+    const hasRatingError = !rating;
+    const hasMessageError = message.trim().length < 2;
+    setRatingError(hasRatingError);
+    setMessageError(hasMessageError);
 
-    if (!rating) {
-      setRatingError(true);
+    if (hasRatingError || hasMessageError) {
       return;
     }
 
-    if (!message.trim() || message.trim().length < 2) {
-      setErrorMessage('Please enter a feedback message (at least 2 characters).');
-      return;
-    }
-
+    submissionPendingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -88,6 +120,7 @@ export function FeedbackFormContent({
     } catch (err) {
       setErrorMessage(err.message || 'Failed to submit feedback. Please try again.');
     } finally {
+      submissionPendingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -95,10 +128,12 @@ export function FeedbackFormContent({
   const handleReset = () => {
     setRating(0);
     setHoverRating(0);
+    setFeature(defaultFeature);
     setMessage('');
     setUserName('');
     setUserEmail('');
     setErrorMessage('');
+    setMessageError(false);
     setRatingError(false);
     setIsSubmitted(false);
   };
@@ -106,14 +141,10 @@ export function FeedbackFormContent({
   if (isSubmitted) {
     return (
       <div className="feedback-success-card">
-        <div className="feedback-success-icon" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </div>
+        <SuccessTick className="feedback-success-icon" />
         <h3>Thank you for your feedback!</h3>
         <p>
-          Your input has been received. It helps us improve the assignment and project front page generators and GPA calculator for everyone at SZABIST.
+          Your feedback has been submitted successfully. Your suggestions help us improve the experience for everyone at SZABIST.
         </p>
         <div className="feedback-success-actions">
           <button
@@ -138,7 +169,7 @@ export function FeedbackFormContent({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form className="feedback-modal-form" onSubmit={handleSubmit} noValidate>
       <div className="feedback-modal-body">
         {errorMessage && (
           <div className="feedback-error-banner" role="alert">
@@ -176,70 +207,6 @@ export function FeedbackFormContent({
           </div>
         </div>
 
-        {/* Star Rating */}
-        <div className="feedback-field-group">
-          <label className="feedback-field-label">
-            <span>Overall Rating <strong style={{ color: '#ef4444' }}>*</strong></span>
-            {ratingError && (
-              <span style={{ color: '#ef4444', fontSize: '12px', fontWeight: '500' }}>
-                Please select a rating
-              </span>
-            )}
-          </label>
-
-          <div className={`feedback-rating-box ${ratingError ? 'has-error' : ''}`}>
-            <div className="feedback-stars-row" role="radiogroup" aria-label="Star rating from 1 to 5">
-              {[1, 2, 3, 4, 5].map((starValue) => {
-                const isFilled = starValue <= activeRating;
-                return (
-                  <button
-                    key={starValue}
-                    type="button"
-                    className="feedback-star-btn"
-                    onClick={() => {
-                      setRating(starValue);
-                      setRatingError(false);
-                    }}
-                    onMouseEnter={() => setHoverRating(starValue)}
-                    onMouseLeave={() => setHoverRating(0)}
-                    aria-label={`${starValue} of 5 stars`}
-                    aria-checked={rating === starValue}
-                    role="radio"
-                  >
-                    <svg
-                      className={`feedback-star-icon ${isFilled ? 'filled' : 'empty'}`}
-                      viewBox="0 0 24 24"
-                      strokeWidth="1.5"
-                    >
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="feedback-star-caption">
-              {activeRating ? RATING_CAPTIONS[activeRating] : 'Select a rating'}
-            </div>
-          </div>
-        </div>
-
-        {/* Feedback Message */}
-        <div className="feedback-field-group">
-          <label htmlFor="feedback-message-input" className="feedback-field-label">
-            <span>Your Feedback & Suggestions <strong style={{ color: '#ef4444' }}>*</strong></span>
-            <span className="feedback-chars-count">{message.length} / 2000</span>
-          </label>
-          <textarea
-            id="feedback-message-input"
-            className="feedback-textarea"
-            placeholder="Tell us what you like, what needs improvement, or suggestions for new features…"
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
-            required
-            rows={4}
-          />
-        </div>
-
         {/* Optional User info */}
         <div className="feedback-inputs-row">
           <div className="feedback-field-group">
@@ -272,6 +239,88 @@ export function FeedbackFormContent({
             />
           </div>
         </div>
+
+        {/* Feedback Message */}
+        <div className="feedback-field-group" ref={messageSectionRef}>
+          <label htmlFor="feedback-message-input" className="feedback-field-label">
+            <span>Your Feedback & Suggestions <strong style={{ color: '#ef4444' }}>*</strong></span>
+            <span className="feedback-chars-count">{message.length} / 2000</span>
+          </label>
+          {messageError && (
+            <span id="feedback-message-error" style={{ color: '#ef4444', fontSize: '12px', fontWeight: '500' }}>
+              Please enter a feedback message (at least 2 characters).
+            </span>
+          )}
+          <textarea
+            ref={messageInputRef}
+            id="feedback-message-input"
+            className="feedback-textarea"
+            placeholder="Tell us what you like, what needs improvement, or suggestions for new features…"
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value.slice(0, 2000));
+              setMessageError(false);
+            }}
+            aria-invalid={messageError}
+            aria-describedby={messageError ? 'feedback-message-error' : undefined}
+            required
+            rows={4}
+          />
+        </div>
+
+        {/* Star Rating */}
+        <div className="feedback-field-group" ref={ratingSectionRef}>
+          <label className="feedback-field-label">
+            <span>Overall Rating <strong style={{ color: '#ef4444' }}>*</strong></span>
+            {ratingError && (
+              <span id="feedback-rating-error" style={{ color: '#ef4444', fontSize: '12px', fontWeight: '500' }}>
+                Please select a rating
+              </span>
+            )}
+          </label>
+
+          <div className={`feedback-rating-box ${ratingError ? 'has-error' : ''}`}>
+            <div
+              className="feedback-stars-row"
+              role="radiogroup"
+              aria-label="Star rating from 1 to 5"
+              aria-invalid={ratingError}
+              aria-describedby={ratingError ? 'feedback-rating-error' : undefined}
+            >
+              {[1, 2, 3, 4, 5].map((starValue) => {
+                const isFilled = starValue <= activeRating;
+                return (
+                  <button
+                    key={starValue}
+                    ref={starValue === 1 ? firstRatingButtonRef : undefined}
+                    type="button"
+                    className="feedback-star-btn"
+                    onClick={() => {
+                      setRating(starValue);
+                      setRatingError(false);
+                    }}
+                    onMouseEnter={() => setHoverRating(starValue)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    aria-label={`${starValue} of 5 stars`}
+                    aria-checked={rating === starValue}
+                    role="radio"
+                  >
+                    <svg
+                      className={`feedback-star-icon ${isFilled ? 'filled' : 'empty'}`}
+                      viewBox="0 0 24 24"
+                      strokeWidth="1.5"
+                    >
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="feedback-star-caption">
+              {activeRating ? RATING_CAPTIONS[activeRating] : 'Select a rating'}
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="feedback-modal-footer">
@@ -296,7 +345,7 @@ export function FeedbackFormContent({
               <span>Submitting…</span>
             </>
           ) : (
-            <span>Submit Feedback</span>
+            <span>Submit</span>
           )}
         </button>
       </div>
@@ -309,36 +358,45 @@ export default function FeedbackModal({
   onClose,
   defaultFeature = 'general',
 }) {
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
+    if (!isOpen) setIsSubmitted(false);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const root = document.documentElement;
+    const previousScrollStyles = {
+      bodyOverflow: document.body.style.overflow,
+      bodyOverscrollBehavior: document.body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscrollBehavior: root.style.overscrollBehavior,
     };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousScrollStyles.bodyOverflow;
+      document.body.style.overscrollBehavior = previousScrollStyles.bodyOverscrollBehavior;
+      root.style.overflow = previousScrollStyles.rootOverflow;
+      root.style.overscrollBehavior = previousScrollStyles.rootOverscrollBehavior;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
     <div
       className="feedback-modal-backdrop"
-      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="feedback-dialog-title"
     >
-      <div
-        className="feedback-modal-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="feedback-modal-card">
         <header className="feedback-modal-header">
           <div className="feedback-header-title-wrap">
             <div className="feedback-header-icon" aria-hidden="true">
@@ -347,8 +405,8 @@ export default function FeedbackModal({
               </svg>
             </div>
             <div className="feedback-header-text">
-              <h2 id="feedback-dialog-title">Share Your Feedback</h2>
-              <p>Your thoughts help us improve these tools</p>
+              <h2 id="feedback-dialog-title">{isSubmitted ? 'Feedback Submitted' : 'Share Your Feedback'}</h2>
+              {!isSubmitted && <p>Your thoughts help us improve these tools</p>}
             </div>
           </div>
           <button
@@ -364,6 +422,7 @@ export default function FeedbackModal({
         <FeedbackFormContent
           defaultFeature={defaultFeature}
           onClose={onClose}
+          onSubmissionChange={setIsSubmitted}
         />
       </div>
     </div>

@@ -3,7 +3,7 @@ from docx import Document
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 import os
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 
 # Check all relationships for images (including header)
 print("=== ALL RELS IN DOCUMENT PART ===")

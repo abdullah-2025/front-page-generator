@@ -2,7 +2,7 @@
 from docx import Document
 from lxml import etree
 
-doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Front-Page.docx')
+doc = Document('/Users/macpro/Documents/front-page-generator/Sample-Cover-Page.docx')
 section = doc.sections[0]
 header = section.header
 

@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 from unittest import TestCase
@@ -10,7 +11,8 @@ from app import app
 from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
     get_document_type_distribution, get_downloads_data, get_feedback_stats,
-    get_summary, track_download,
+    get_semester_distribution, get_subject_distribution, get_summary,
+    is_download_tracking_enabled, track_download, track_visit, track_gpa,
 )
 
 
@@ -60,6 +62,15 @@ class FeedbackTests(TestCase):
     def test_admin_feedback_unauthorized(self):
         self.assertEqual(self.client.get('/api/admin/feedback').status_code, 401)
 
+    @patch('app.submit_feedback')
+    def test_submit_task_feedback_category(self, submit):
+        submit.return_value = {'success': True, 'data': {'id': 3}}
+        response = self.client.post('/api/feedback', json={
+            'rating': 5, 'message': 'The lab task cover is helpful.', 'feature': 'task_cover',
+        })
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(submit.call_args.kwargs['feature'], 'task_cover')
+
     @patch('supabase_client._admin_email', 'admin@test.com')
     @patch('supabase_client._verify_admin_token')
     @patch('app.get_feedback_data')
@@ -95,6 +106,9 @@ class FeedbackTests(TestCase):
 
 
 class FeedbackStorageTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {'VERCEL_ENV': 'production'}))
+
     def test_plain_language_is_preserved(self):
         for message in ['The CSRF token failed', 'Where do I reset my password?',
                         'The secret to success', 'service_role permissions failed']:
@@ -163,18 +177,31 @@ class FeedbackStorageTests(TestCase):
         self.assertNotIn('department', final_payload)
         self.assertNotIn('document_type', final_payload)
 
-    def test_document_type_distribution_separates_assignments_and_projects(self):
+    def test_document_type_distribution_separates_all_cover_types(self):
         distribution = get_document_type_distribution([
             {'document_type': 'assignment'},
             {'document_type': 'project'},
             {'document_type': 'project'},
+            {'document_type': 'task'},
             {},
         ])
 
         self.assertEqual(distribution, [
-            {'document_type': 'assignment', 'label': 'Assignment Front Pages', 'count': 2},
-            {'document_type': 'project', 'label': 'Project Front Pages', 'count': 2},
+            {'document_type': 'assignment', 'label': 'Assignment Cover Pages', 'count': 2},
+            {'document_type': 'project', 'label': 'Project Cover Pages', 'count': 2},
+            {'document_type': 'task', 'label': 'Task Cover Pages', 'count': 1},
         ])
+
+    @patch('supabase_client._get_client')
+    def test_task_tracking_keeps_type_and_number(self, get_client):
+        track_download(
+            session_id='session-task', subject='Algorithms(Lab)', semester='3', section='A',
+            assignment_number='2', teacher_name='Teacher', student_name='Student',
+            registration_number='0123456', department='cs', document_type='task',
+        )
+        payload = get_client.return_value.table.return_value.insert.call_args.args[0]
+        self.assertEqual(payload['document_type'], 'task')
+        self.assertEqual(payload['assignment_number'], '2')
 
     @patch('supabase_client._get_client')
     def test_department_distribution_normalises_legacy_values(self, get_client):
@@ -192,7 +219,6 @@ class FeedbackStorageTests(TestCase):
             {'department': 'se', 'label': 'Software Engineering', 'count': 1},
             {'department': 'ai', 'label': 'Artificial Intelligence', 'count': 2},
         ])
-
     @patch('supabase_client._get_client')
     def test_downloads_are_fetched_in_pages_without_a_hundred_row_cap(self, get_client):
         client = get_client.return_value
@@ -240,3 +266,178 @@ class FeedbackStorageTests(TestCase):
         self.assertEqual(name, 'consume_feedback_attempt')
         self.assertEqual(len(args['client_key']), 64)
         self.assertNotIn('192.0.2.1', args['client_key'])
+
+
+class DownloadTrackingEnvironmentTests(TestCase):
+    def test_environment_detection_is_safe_by_default(self):
+        cases = (
+            ({}, False),
+            ({'APP_ENV': 'development'}, False),
+            ({'APP_ENV': 'production'}, True),
+            ({'VERCEL_ENV': 'preview', 'APP_ENV': 'production'}, False),
+            ({'VERCEL_ENV': 'development', 'APP_ENV': 'production'}, False),
+            ({'VERCEL_ENV': 'production', 'APP_ENV': 'development'}, True),
+        )
+
+        for environment, expected in cases:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                self.assertEqual(is_download_tracking_enabled(), expected)
+
+    @patch('supabase_client._get_client')
+    def test_non_production_downloads_never_reach_supabase(self, get_client):
+        for environment in ({}, {'VERCEL_ENV': 'preview'}, {'APP_ENV': 'development'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_download(
+                    session_id='session-1', subject='Algorithms', semester='3', section='A',
+                    assignment_number='1', teacher_name='Teacher', student_name='Student',
+                    registration_number='1234567', department='cs',
+                )
+
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_vercel_production_downloads_still_insert(self, get_client):
+        with patch.dict(os.environ, {'VERCEL_ENV': 'production'}, clear=True):
+            track_download(
+                session_id='session-1', subject='Algorithms', semester='3', section='A',
+                assignment_number='1', teacher_name='Teacher', student_name='Student',
+                registration_number='1234567', department='cs',
+            )
+
+        get_client.assert_called_once()
+        get_client.return_value.table.assert_called_once_with('downloads')
+        get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class VisitTrackingEnvironmentTests(TestCase):
+    @patch('supabase_client._get_client')
+    def test_non_production_visits_never_reach_supabase(self, get_client):
+        environments = ({}, {'APP_ENV': 'development'},
+                        {'VERCEL_ENV': 'preview', 'APP_ENV': 'production'},
+                        {'VERCEL_ENV': 'development', 'APP_ENV': 'production'})
+        for environment in environments:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_visit('local-session', '/', None, 'desktop')
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_production_visits_still_insert(self, get_client):
+        for environment in ({'VERCEL_ENV': 'production'}, {'APP_ENV': 'production'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                get_client.reset_mock()
+                track_visit('visitor-session', '/assignment', None, 'mobile')
+                get_client.return_value.table.assert_called_once_with('page_visits')
+                get_client.return_value.table.return_value.insert.assert_called_once_with({
+                    'session_id': 'visitor-session', 'route': '/assignment',
+                    'referrer': None, 'device_type': 'mobile',
+                })
+                get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class GpaTrackingEnvironmentTests(TestCase):
+    @patch('supabase_client._get_client')
+    def test_non_production_gpa_calculations_never_reach_supabase(self, get_client):
+        environments = ({}, {'APP_ENV': 'development'},
+                        {'VERCEL_ENV': 'preview', 'APP_ENV': 'production'},
+                        {'VERCEL_ENV': 'development', 'APP_ENV': 'production'})
+        for environment in environments:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_gpa('grade', 5, 3.5)
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_production_gpa_calculations_still_insert(self, get_client):
+        for environment in ({'VERCEL_ENV': 'production'}, {'APP_ENV': 'production'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                get_client.reset_mock()
+                track_gpa('grade', 5, 3.5)
+                get_client.return_value.table.assert_called_once_with('gpa_calculations')
+                get_client.return_value.table.return_value.insert.assert_called_once_with({
+                    'mode': 'grade', 'courses_count': 5, 'calculated_gpa': 3.5,
+                })
+                get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class DownloadDistributionTests(TestCase):
+    def test_mixed_valid_and_null_values_keep_valid_counts(self):
+        downloads = [
+            {'subject': 'Algorithms', 'semester': '3'},
+            {'subject': None, 'semester': None},
+            {'subject': ' Algorithms ', 'semester': ' 3 '},
+            {'subject': 'Databases', 'semester': '4'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Algorithms', 'count': 2},
+            {'subject': 'Databases', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 3', 'count': 2},
+            {'semester': 'Semester 4', 'count': 1},
+        ])
+
+    def test_empty_and_whitespace_values_are_skipped(self):
+        downloads = [
+            {'subject': '', 'semester': ''},
+            {'subject': '   ', 'semester': '   '},
+            {'subject': 'Networks', 'semester': '5'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Networks', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 5', 'count': 1},
+        ])
+
+    def test_each_distribution_skips_invalid_values_independently(self):
+        downloads = [
+            {'subject': None, 'semester': '3'},
+            {'subject': 'Algorithms', 'semester': None},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Algorithms', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 3', 'count': 1},
+        ])
+
+    def test_only_valid_values_are_counted_as_before(self):
+        downloads = [
+            {'subject': 'Databases', 'semester': '4'},
+            {'subject': 'Databases', 'semester': '4'},
+            {'subject': 'Networks', 'semester': '5'},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [
+            {'subject': 'Databases', 'count': 2},
+            {'subject': 'Networks', 'count': 1},
+        ])
+        self.assertEqual(get_semester_distribution(downloads), [
+            {'semester': 'Semester 4', 'count': 2},
+            {'semester': 'Semester 5', 'count': 1},
+        ])
+
+    def test_only_null_or_empty_values_return_empty_distributions(self):
+        downloads = [
+            {'subject': None, 'semester': None},
+            {'subject': '', 'semester': ''},
+            {'subject': '   ', 'semester': '   '},
+            {},
+        ]
+
+        self.assertEqual(get_subject_distribution(downloads), [])
+        self.assertEqual(get_semester_distribution(downloads), [])

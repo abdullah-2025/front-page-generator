@@ -1,5 +1,21 @@
 # Backend feedback setup
 
+## Task cover pages
+
+Rebuild the single-student template with `python3 backend/create_task_template.py`
+from the repository root. `POST /api/generate/task` accepts the existing
+single-student cover fields with `taskNumber` (1–10) instead of
+`assignmentNumber`. It returns `<registration>_Task_<number>.docx`, uses `03`
+marks, and adds exactly one `(Lab)` suffix to the subject.
+
+Before deploying Task generation, apply
+`supabase/migrations/20261019130000_add_task_download_document_type.sql` after
+the existing download-type migration. Task numbers are stored in the existing
+`downloads.assignment_number` column with `document_type = 'task'`.
+Run `supabase/tests/download_document_type.sql` against a local/test database
+to check the supported types and the historical assignment default. Database
+fixture changes roll back.
+
 ## Local environment
 
 Create `backend/.env` from `backend/.env.example` and replace every placeholder.
@@ -14,6 +30,33 @@ changing hosted environment variables.
 
 For hosted deployments, configure the backend and frontend environments
 separately using the exact names in their respective `.env.example` files.
+
+## Production-only visit, GPA, and download tracking
+
+Document generation and GPA calculations work in every environment, but inserts into
+Supabase `downloads`, `page_visits`, and `gpa_calculations` are production-only. Both unique
+visitor and page-view counts use `page_visits`. The backend determines the
+environment at request time using these rules:
+
+- On Vercel, `VERCEL_ENV=production` enables visit, GPA, and download tracking.
+- Vercel `preview` and `development` deployments do not track these events.
+- Outside Vercel, `APP_ENV=production` enables tracking. Missing, development,
+  or unrecognised values keep tracking disabled.
+- `VERCEL_ENV` takes precedence over `APP_ENV`, so a preview cannot be made to
+  write analytics by an inherited `APP_ENV=production` value.
+
+Vercel provides `VERCEL_ENV` at build and runtime with `production`, `preview`,
+or `development` values. In the backend Vercel project, keep **Enable access to
+System Environment Variables** selected under Settings → Environment Variables.
+If system variables are intentionally disabled, set `APP_ENV=production` only
+for the Production environment and leave it unset for Preview and Development.
+
+The repository `start.sh` explicitly runs the backend with development values,
+so local visits, GPA calculations, and downloads never write those analytics even when local Supabase
+credentials point at the production project. The frontend also skips visit and GPA tracking requests
+in development and on localhost or loopback hosts, including when a local frontend
+points at the production API or serves a production build. Tracking is non-blocking:
+generation and download behavior does not depend on Supabase availability.
 
 Apply `supabase/migrations/20261010120000_feedback_stats_and_rate_limit.sql`
 after the feedback table migration and **before deploying this backend**. It
