@@ -39,7 +39,9 @@ if [ -f .env ]; then
     source .env
     set +a
 fi
-PORT="$BACKEND_PORT" python3 app.py &
+# Force the local launcher into development mode even if production variables
+# were previously pulled into the shell or backend/.env.
+VERCEL_ENV=development APP_ENV=development PORT="$BACKEND_PORT" python3 app.py &
 BACKEND_PID=$!
 
 cd ..
