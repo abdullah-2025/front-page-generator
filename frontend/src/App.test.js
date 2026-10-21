@@ -251,6 +251,7 @@ test('project form submits ordered members to the project endpoint', async () =>
 test('task form has one student and keeps the existing number limits', () => {
   render(<TaskPage />);
   expect(screen.getByRole('heading', { name: 'Lab Task Cover Page' })).toBeInTheDocument();
+  expect(screen.getByText('Create lab task cover page in seconds.')).toBeInTheDocument();
   expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
   expect(screen.getAllByLabelText('Registration Number')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();

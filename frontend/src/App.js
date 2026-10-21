@@ -621,7 +621,7 @@ function CoverPageForm({ type }) {
 
     } catch (error) {
       console.error('Error generating cover:', error);
-      alert(`Failed to generate ${type} cover page. Please try again.`);
+      alert(`Failed to generate ${coverType.label.toLowerCase()} cover page. Please try again.`);
     } finally {
       setLoading(false);
     }
@@ -638,7 +638,7 @@ function CoverPageForm({ type }) {
         <div className="header-section">
           <img src={logo} alt="SZABIST Logo" className="app-logo" />
           <h1>{coverType.label} Cover Page</h1>
-          <p className="subtitle">Create {type} cover page in seconds.</p>
+          <p className="subtitle">Create {coverType.label.toLowerCase()} cover page in seconds.</p>
         </div>
         <form onSubmit={handleSubmit}>
           {isProject ? (
