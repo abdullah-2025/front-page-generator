@@ -179,6 +179,56 @@ export function FeedbackFormContent({
           </div>
         </div>
 
+        {/* Optional User info */}
+        <div className="feedback-inputs-row">
+          <div className="feedback-field-group">
+            <label htmlFor="feedback-name-input" className="feedback-field-label">
+              <span>Your Name</span>
+              <span className="feedback-label-hint">Optional</span>
+            </label>
+            <input
+              id="feedback-name-input"
+              type="text"
+              className="feedback-text-input"
+              placeholder="e.g. Ali (or leave blank)"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value.slice(0, 100))}
+            />
+          </div>
+
+          <div className="feedback-field-group">
+            <label htmlFor="feedback-email-input" className="feedback-field-label">
+              <span>Email Address</span>
+              <span className="feedback-label-hint">Optional</span>
+            </label>
+            <input
+              id="feedback-email-input"
+              type="email"
+              className="feedback-text-input"
+              placeholder="e.g. student@szabist.pk"
+              value={userEmail}
+              onChange={(e) => setUserEmail(e.target.value.slice(0, 150))}
+            />
+          </div>
+        </div>
+
+        {/* Feedback Message */}
+        <div className="feedback-field-group">
+          <label htmlFor="feedback-message-input" className="feedback-field-label">
+            <span>Your Feedback & Suggestions <strong style={{ color: '#ef4444' }}>*</strong></span>
+            <span className="feedback-chars-count">{message.length} / 2000</span>
+          </label>
+          <textarea
+            id="feedback-message-input"
+            className="feedback-textarea"
+            placeholder="Tell us what you like, what needs improvement, or suggestions for new features…"
+            value={message}
+            onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
+            required
+            rows={4}
+          />
+        </div>
+
         {/* Star Rating */}
         <div className="feedback-field-group">
           <label className="feedback-field-label">
@@ -223,56 +273,6 @@ export function FeedbackFormContent({
             <div className="feedback-star-caption">
               {activeRating ? RATING_CAPTIONS[activeRating] : 'Select a rating'}
             </div>
-          </div>
-        </div>
-
-        {/* Feedback Message */}
-        <div className="feedback-field-group">
-          <label htmlFor="feedback-message-input" className="feedback-field-label">
-            <span>Your Feedback & Suggestions <strong style={{ color: '#ef4444' }}>*</strong></span>
-            <span className="feedback-chars-count">{message.length} / 2000</span>
-          </label>
-          <textarea
-            id="feedback-message-input"
-            className="feedback-textarea"
-            placeholder="Tell us what you like, what needs improvement, or suggestions for new features…"
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
-            required
-            rows={4}
-          />
-        </div>
-
-        {/* Optional User info */}
-        <div className="feedback-inputs-row">
-          <div className="feedback-field-group">
-            <label htmlFor="feedback-name-input" className="feedback-field-label">
-              <span>Your Name</span>
-              <span className="feedback-label-hint">Optional</span>
-            </label>
-            <input
-              id="feedback-name-input"
-              type="text"
-              className="feedback-text-input"
-              placeholder="e.g. Ali (or leave blank)"
-              value={userName}
-              onChange={(e) => setUserName(e.target.value.slice(0, 100))}
-            />
-          </div>
-
-          <div className="feedback-field-group">
-            <label htmlFor="feedback-email-input" className="feedback-field-label">
-              <span>Email Address</span>
-              <span className="feedback-label-hint">Optional</span>
-            </label>
-            <input
-              id="feedback-email-input"
-              type="email"
-              className="feedback-text-input"
-              placeholder="e.g. student@szabist.pk"
-              value={userEmail}
-              onChange={(e) => setUserEmail(e.target.value.slice(0, 150))}
-            />
           </div>
         </div>
       </div>
