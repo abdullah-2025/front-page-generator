@@ -34,6 +34,19 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByRole('button', { name: /submit feedback/i })).toBeInTheDocument();
   });
 
+  test('keeps the form body and actions in separate responsive regions', () => {
+    const { container } = render(
+      <FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="general" />
+    );
+
+    const form = container.querySelector('.feedback-modal-form');
+    expect(form).toBeInTheDocument();
+    expect(form.querySelector('.feedback-modal-body')).toBeInTheDocument();
+    expect(form.querySelector('.feedback-modal-footer')).toContainElement(
+      screen.getByRole('button', { name: /submit feedback/i })
+    );
+  });
+
   test('submits project cover page feedback under the project category', async () => {
     feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="project_cover" />);

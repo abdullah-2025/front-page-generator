@@ -141,7 +141,7 @@ export function FeedbackFormContent({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form className="feedback-modal-form" onSubmit={handleSubmit} noValidate>
       <div className="feedback-modal-body">
         {errorMessage && (
           <div className="feedback-error-banner" role="alert">
