@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 from unittest import TestCase
@@ -10,7 +11,7 @@ from app import app
 from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
     get_document_type_distribution, get_downloads_data, get_feedback_stats,
-    get_summary, track_download,
+    get_summary, is_download_tracking_enabled, track_download,
 )
 
 
@@ -104,6 +105,9 @@ class FeedbackTests(TestCase):
 
 
 class FeedbackStorageTests(TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {'VERCEL_ENV': 'production'}))
+
     def test_plain_language_is_preserved(self):
         for message in ['The CSRF token failed', 'Where do I reset my password?',
                         'The secret to success', 'service_role permissions failed']:
@@ -214,7 +218,6 @@ class FeedbackStorageTests(TestCase):
             {'department': 'se', 'label': 'Software Engineering', 'count': 1},
             {'department': 'ai', 'label': 'Artificial Intelligence', 'count': 2},
         ])
-
     @patch('supabase_client._get_client')
     def test_downloads_are_fetched_in_pages_without_a_hundred_row_cap(self, get_client):
         client = get_client.return_value
@@ -262,3 +265,48 @@ class FeedbackStorageTests(TestCase):
         self.assertEqual(name, 'consume_feedback_attempt')
         self.assertEqual(len(args['client_key']), 64)
         self.assertNotIn('192.0.2.1', args['client_key'])
+
+
+class DownloadTrackingEnvironmentTests(TestCase):
+    def test_environment_detection_is_safe_by_default(self):
+        cases = (
+            ({}, False),
+            ({'APP_ENV': 'development'}, False),
+            ({'APP_ENV': 'production'}, True),
+            ({'VERCEL_ENV': 'preview', 'APP_ENV': 'production'}, False),
+            ({'VERCEL_ENV': 'development', 'APP_ENV': 'production'}, False),
+            ({'VERCEL_ENV': 'production', 'APP_ENV': 'development'}, True),
+        )
+
+        for environment, expected in cases:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                self.assertEqual(is_download_tracking_enabled(), expected)
+
+    @patch('supabase_client._get_client')
+    def test_non_production_downloads_never_reach_supabase(self, get_client):
+        for environment in ({}, {'VERCEL_ENV': 'preview'}, {'APP_ENV': 'development'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_download(
+                    session_id='session-1', subject='Algorithms', semester='3', section='A',
+                    assignment_number='1', teacher_name='Teacher', student_name='Student',
+                    registration_number='1234567', department='cs',
+                )
+
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_vercel_production_downloads_still_insert(self, get_client):
+        with patch.dict(os.environ, {'VERCEL_ENV': 'production'}, clear=True):
+            track_download(
+                session_id='session-1', subject='Algorithms', semester='3', section='A',
+                assignment_number='1', teacher_name='Teacher', student_name='Student',
+                registration_number='1234567', department='cs',
+            )
+
+        get_client.assert_called_once()
+        get_client.return_value.table.assert_called_once_with('downloads')
+        get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()

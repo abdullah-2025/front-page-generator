@@ -11,6 +11,8 @@ Environment variables required:
   SUPABASE_URL              — e.g. https://xxxx.supabase.co
   SUPABASE_SERVICE_ROLE_KEY — the secret service-role key (NEVER expose to frontend)
   ADMIN_EMAIL               — the single admin email address
+
+Download tracking is enabled only when VERCEL_ENV or APP_ENV is "production".
 """
 
 import os
@@ -131,6 +133,14 @@ def _is_missing_department_column(error: Exception) -> bool:
 
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
 
+def is_download_tracking_enabled() -> bool:
+    """Enable download inserts only in a confirmed production environment."""
+    vercel_environment = os.environ.get("VERCEL_ENV", "").strip().lower()
+    if vercel_environment:
+        return vercel_environment == "production"
+
+    return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+
 def track_visit(session_id: str, route: str, referrer: str | None,
                 device_type: str | None) -> None:
     client = _get_client()
@@ -184,6 +194,9 @@ def track_download(session_id: str | None, subject: str | None,
                    registration_number: str | None,
                    department: str | None = None,
                    document_type: str = "assignment") -> None:
+    if not is_download_tracking_enabled():
+        return
+
     client = _get_client()
     if not client:
         return
