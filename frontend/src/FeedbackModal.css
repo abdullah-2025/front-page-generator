@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 24px;
   box-sizing: border-box;
   height: 100vh;
   height: 100dvh;
@@ -29,8 +29,8 @@
 .feedback-modal-card {
   position: relative;
   width: min(560px, 100%);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -68,7 +68,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 24px 28px 18px;
+  padding: 18px 22px 14px;
   border-bottom: 1px solid #f1f5f9;
   background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
 }
@@ -83,8 +83,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 14px;
   background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
   color: #fbbf24;
@@ -134,13 +134,13 @@ button.feedback-close-btn:focus-visible {
 .feedback-modal-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 20px 28px;
+  padding: 14px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
 }
 
 /* Feature Selector */
@@ -167,22 +167,22 @@ button.feedback-close-btn:focus-visible {
 
 .feedback-feature-pills {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr;
+  gap: 8px;
 }
 
 .feedback-feature-pill {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   min-width: 0;
-  min-height: 112px;
+  min-height: 46px;
   margin: 0;
-  padding: 14px;
+  padding: 8px 10px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -223,8 +223,8 @@ button.feedback-close-btn:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: 9px;
   background: #f1f5f9;
@@ -237,9 +237,7 @@ button.feedback-close-btn:focus-visible {
 }
 
 .feedback-feature-check {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -247,6 +245,11 @@ button.feedback-close-btn:focus-visible {
   height: 16px;
   border: 1px solid #cbd5e1;
   border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.feedback-feature-name {
+  flex: 1;
 }
 
 .active .feedback-feature-check {
@@ -260,7 +263,7 @@ button.feedback-close-btn:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px;
+  padding: 10px;
   border-radius: 16px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -293,8 +296,8 @@ button.feedback-close-btn:focus-visible {
 }
 
 .feedback-star-icon {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   transition: fill 0.2s ease, stroke 0.2s ease;
 }
 
@@ -309,24 +312,24 @@ button.feedback-close-btn:focus-visible {
 }
 
 .feedback-star-caption {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 13px;
   font-weight: 600;
-  min-height: 20px;
+  min-height: 18px;
   color: #d97706;
 }
 
 /* Inputs */
 .feedback-textarea {
   width: 100%;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
   font-size: 14px;
   font-family: inherit;
   color: #0f172a;
   resize: vertical;
-  min-height: 96px;
+  min-height: 72px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -399,7 +402,7 @@ button.feedback-close-btn:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  padding: 18px 28px 24px;
+  padding: 12px 22px 16px;
   border-top: 1px solid #f1f5f9;
   background: #ffffff;
 }
@@ -664,25 +667,26 @@ button.feedback-cancel-btn:focus-visible {
 
 @media (max-width: 640px) {
   .feedback-modal-backdrop {
-    padding: clamp(12px, 4vw, 18px);
+    padding: 16px;
   }
   .feedback-modal-card {
     width: min(440px, 100%);
-    max-height: min(620px, 100%);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     border-radius: 20px;
   }
   .feedback-inputs-row {
     grid-template-columns: 1fr;
   }
   .feedback-modal-header {
-    padding: 18px 18px 14px;
+    padding: 12px 14px 10px;
   }
   .feedback-modal-body {
-    padding: 16px 18px;
-    gap: 16px;
+    padding: 10px 14px;
+    gap: 10px;
   }
   .feedback-modal-footer {
-    padding: 14px 18px 18px;
+    padding: 10px 14px 12px;
   }
   .floating-feedback-trigger {
     bottom: 18px;
@@ -703,21 +707,12 @@ button.feedback-cancel-btn:focus-visible {
 }
 
 @media (max-height: 600px) {
-  .feedback-modal-backdrop {
-    align-items: flex-start;
-    padding-block: 8px;
-  }
-
-  .feedback-modal-card {
-    max-height: 100%;
-  }
-
   .feedback-modal-header {
-    padding-block: 14px 10px;
+    padding-block: 10px 8px;
   }
 
   .feedback-modal-footer {
-    padding-block: 12px;
+    padding-block: 10px;
   }
 }
 
@@ -730,27 +725,6 @@ button.feedback-cancel-btn:focus-visible {
   .feedback-home-banner-btn:hover:not(:disabled),
   .floating-feedback-trigger:hover:not(:disabled) {
     transform: none;
-  }
-}
-
-@media (max-width: 480px) {
-  .feedback-feature-pills {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .feedback-feature-pill {
-    flex-direction: row;
-    align-items: center;
-    min-height: 58px;
-    gap: 12px;
-    padding: 12px 14px;
-  }
-  .feedback-feature-name {
-    flex: 1;
-  }
-  .feedback-feature-check {
-    position: static;
-    flex-shrink: 0;
   }
 }
 
