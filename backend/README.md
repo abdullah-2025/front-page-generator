@@ -31,6 +31,30 @@ changing hosted environment variables.
 For hosted deployments, configure the backend and frontend environments
 separately using the exact names in their respective `.env.example` files.
 
+## Production-only download tracking
+
+Generated documents are available in every environment, but inserts into the
+Supabase `downloads` table are production-only. The backend determines the
+environment at request time using these rules:
+
+- On Vercel, `VERCEL_ENV=production` enables download tracking.
+- Vercel `preview` and `development` deployments do not track downloads.
+- Outside Vercel, `APP_ENV=production` enables tracking. Missing, development,
+  or unrecognised values keep tracking disabled.
+- `VERCEL_ENV` takes precedence over `APP_ENV`, so a preview cannot be made to
+  write analytics by an inherited `APP_ENV=production` value.
+
+Vercel provides `VERCEL_ENV` at build and runtime with `production`, `preview`,
+or `development` values. In the backend Vercel project, keep **Enable access to
+System Environment Variables** selected under Settings → Environment Variables.
+If system variables are intentionally disabled, set `APP_ENV=production` only
+for the Production environment and leave it unset for Preview and Development.
+
+The repository `start.sh` explicitly runs the backend with development values,
+so local downloads never write download analytics even when local Supabase
+credentials point at the production project. Tracking is also non-blocking:
+generation and download behavior does not depend on Supabase availability.
+
 Apply `supabase/migrations/20261010120000_feedback_stats_and_rate_limit.sql`
 after the feedback table migration and **before deploying this backend**. It
 adds service-role-only RPCs for full-table statistics and shared rate limiting,
