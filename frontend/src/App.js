@@ -5,7 +5,7 @@ import logo from './szabist-new-logo.png';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 import { trackVisit, trackGpa } from './trackingApi';
-import { getSessionId } from './sessionId';
+import { getSessionId, hasExistingVisitorMarker } from './sessionId';
 import { supabase } from './supabaseClient';
 import { getApiUrl, getAdminEmail } from './env';
 import AdminLogin from './AdminLogin';
@@ -14,6 +14,13 @@ import FeedbackModal from './FeedbackModal';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
 import DownloadSuccessModal from './DownloadSuccessModal';
+import WhatsNewModal from './WhatsNewModal';
+import {
+  WHATS_NEW_ANNOUNCEMENT,
+  WHATS_NEW_DELAY_MS,
+  hasSeenWhatsNew,
+  markWhatsNewSeen,
+} from './whatsNewConfig';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -289,8 +296,46 @@ function GpaCalculatorPage() {
 function MainScreen() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
+  const [isWhatsNewEligible] = useState(
+    () => hasExistingVisitorMarker() && !hasSeenWhatsNew()
+  );
+  const announcementPresentedRef = useRef(false);
+  const featureGridRef = useRef(null);
+  const projectCardRef = useRef(null);
+
+  useEffect(() => {
+    if (!isWhatsNewEligible || isFeedbackOpen || announcementPresentedRef.current) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      announcementPresentedRef.current = true;
+      setIsWhatsNewOpen(true);
+    }, WHATS_NEW_DELAY_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [isFeedbackOpen, isWhatsNewEligible]);
 
   useEffect(() => { trackVisit('/'); }, []);
+
+  const dismissWhatsNew = () => {
+    markWhatsNewSeen();
+    setIsWhatsNewOpen(false);
+  };
+
+  const exploreWhatsNew = () => {
+    markWhatsNewSeen();
+    setIsWhatsNewOpen(false);
+    window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      featureGridRef.current?.scrollIntoView?.({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      projectCardRef.current?.focus();
+    });
+  };
 
   return (
     <main className="main-screen">
@@ -301,7 +346,7 @@ function MainScreen() {
         <p className="subtitle">Create assignment, project, and task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
       </section>
 
-      <div className="feature-grid" aria-label="Available tools">
+      <div ref={featureGridRef} className="feature-grid" aria-label="Available tools">
         <button type="button" className="feature-card assignment-card" onClick={() => navigate('/assignment')}>
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
@@ -310,7 +355,7 @@ function MainScreen() {
           <span className="feature-card-arrow" aria-hidden="true">→</span>
         </button>
 
-        <button type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
+        <button ref={projectCardRef} type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
           <span className="feature-icon assignment-icon" aria-hidden="true">
             <span />
           </span>
@@ -389,6 +434,12 @@ function MainScreen() {
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}
         defaultFeature="general"
+      />
+      <WhatsNewModal
+        isOpen={isWhatsNewOpen}
+        announcement={WHATS_NEW_ANNOUNCEMENT}
+        onDismiss={dismissWhatsNew}
+        onExplore={exploreWhatsNew}
       />
     </main>
   );

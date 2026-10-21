@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 jest.mock('axios', () => ({ post: jest.fn() }));
 jest.mock('./trackingApi', () => ({ trackVisit: jest.fn(), trackGpa: jest.fn() }));
@@ -20,6 +20,8 @@ import App, { AssignmentPage, ProjectPage, TaskPage } from './App';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 
@@ -29,6 +31,35 @@ test('renders the main screen feature cards', () => {
   expect(screen.getByRole('button', { name: /project cover page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /task cover page/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
+});
+
+test('shows the announcement to a returning visitor after a delay and remembers dismissal', () => {
+  jest.useFakeTimers();
+  localStorage.setItem('front_page_session_id', 'returning-visitor');
+
+  const firstVisit = render(<App />);
+  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
+  act(() => jest.advanceTimersByTime(1199));
+  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
+  act(() => jest.advanceTimersByTime(1));
+  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Maybe Later' }));
+  expect(localStorage.getItem('whats_new_seen_v1')).toBe('v1');
+  firstVisit.unmount();
+
+  render(<App />);
+  act(() => jest.advanceTimersByTime(1200));
+  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
+  jest.useRealTimers();
+});
+
+test('does not announce updates on a visitor’s first visit', () => {
+  jest.useFakeTimers();
+  render(<App />);
+  act(() => jest.advanceTimersByTime(1500));
+  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
+  jest.useRealTimers();
 });
 
 test('task card opens the task route', () => {
