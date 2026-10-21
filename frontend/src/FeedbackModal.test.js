@@ -31,7 +31,7 @@ describe('FeedbackModal Component', () => {
     expect(screen.getByLabelText(/your feedback & suggestions/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/e\.g\. ali/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/e\.g\. student@szabist\.pk/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /submit feedback/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^submit$/i })).toBeInTheDocument();
   });
 
   test('keeps the form body and actions in separate responsive regions', () => {
@@ -43,7 +43,7 @@ describe('FeedbackModal Component', () => {
     expect(form).toBeInTheDocument();
     expect(form.querySelector('.feedback-modal-body')).toBeInTheDocument();
     expect(form.querySelector('.feedback-modal-footer')).toContainElement(
-      screen.getByRole('button', { name: /submit feedback/i })
+      screen.getByRole('button', { name: /^submit$/i })
     );
   });
 
@@ -82,7 +82,7 @@ describe('FeedbackModal Component', () => {
     fireEvent.change(screen.getByPlaceholderText(/tell us what you like/i), {
       target: { value: 'The project cover page looks excellent.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
 
     await waitFor(() => expect(feedbackApi.submitUserFeedback).toHaveBeenCalledWith(
       expect.objectContaining({ feature: 'project_cover' })
@@ -92,7 +92,7 @@ describe('FeedbackModal Component', () => {
   test('shows validation message if rating is not selected', async () => {
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
 
-    const submitBtn = screen.getByRole('button', { name: /submit feedback/i });
+    const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/please select a rating/i)).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('FeedbackModal Component', () => {
     fireEvent.change(screen.getByLabelText(/your feedback & suggestions/i), {
       target: { value: 'The task cover page is helpful.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /submit feedback/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
     await waitFor(() => expect(feedbackApi.submitUserFeedback).toHaveBeenCalledWith(
       expect.objectContaining({ feature: 'task_cover' })
     ));
@@ -120,7 +120,7 @@ describe('FeedbackModal Component', () => {
     const fiveStars = screen.getByLabelText(/5 of 5 stars/i);
     fireEvent.click(fiveStars);
 
-    const submitBtn = screen.getByRole('button', { name: /submit feedback/i });
+    const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/please enter a feedback message/i)).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('FeedbackModal Component', () => {
     fireEvent.change(nameInput, { target: { value: 'Zubair' } });
 
     // Submit
-    const submitBtn = screen.getByRole('button', { name: /submit feedback/i });
+    const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -175,7 +175,7 @@ describe('FeedbackModal Component', () => {
     const messageInput = screen.getByPlaceholderText(/tell us what you like/i);
     fireEvent.change(messageInput, { target: { value: 'Good tool but needs dark mode.' } });
 
-    const submitBtn = screen.getByRole('button', { name: /submit feedback/i });
+    const submitBtn = screen.getByRole('button', { name: /^submit$/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

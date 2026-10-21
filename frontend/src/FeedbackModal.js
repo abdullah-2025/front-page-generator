@@ -299,7 +299,7 @@ export function FeedbackFormContent({
               <span>Submitting…</span>
             </>
           ) : (
-            <span>Submit Feedback</span>
+            <span>Submit</span>
           )}
         </button>
       </div>
