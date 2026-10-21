@@ -12,7 +12,7 @@ from supabase_client import (
     _sanitise_text, check_feedback_rate_limit, get_department_distribution,
     get_document_type_distribution, get_downloads_data, get_feedback_stats,
     get_semester_distribution, get_subject_distribution, get_summary,
-    is_download_tracking_enabled, track_download,
+    is_download_tracking_enabled, track_download, track_visit, track_gpa,
 )
 
 
@@ -311,6 +311,63 @@ class DownloadTrackingEnvironmentTests(TestCase):
         get_client.assert_called_once()
         get_client.return_value.table.assert_called_once_with('downloads')
         get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class VisitTrackingEnvironmentTests(TestCase):
+    @patch('supabase_client._get_client')
+    def test_non_production_visits_never_reach_supabase(self, get_client):
+        environments = ({}, {'APP_ENV': 'development'},
+                        {'VERCEL_ENV': 'preview', 'APP_ENV': 'production'},
+                        {'VERCEL_ENV': 'development', 'APP_ENV': 'production'})
+        for environment in environments:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_visit('local-session', '/', None, 'desktop')
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_production_visits_still_insert(self, get_client):
+        for environment in ({'VERCEL_ENV': 'production'}, {'APP_ENV': 'production'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                get_client.reset_mock()
+                track_visit('visitor-session', '/assignment', None, 'mobile')
+                get_client.return_value.table.assert_called_once_with('page_visits')
+                get_client.return_value.table.return_value.insert.assert_called_once_with({
+                    'session_id': 'visitor-session', 'route': '/assignment',
+                    'referrer': None, 'device_type': 'mobile',
+                })
+                get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
+
+
+class GpaTrackingEnvironmentTests(TestCase):
+    @patch('supabase_client._get_client')
+    def test_non_production_gpa_calculations_never_reach_supabase(self, get_client):
+        environments = ({}, {'APP_ENV': 'development'},
+                        {'VERCEL_ENV': 'preview', 'APP_ENV': 'production'},
+                        {'VERCEL_ENV': 'development', 'APP_ENV': 'production'})
+        for environment in environments:
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                track_gpa('grade', 5, 3.5)
+        get_client.assert_not_called()
+
+    @patch('supabase_client._get_client')
+    def test_production_gpa_calculations_still_insert(self, get_client):
+        for environment in ({'VERCEL_ENV': 'production'}, {'APP_ENV': 'production'}):
+            with self.subTest(environment=environment), patch.dict(
+                os.environ, environment, clear=True
+            ):
+                get_client.reset_mock()
+                track_gpa('grade', 5, 3.5)
+                get_client.return_value.table.assert_called_once_with('gpa_calculations')
+                get_client.return_value.table.return_value.insert.assert_called_once_with({
+                    'mode': 'grade', 'courses_count': 5, 'calculated_gpa': 3.5,
+                })
+                get_client.return_value.table.return_value.insert.return_value.execute.assert_called_once()
 
 
 class DownloadDistributionTests(TestCase):

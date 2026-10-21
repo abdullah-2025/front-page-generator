@@ -31,14 +31,15 @@ changing hosted environment variables.
 For hosted deployments, configure the backend and frontend environments
 separately using the exact names in their respective `.env.example` files.
 
-## Production-only download tracking
+## Production-only visit, GPA, and download tracking
 
-Generated documents are available in every environment, but inserts into the
-Supabase `downloads` table are production-only. The backend determines the
+Document generation and GPA calculations work in every environment, but inserts into
+Supabase `downloads`, `page_visits`, and `gpa_calculations` are production-only. Both unique
+visitor and page-view counts use `page_visits`. The backend determines the
 environment at request time using these rules:
 
-- On Vercel, `VERCEL_ENV=production` enables download tracking.
-- Vercel `preview` and `development` deployments do not track downloads.
+- On Vercel, `VERCEL_ENV=production` enables visit, GPA, and download tracking.
+- Vercel `preview` and `development` deployments do not track these events.
 - Outside Vercel, `APP_ENV=production` enables tracking. Missing, development,
   or unrecognised values keep tracking disabled.
 - `VERCEL_ENV` takes precedence over `APP_ENV`, so a preview cannot be made to
@@ -51,8 +52,10 @@ If system variables are intentionally disabled, set `APP_ENV=production` only
 for the Production environment and leave it unset for Preview and Development.
 
 The repository `start.sh` explicitly runs the backend with development values,
-so local downloads never write download analytics even when local Supabase
-credentials point at the production project. Tracking is also non-blocking:
+so local visits, GPA calculations, and downloads never write those analytics even when local Supabase
+credentials point at the production project. The frontend also skips visit and GPA tracking requests
+in development and on localhost or loopback hosts, including when a local frontend
+points at the production API or serves a production build. Tracking is non-blocking:
 generation and download behavior does not depend on Supabase availability.
 
 Apply `supabase/migrations/20261010120000_feedback_stats_and_rate_limit.sql`
