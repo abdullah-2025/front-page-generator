@@ -313,18 +313,33 @@ export default function FeedbackModal({
   defaultFeature = 'general',
 }) {
   useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const root = document.documentElement;
+    const previousScrollStyles = {
+      bodyOverflow: document.body.style.overflow,
+      bodyOverscrollBehavior: document.body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscrollBehavior: root.style.overscrollBehavior,
+    };
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
       }
     };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousScrollStyles.bodyOverflow;
+      document.body.style.overscrollBehavior = previousScrollStyles.bodyOverscrollBehavior;
+      root.style.overflow = previousScrollStyles.rootOverflow;
+      root.style.overscrollBehavior = previousScrollStyles.rootOverscrollBehavior;
     };
   }, [isOpen, onClose]);
 

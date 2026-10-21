@@ -47,6 +47,32 @@ describe('FeedbackModal Component', () => {
     );
   });
 
+  test('locks document scrolling while open and restores previous styles on close', () => {
+    document.body.style.overflow = 'auto';
+    document.body.style.overscrollBehavior = 'contain';
+    document.documentElement.style.overflow = 'scroll';
+    document.documentElement.style.overscrollBehavior = 'auto';
+
+    const { rerender } = render(<FeedbackModal isOpen={true} onClose={mockOnClose} />);
+
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.overscrollBehavior).toBe('none');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overscrollBehavior).toBe('none');
+
+    rerender(<FeedbackModal isOpen={false} onClose={mockOnClose} />);
+
+    expect(document.body.style.overflow).toBe('auto');
+    expect(document.body.style.overscrollBehavior).toBe('contain');
+    expect(document.documentElement.style.overflow).toBe('scroll');
+    expect(document.documentElement.style.overscrollBehavior).toBe('auto');
+
+    document.body.style.overflow = '';
+    document.body.style.overscrollBehavior = '';
+    document.documentElement.style.overflow = '';
+    document.documentElement.style.overscrollBehavior = '';
+  });
+
   test('submits project cover page feedback under the project category', async () => {
     feedbackApi.submitUserFeedback.mockResolvedValueOnce({ ok: true });
     render(<FeedbackModal isOpen={true} onClose={mockOnClose} defaultFeature="project_cover" />);
