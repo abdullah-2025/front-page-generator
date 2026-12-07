@@ -221,10 +221,6 @@ export default function HomePage() {
               {HERO_SHEETS.map((sheet) => (
                 <HeroSheet sheet={sheet} key={sheet.id} />
               ))}
-              <div className="home-gpa-slip">
-                <span>Semester GPA</span>
-                <strong>3.47</strong>
-              </div>
             </div>
           </div>
         </div>

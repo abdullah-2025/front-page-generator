@@ -305,34 +305,6 @@ body.home-body {
   font-weight: 600;
 }
 
-.home-gpa-slip {
-  position: absolute;
-  top: 390px;
-  left: 470px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 24px 16px 20px;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 16px 36px rgba(8, 15, 51, 0.3);
-}
-
-.home-gpa-slip span {
-  color: var(--home-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.home-gpa-slip strong {
-  color: var(--home-ink);
-  font-family: var(--home-display);
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 40px;
-  letter-spacing: -0.36px;
-}
-
 /* ---------- Tools ---------- */
 
 .home-tools {
