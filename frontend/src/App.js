@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
 import './App.css';
@@ -14,6 +14,7 @@ import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
 import DownloadSuccessModal from './DownloadSuccessModal';
 import HomePage from './HomePage';
+import BackButton from './BackButton';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -116,12 +117,6 @@ function GpaCalculatorPage() {
     setGpaError('');
   };
 
-  const navigate = useNavigate();
-
-  const goBackToGenerator = () => {
-    navigate('/');
-  };
-
   const renderGradingScale = (className = 'gpa-scale-panel') => (
     <div className={className}>
       <h3>Grading Scale</h3>
@@ -149,15 +144,10 @@ function GpaCalculatorPage() {
   );
 
   return (
-    <main className="gpa-page">
+    <main className="gpa-page has-page-back-button">
+      <BackButton />
       <section className="gpa-hero">
         <div>
-          <div className="gpa-hero-actions">
-            <button type="button" className="gpa-back-button" onClick={goBackToGenerator}>
-              <span aria-hidden="true">←</span>
-              <span>Back</span>
-            </button>
-          </div>
           <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
           <p className="gpa-eyebrow">SZABIST grade scale</p>
           <h1>SZABIST GPA Calculator</h1>
@@ -295,7 +285,6 @@ const COVER_PAGE_TYPES = {
 function CoverPageForm({ type }) {
   const isProject = type === 'project';
   const coverType = COVER_PAGE_TYPES[type];
-  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
     regNumber: '',
@@ -469,12 +458,9 @@ function CoverPageForm({ type }) {
 
   return (
     <>
-      <button type="button" className="gpa-back-button assignment-back-button" onClick={() => navigate('/')}>
-          <span aria-hidden="true">←</span>
-          <span>Back</span>
-      </button>
+      <BackButton />
 
-      <div className="container">
+      <div className="container has-page-back-button">
         <div className="header-section">
           <img src={logo} alt="SZABIST Logo" className="app-logo" />
           <h1>{coverType.label} Cover Page</h1>

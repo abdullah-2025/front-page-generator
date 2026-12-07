@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import logo from './szabist-new-logo.png';
 import { FeedbackFormContent } from './FeedbackModal';
 import { trackVisit } from './trackingApi';
+import BackButton from './BackButton';
 
 export default function FeedbackPage() {
   const navigate = useNavigate();
@@ -12,17 +13,8 @@ export default function FeedbackPage() {
   }, []);
 
   return (
-    <main className="feedback-standalone-page">
-      <div className="gpa-hero-actions" style={{ width: '100%', marginBottom: 16 }}>
-        <button
-          type="button"
-          className="gpa-back-button"
-          onClick={() => navigate('/')}
-        >
-          <span aria-hidden="true">←</span>
-          <span>Back to Home</span>
-        </button>
-      </div>
+    <main className="feedback-standalone-page has-page-back-button">
+      <BackButton />
 
       <header className="main-screen-header" style={{ marginBottom: 16 }}>
         <img src={logo} alt="SZABIST Logo" className="gpa-logo" />

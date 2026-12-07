@@ -85,13 +85,6 @@ body {
   font-size: 16px;
 }
 
-.assignment-back-button {
-  position: fixed;
-  top: 24px;
-  left: 24px;
-  z-index: 10;
-}
-
 .gpa-launcher {
   position: fixed;
   top: 50%;
@@ -125,33 +118,6 @@ body {
   align-items: end;
   gap: 28px;
   margin-bottom: 24px;
-}
-
-.gpa-hero-actions {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 14px;
-}
-
-.gpa-back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.gpa-back-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
-  transform: translateY(-2px);
 }
 
 .gpa-logo {
@@ -803,11 +769,6 @@ button:disabled {
     padding: 24px 14px;
     max-width: 100%;
     overflow-x: hidden;
-  }
-
-  .assignment-back-button {
-    top: 16px;
-    left: 16px;
   }
 
   .gpa-launcher {
