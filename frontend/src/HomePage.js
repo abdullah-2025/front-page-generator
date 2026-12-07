@@ -274,7 +274,7 @@ export default function HomePage() {
       </main>
 
       <footer className="home-footer">
-        <p className="home-footer-name">Built by Abdullah Khan, Software Engineer</p>
+        <p className="home-footer-name">Built with <span role="img" aria-label="love">❤️</span> by Abdullah Khan · Full-Stack Developer</p>
         <nav className="home-footer-social" aria-label="Connect with the developer">
           {SOCIAL_LINKS.map((link) => {
             const isExternal = link.href.startsWith('http');
