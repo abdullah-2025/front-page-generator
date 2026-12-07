@@ -259,7 +259,7 @@ export default function HomePage() {
           <div className="home-feedback-band">
             <div className="home-feedback-text">
               <h2 id="home-feedback-heading">Something missing or broken?</h2>
-              <p>Tell Abdullah what to fix or what tool to build next.</p>
+              <p>Share what to fix or what tool to build next.</p>
             </div>
             <button
               type="button"
