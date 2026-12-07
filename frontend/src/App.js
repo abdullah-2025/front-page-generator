@@ -10,10 +10,10 @@ import { supabase } from './supabaseClient';
 import { getApiUrl, getAdminEmail } from './env';
 import AdminLogin from './AdminLogin';
 import AdminDashboard from './AdminDashboard';
-import FeedbackModal from './FeedbackModal';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
 import DownloadSuccessModal from './DownloadSuccessModal';
+import HomePage from './HomePage';
 
 const createEmptyCourse = (id) => ({
   id,
@@ -282,114 +282,6 @@ function GpaCalculatorPage() {
           {renderGradingScale('gpa-scale-panel gpa-sidebar-scale-panel')}
         </aside>
       </section>
-    </main>
-  );
-}
-
-function MainScreen() {
-  const navigate = useNavigate();
-  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-
-  useEffect(() => { trackVisit('/'); }, []);
-
-  return (
-    <main className="main-screen">
-      <section className="main-screen-header">
-        <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
-        <p className="main-screen-eyebrow">For SZABIST students</p>
-        <h1>Cover pages and GPA calculation, made simple</h1>
-        <p className="subtitle">Create assignment, project, and lab task cover pages in Word or calculate your semester GPA using the SZABIST grading scale.</p>
-      </section>
-
-      <div className="feature-grid" aria-label="Available tools">
-        <button type="button" className="feature-card assignment-card" onClick={() => navigate('/assignment')}>
-          <span className="feature-icon assignment-icon" aria-hidden="true">
-            <span />
-          </span>
-          <span className="feature-card-name">Assignment Cover Page Generator</span>
-          <span className="feature-card-arrow" aria-hidden="true">→</span>
-        </button>
-
-        <button type="button" className="feature-card project-card" onClick={() => navigate('/project')}>
-          <span className="feature-icon assignment-icon" aria-hidden="true">
-            <span />
-          </span>
-          <span className="feature-card-name">Project Cover Page Generator</span>
-          <span className="feature-card-arrow" aria-hidden="true">→</span>
-        </button>
-
-        <button type="button" className="feature-card task-card" onClick={() => navigate('/task')}>
-          <span className="feature-icon assignment-icon" aria-hidden="true">
-            <span />
-          </span>
-          <span className="feature-card-name">Lab Task Cover Page Generator</span>
-          <span className="feature-card-arrow" aria-hidden="true">→</span>
-        </button>
-
-        <button type="button" className="feature-card gpa-card" onClick={() => navigate('/gpa')}>
-          <span className="feature-icon gpa-icon" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className="feature-card-name">GPA Calculator</span>
-          <span className="feature-card-arrow" aria-hidden="true">→</span>
-        </button>
-      </div>
-
-      <div className="feedback-home-banner">
-        <div className="feedback-home-banner-content">
-          <div className="feedback-home-banner-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-          </div>
-          <div className="feedback-home-banner-text">
-            <strong>Help improve these tools</strong>
-            <span>Have a suggestion or found an issue? Share your feedback.</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="feedback-home-banner-btn"
-          onClick={() => setIsFeedbackOpen(true)}
-          aria-haspopup="dialog"
-        >
-          <span>Share Feedback</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
-
-      <footer className="main-screen-footer">
-        <p className="developer-credit">
-          Designed, developed, and maintained by <strong>Abdullah Khan</strong>
-        </p>
-        <p className="developer-role">Software Engineer</p>
-        <nav className="developer-links" aria-label="Connect with the developer">
-          <a href="https://www.linkedin.com/in/abdullah-ak2025/" target="_blank" rel="noopener noreferrer" aria-label="Abdullah Khan on LinkedIn" title="LinkedIn">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 2H3.55A1.55 1.55 0 0 0 2 3.55v16.9A1.55 1.55 0 0 0 3.55 22h16.9A1.55 1.55 0 0 0 22 20.45V3.55A1.55 1.55 0 0 0 20.45 2ZM8.2 18.75H5.1V9.2h3.1v9.55ZM6.65 7.9a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Zm12.1 10.85h-3.1V14.1c0-1.11-.02-2.54-1.55-2.54-1.55 0-1.79 1.21-1.79 2.46v4.73h-3.1V9.2h2.98v1.3h.04c.42-.78 1.43-1.6 2.94-1.6 3.14 0 3.58 2.07 3.58 4.76v5.09Z"/></svg>
-          </a>
-          <a href="https://github.com/abdullah-2025" target="_blank" rel="noopener noreferrer" aria-label="Abdullah Khan on GitHub" title="GitHub">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.87c-2.77.6-3.35-1.18-3.35-1.18-.45-1.15-1.1-1.46-1.1-1.46-.9-.62.07-.61.07-.61 1 .07 1.52 1.03 1.52 1.03.89 1.52 2.33 1.08 2.9.82.09-.64.35-1.08.64-1.33-2.21-.25-4.54-1.1-4.54-4.94 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.72c.85 0 1.7.11 2.5.34 1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.33 4.69-4.55 4.94.36.31.68.92.68 1.86v2.84c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
-          </a>
-          <a href="https://iam-abdullah.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Visit Abdullah Khan's website" title="Personal Website">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          </a>
-          <a href="mailto:abdulllah.develop@gmail.com" aria-label="Email Abdullah Khan at abdulllah.develop@gmail.com" title="Email">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
-          </a>
-          <a href="https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Cover%20Page%20Generator." target="_blank" rel="noopener noreferrer" aria-label="Chat with Abdullah Khan on WhatsApp" title="WhatsApp">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2A9.93 9.93 0 0 0 3.5 17.06L2 22l5.08-1.45A9.99 9.99 0 1 0 12.04 2Zm0 18.17a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.02.86.9-2.94-.2-.31a8.17 8.17 0 1 1 6.8 3.71Zm4.5-6.14c-.25-.13-1.47-.73-1.7-.81-.23-.08-.4-.13-.57.13-.17.25-.65.81-.8.98-.15.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.24-.74-.65-1.24-1.45-1.39-1.7-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.44.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.44-.06-.12-.57-1.37-.78-1.88-.2-.49-.4-.42-.57-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08s.9 2.42 1.02 2.59c.12.17 1.76 2.69 4.28 3.77.6.26 1.07.41 1.44.53.6.19 1.15.16 1.59.1.48-.07 1.47-.6 1.68-1.19.21-.59.21-1.1.15-1.19-.06-.1-.23-.16-.48-.29Z"/></svg>
-          </a>
-        </nav>
-        <p className="developer-disclaimer">Not an official SZABIST service.</p>
-      </footer>
-
-      <FeedbackModal
-        isOpen={isFeedbackOpen}
-        onClose={() => setIsFeedbackOpen(false)}
-        defaultFeature="general"
-      />
     </main>
   );
 }
@@ -930,7 +822,7 @@ function App() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<MainScreen />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/assignment" element={<AssignmentPage />} />
         <Route path="/project" element={<ProjectPage />} />
         <Route path="/task" element={<TaskPage />} />

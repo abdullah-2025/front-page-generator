@@ -37,15 +37,43 @@ function fillRequiredCoverDetails(container) {
   });
 }
 
-test('renders the main screen feature cards', () => {
+test('renders the home page tools', () => {
   render(<App />);
   expect(screen.getByRole('heading', {
-    name: 'Cover pages and GPA calculation, made simple',
+    level: 1,
+    name: 'Your cover page, ready before the deadline.',
   })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /assignment cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /project cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /lab task cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Pick a tool and get it done' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create assignment cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create project cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create lab task cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Calculate my GPA' })).toBeInTheDocument();
+});
+
+test.each([
+  ['Create assignment cover', '/assignment'],
+  ['Create project cover', '/project'],
+  ['Create lab task cover', '/task'],
+  ['Calculate my GPA', '/gpa'],
+])('"%s" opens %s', (buttonName, path) => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: buttonName }));
+  expect(mockNavigate).toHaveBeenCalledWith(path);
+});
+
+test('hero and nav links route within the app', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('link', { name: 'Calculate GPA' }));
+  expect(mockNavigate).toHaveBeenCalledWith('/gpa');
+  fireEvent.click(screen.getByRole('link', { name: 'Send feedback' }));
+  expect(mockNavigate).toHaveBeenCalledWith('/feedback');
+});
+
+test('home page swaps the body to the full-bleed layout and restores it on leave', () => {
+  const { unmount } = render(<App />);
+  expect(document.body).toHaveClass('home-body');
+  unmount();
+  expect(document.body).not.toHaveClass('home-body');
 });
 
 test('does not show a What\'s New popup on app start', () => {
@@ -54,12 +82,6 @@ test('does not show a What\'s New popup on app start', () => {
   act(() => jest.advanceTimersByTime(5000));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   jest.useRealTimers();
-});
-
-test('task card opens the task route', () => {
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /lab task cover page generator/i }));
-  expect(mockNavigate).toHaveBeenCalledWith('/task');
 });
 
 test('home has one feedback entry point that opens the form', () => {
