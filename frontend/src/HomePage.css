@@ -663,21 +663,10 @@ body.home-body {
   border-top: 1px solid #dde2ee;
 }
 
-.home-footer-credit {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .home-footer-name {
   color: var(--home-ink);
   font-size: 14px;
   font-weight: 600;
-}
-
-.home-footer-note {
-  color: var(--home-muted);
-  font-size: 13px;
 }
 
 .home-footer-social {

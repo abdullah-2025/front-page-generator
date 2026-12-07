@@ -285,10 +285,7 @@ export default function HomePage() {
       </main>
 
       <footer className="home-footer">
-        <div className="home-footer-credit">
-          <p className="home-footer-name">Built by Abdullah Khan, Software Engineer</p>
-          <p className="home-footer-note">Not an official SZABIST service.</p>
-        </div>
+        <p className="home-footer-name">Built by Abdullah Khan, Software Engineer</p>
         <nav className="home-footer-social" aria-label="Connect with the developer">
           {SOCIAL_LINKS.map((link) => {
             const isExternal = link.href.startsWith('http');
