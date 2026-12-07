@@ -221,13 +221,6 @@ export default function HomePage() {
               {HERO_SHEETS.map((sheet) => (
                 <HeroSheet sheet={sheet} key={sheet.id} />
               ))}
-              <div className="home-docx-chip">
-                <span className="home-docx-icon">W</span>
-                <span className="home-docx-text">
-                  <strong>cover-page.docx</strong>
-                  <span>Downloaded</span>
-                </span>
-              </div>
               <div className="home-gpa-slip">
                 <span>Semester GPA</span>
                 <strong>3.47</strong>

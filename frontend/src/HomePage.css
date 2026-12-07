@@ -305,50 +305,6 @@ body.home-body {
   font-weight: 600;
 }
 
-.home-docx-chip {
-  position: absolute;
-  top: 470px;
-  left: 80px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px 10px 12px;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 16px 36px rgba(8, 15, 51, 0.3);
-}
-
-.home-docx-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #2b579a;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.home-docx-text {
-  display: flex;
-  flex-direction: column;
-  white-space: nowrap;
-}
-
-.home-docx-text strong {
-  color: var(--home-ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.home-docx-text span {
-  color: var(--home-green);
-  font-size: 11px;
-  font-weight: 500;
-}
-
 .home-gpa-slip {
   position: absolute;
   top: 390px;
