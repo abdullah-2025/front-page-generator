@@ -343,20 +343,41 @@ body.home-body {
   gap: 24px;
 }
 
+/* The whole card is the click target: the CTA's ::after stretches over it,
+   so hover, press and focus all read as one control. */
 .home-tool {
+  --tool-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #e4e8f2;
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 10px 30px rgba(8, 15, 51, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 2px rgba(8, 15, 51, 0.04), 0 10px 30px rgba(8, 15, 51, 0.06);
+  container-type: inline-size;
+  transition:
+    transform 0.35s var(--tool-ease),
+    box-shadow 0.35s var(--tool-ease),
+    border-color 0.35s var(--tool-ease);
+}
+
+.home-tool:hover,
+.home-tool:focus-within {
+  border-color: color-mix(in srgb, var(--tool-color) 28%, #e4e8f2);
+  box-shadow:
+    0 2px 4px rgba(8, 15, 51, 0.04),
+    0 22px 44px -12px color-mix(in srgb, var(--tool-color) 32%, transparent);
 }
 
 .home-tool:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 40px rgba(8, 15, 51, 0.1);
+}
+
+.home-tool:active {
+  transform: translateY(-1px);
+  transition-duration: 0.12s;
 }
 
 .home-tool--assignment { --tool-color: var(--home-blue); --tool-tint: #e8efff; --tool-ink: #ffffff; }
@@ -364,101 +385,312 @@ body.home-body {
 .home-tool--lab { --tool-color: var(--home-violet); --tool-tint: #f0ebff; --tool-ink: #ffffff; }
 .home-tool--gpa { --tool-color: var(--home-amber); --tool-tint: #fff4de; --tool-ink: var(--home-amber-ink); }
 
+/* A faint dot grid gives the sheets a desk to sit on; it fades out toward
+   the card body so the seam between the two halves stays soft. */
 .home-tool-preview {
   position: relative;
   height: 190px;
   overflow: hidden;
-  background: var(--tool-tint);
+  background-color: var(--tool-tint);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--tool-color) 22%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 16px 16px;
+  background-position: center 4px;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tool-color) 10%, transparent);
+}
+
+.home-tool-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 30%, var(--tool-tint) 100%);
+  pointer-events: none;
 }
 
 .home-tool-preview-stage {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 50%;
   width: 300px;
   height: 190px;
   margin-left: -150px;
+  transform-origin: 50% 40%;
 }
 
-.home-mini {
+/* The illustration is drawn on a fixed 300px stage; shrink it rather than
+   let the edges (GPA bars, flask) clip in narrow four-column cards. */
+@container (max-width: 299px) {
+  .home-tool-preview-stage {
+    transform: scale(0.82);
+  }
+}
+
+/* Illustrations: each preview is a miniature of what the tool really
+   produces, rising out of the card so the bottom edge crops it. Cover text
+   uses a serif because the generated Word file does. */
+.home-cover {
   position: absolute;
+  top: 30px;
+  left: 62px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  width: 120px;
-  padding: 14px 14px 18px;
+  width: 176px;
+  height: 249px;
+  padding: 14px 16px;
   border-radius: 6px;
   background: #ffffff;
-  box-shadow: 0 10px 20px rgba(8, 15, 51, 0.15);
+  box-shadow:
+    0 1px 2px rgba(8, 15, 51, 0.08),
+    0 14px 28px -6px rgba(8, 15, 51, 0.18);
+  rotate: var(--cover-tilt, 0deg);
+  transition:
+    translate 0.5s var(--tool-ease),
+    rotate 0.5s var(--tool-ease),
+    box-shadow 0.5s var(--tool-ease);
 }
 
-.home-mini-accent {
-  width: 50px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--tool-color);
-}
-
-.home-mini-line {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--home-line);
-}
-
-.home-mini-line:nth-child(2),
-.home-mini-line:nth-child(4) { width: 92px; }
-.home-mini-line:nth-child(3) { width: 70px; }
-.home-mini-line:nth-child(5) { width: 60px; }
-.home-mini-line:nth-child(6) { width: 80px; }
-
-.home-mini--assignment { top: 44px; left: 97px; transform: rotate(4deg); }
-.home-mini--project-back { top: 54px; left: 53px; transform: rotate(8deg); }
-.home-mini--project-front { top: 31px; left: 134px; transform: rotate(-5deg); }
-.home-mini--lab { top: 37px; left: 102px; transform: rotate(-3deg); }
-
-.home-tool-flask {
-  position: absolute;
-  top: 120px;
-  left: 230px;
-}
-
-.home-gpa-card {
-  position: absolute;
-  top: 44px;
-  left: 70px;
+.home-cover-head {
   display: flex;
-  flex-direction: column;
-  padding: 16px 22px;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 10px 20px rgba(8, 15, 51, 0.12);
+  align-items: center;
+  gap: 8px;
+}
+
+.home-cover-logo {
+  display: block;
+  width: 64px;
+  height: auto;
+}
+
+.home-cover-rule {
+  display: block;
+  flex: none;
+  height: 1px;
+  margin: 9px 0 16px;
+  background: #1c2440;
+  opacity: 0.55;
+}
+
+/* Two hairlines standing in for the institute name beside the logo. */
+.home-cover-rule--short {
+  flex: 1;
+  height: 8px;
+  margin: 0;
+  background: linear-gradient(#c9cfdf 0 2px, transparent 2px 6px, #c9cfdf 6px 8px);
+  opacity: 1;
+}
+
+.home-cover-course,
+.home-cover-doc {
+  color: var(--home-ink);
+  font-family: 'Times New Roman', Times, Georgia, serif;
+  font-weight: 700;
+  text-align: center;
   white-space: nowrap;
 }
 
-.home-gpa-card span {
-  color: var(--home-muted);
-  font-size: 12px;
-  font-weight: 500;
+.home-cover-course {
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.1px;
 }
 
-.home-gpa-card strong {
+.home-cover-doc {
+  margin: 6px 0 18px;
+  font-size: 10.5px;
+  line-height: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--tool-color);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2.5px;
+}
+
+/* Signature rows: a label stub above a long rule. */
+.home-cover-row {
+  position: relative;
+  display: block;
+  height: 11px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid #d9deea;
+}
+
+.home-cover-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: #c3c9da;
+}
+
+.home-cover-row:nth-of-type(odd)::before { width: 30px; }
+
+.home-tool--assignment .home-cover { --cover-tilt: -2deg; }
+.home-tool--lab .home-cover { --cover-tilt: 2deg; left: 54px; }
+
+/* Project: a second, blank sheet behind, and the group's initials. */
+.home-tool--project .home-cover { --cover-tilt: -3deg; left: 44px; top: 34px; }
+
+.home-tool--project .home-cover--behind {
+  --cover-tilt: 6deg;
+  top: 24px;
+  left: 86px;
+  box-shadow: 0 10px 22px -8px rgba(8, 15, 51, 0.16);
+}
+
+.home-cover--behind > * {
+  visibility: hidden;
+}
+
+.home-members {
+  position: absolute;
+  top: 146px;
+  left: 150px;
+  display: flex;
+}
+
+.home-members span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -5px;
+  border: 2.5px solid #ffffff;
+  border-radius: 50%;
+  background: var(--home-green);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  box-shadow: 0 6px 12px -4px rgba(8, 15, 51, 0.3);
+  transition: margin 0.5s var(--tool-ease);
+}
+
+.home-members span:first-child { margin-left: 0; }
+.home-members span:nth-child(2) { background: #0b8f63; }
+.home-members span:nth-child(3) { background: #36c795; }
+.home-members span:nth-child(4) { background: #087553; }
+
+/* Lab: a lab stamp pressed onto the corner of the cover. */
+.home-lab-stamp {
+  position: absolute;
+  top: 104px;
+  left: 196px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--home-violet);
+  border-radius: 50%;
+  background: #ffffff;
+  outline: 1.5px dashed color-mix(in srgb, var(--home-violet) 55%, transparent);
+  outline-offset: -8px;
+  box-shadow: 0 10px 20px -6px rgba(8, 15, 51, 0.25);
+  rotate: -14deg;
+  transition: rotate 0.5s var(--tool-ease), scale 0.5s var(--tool-ease);
+}
+
+/* GPA: the calculator's own output, a result over graded courses. */
+.home-gpa-sheet {
+  position: absolute;
+  top: 42px;
+  left: 46px;
+  width: 208px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(8, 15, 51, 0.08),
+    0 14px 28px -6px rgba(8, 15, 51, 0.18);
+  transition: translate 0.5s var(--tool-ease);
+}
+
+.home-gpa-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.home-gpa-result span {
+  color: var(--home-body-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.home-gpa-result strong {
   color: var(--home-ink);
   font-family: var(--home-display);
-  font-size: 44px;
+  font-size: 30px;
   font-weight: 800;
-  line-height: 48px;
-  letter-spacing: -0.44px;
+  line-height: 32px;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
 }
 
-.home-gpa-bar {
-  position: absolute;
-  width: 14px;
-  border-radius: 4px;
+.home-gpa-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.home-gpa-bar--1 { top: 69px; left: 228px; height: 81px; background: rgba(245, 165, 36, 0.35); }
-.home-gpa-bar--2 { top: 87px; left: 248px; height: 63px; background: rgba(245, 165, 36, 0.55); }
-.home-gpa-bar--3 { top: 78px; left: 268px; height: 72px; background: rgba(245, 165, 36, 0.75); }
+.home-gpa-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--home-body-text);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.home-gpa-rows b {
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--tool-tint);
+  color: var(--tool-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Hover moment: the document rises out of the card; the pair fans apart,
+   the group spreads out, the stamp settles. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-tool:is(:hover, :focus-within) .home-cover,
+  .home-tool:is(:hover, :focus-within) .home-gpa-sheet {
+    translate: 0 -8px;
+  }
+
+  .home-tool:is(:hover, :focus-within) .home-cover {
+    box-shadow:
+      0 1px 2px rgba(8, 15, 51, 0.08),
+      0 22px 36px -8px rgba(8, 15, 51, 0.22);
+  }
+
+  .home-tool--project:is(:hover, :focus-within) .home-cover--behind {
+    translate: 8px -4px;
+    rotate: 9deg;
+  }
+
+  .home-tool--project:is(:hover, :focus-within) .home-members span:not(:first-child) {
+    margin-left: 0;
+  }
+
+  .home-tool--lab:is(:hover, :focus-within) .home-lab-stamp {
+    rotate: -4deg;
+    scale: 1.06;
+  }
+}
 
 .home-tool-body {
   display: flex;
@@ -491,12 +723,17 @@ body.home-body {
 
 /* `.home` prefix: App.css styles every <button> (full width, navy hover). */
 .home .home-tool-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   margin-top: auto;
-  padding: 13px;
+  padding: 13px 16px;
   border: 0;
   letter-spacing: normal;
-  box-shadow: none;
+  white-space: nowrap;
+  box-shadow: inset 0 -2px 0 rgba(8, 15, 51, 0.12);
   border-radius: 12px;
   background: var(--tool-color);
   color: var(--tool-ink);
@@ -504,18 +741,64 @@ body.home-body {
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: filter 0.15s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.home .home-tool-cta:hover:not(:disabled) {
-  background: var(--tool-color);
-  box-shadow: none;
+/* App.css gives every button a hover/active transform. A transform or filter
+   makes the button the containing block for ::after, collapsing the stretched
+   hit area, so neither may be set on this button in any state. */
+.home .home-tool-cta:is(:hover, :active, :focus) {
   transform: none;
-  filter: brightness(1.08);
 }
 
-.home-tool-cta:focus-visible {
-  outline-color: var(--tool-color);
+/* Stretched hit area: the card itself becomes the button. */
+.home .home-tool-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+.home-tool-cta-arrow {
+  flex: none;
+  transition: transform 0.35s var(--tool-ease);
+}
+
+.home .home-tool:hover .home-tool-cta {
+  background: color-mix(in srgb, var(--tool-color) 90%, #ffffff);
+  box-shadow:
+    inset 0 -2px 0 rgba(8, 15, 51, 0.12),
+    0 8px 18px -6px color-mix(in srgb, var(--tool-color) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-tool:hover .home-tool-cta-arrow,
+  .home-tool-cta:focus-visible .home-tool-cta-arrow {
+    transform: translateX(4px);
+  }
+}
+
+.home .home-tool:active .home-tool-cta {
+  background: color-mix(in srgb, var(--tool-color) 92%, #0e1530);
+  box-shadow: inset 0 1px 0 rgba(8, 15, 51, 0.12);
+}
+
+.home .home-tool-cta:focus-visible {
+  outline: 3px solid var(--tool-color);
+  outline-offset: 3px;
+}
+
+/* Narrow four-column cards (just above the two-column breakpoint). */
+@container (max-width: 279px) {
+  .home-tool-body {
+    padding: 20px 20px 22px;
+  }
+
+  .home .home-tool-cta {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
 }
 
 /* ---------- Feedback band ---------- */
@@ -640,7 +923,7 @@ body.home-body {
   .home-hero-glow--small { left: 60%; top: 700px; }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .home-tools-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -741,6 +1024,11 @@ body.home-body {
   .home-cta,
   .home-tool,
   .home .home-tool-cta,
+  .home-tool-cta-arrow,
+  .home-cover,
+  .home-members span,
+  .home-lab-stamp,
+  .home-gpa-sheet,
   .home .home-feedback-btn {
     animation: none;
     transition: none;
@@ -748,6 +1036,7 @@ body.home-body {
 
   .home-cta:hover,
   .home-tool:hover,
+  .home-tool:active,
   .home .home-feedback-btn:hover:not(:disabled) {
     transform: none;
   }

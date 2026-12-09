@@ -60,7 +60,6 @@ const TOOLS = [
     cta: 'Create assignment cover',
     path: '/assignment',
     dot: dotAssignment,
-    minis: ['assignment'],
   },
   {
     id: 'project',
@@ -69,7 +68,6 @@ const TOOLS = [
     cta: 'Create project cover',
     path: '/project',
     dot: dotProject,
-    minis: ['project-back', 'project-front'],
   },
   {
     id: 'lab',
@@ -78,7 +76,6 @@ const TOOLS = [
     cta: 'Create lab task cover',
     path: '/task',
     dot: dotLab,
-    minis: ['lab'],
   },
   {
     id: 'gpa',
@@ -87,7 +84,6 @@ const TOOLS = [
     cta: 'Calculate my GPA',
     path: '/gpa',
     dot: dotGpa,
-    minis: [],
   },
 ];
 
@@ -121,33 +117,74 @@ function HeroSheet({ sheet }) {
   );
 }
 
+const PROJECT_MEMBERS = ['SM', 'AR', 'HK', 'ZF'];
+
+const GPA_ROWS = [
+  ['Calculus', 'A'],
+  ['Data Structures', 'B+'],
+  ['Physics', 'A-'],
+];
+
+/* A miniature of the real Word cover: logo, department rule, course title,
+   the numbered document line and the signature rows. */
+function CoverSheet({ course, docLine, className = '' }) {
+  return (
+    <div className={`home-cover ${className}`}>
+      <div className="home-cover-head">
+        <img src={logo} alt="" className="home-cover-logo" />
+        <span className="home-cover-rule home-cover-rule--short" />
+      </div>
+      <span className="home-cover-rule" />
+      <p className="home-cover-course">{course}</p>
+      <p className="home-cover-doc">{docLine}</p>
+      <span className="home-cover-row" />
+      <span className="home-cover-row" />
+      <span className="home-cover-row" />
+    </div>
+  );
+}
+
 function ToolPreview({ tool }) {
   return (
     <div className={`home-tool-preview home-tool-preview--${tool.id}`} aria-hidden="true">
       <div className="home-tool-preview-stage">
-        {tool.minis.map((mini) => (
-          <div className={`home-mini home-mini--${mini}`} key={mini}>
-            <span className="home-mini-accent" />
-            <span className="home-mini-line" />
-            <span className="home-mini-line" />
-            <span className="home-mini-line" />
-            <span className="home-mini-line" />
-            <span className="home-mini-line" />
-          </div>
-        ))}
+        {tool.id === 'assignment' && (
+          <CoverSheet course="Technical Writing" docLine="Assignment # 02" />
+        )}
+        {tool.id === 'project' && (
+          <>
+            <CoverSheet className="home-cover--behind" course="" docLine="" />
+            <CoverSheet course="Software Engineering" docLine="Project Report" />
+            <div className="home-members">
+              {PROJECT_MEMBERS.map((initials) => (
+                <span key={initials}>{initials}</span>
+              ))}
+            </div>
+          </>
+        )}
         {tool.id === 'lab' && (
-          <img className="home-tool-flask" src={flaskIcon} alt="" width="40" height="40" />
+          <>
+            <CoverSheet course="Computer Networks" docLine="Lab Task # 05" />
+            <span className="home-lab-stamp">
+              <img src={flaskIcon} alt="" width="26" height="26" />
+            </span>
+          </>
         )}
         {tool.id === 'gpa' && (
-          <>
-            <div className="home-gpa-card">
-              <span>Your GPA</span>
+          <div className="home-gpa-sheet">
+            <div className="home-gpa-result">
+              <span>Semester GPA</span>
               <strong>3.47</strong>
             </div>
-            <span className="home-gpa-bar home-gpa-bar--1" />
-            <span className="home-gpa-bar home-gpa-bar--2" />
-            <span className="home-gpa-bar home-gpa-bar--3" />
-          </>
+            <ul className="home-gpa-rows">
+              {GPA_ROWS.map(([course, grade]) => (
+                <li key={course}>
+                  <span>{course}</span>
+                  <b>{grade}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </div>
@@ -247,7 +284,24 @@ export default function HomePage() {
                     className="home-tool-cta"
                     onClick={() => navigate(tool.path)}
                   >
-                    {tool.cta}
+                    <span>{tool.cta}</span>
+                    <svg
+                      className="home-tool-cta-arrow"
+                      viewBox="0 0 16 16"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M3 8h10M9 4l4 4-4 4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </button>
                 </div>
               </article>
