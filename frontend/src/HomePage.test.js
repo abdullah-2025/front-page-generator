@@ -226,4 +226,12 @@ describe('tool card previews', () => {
     expect(screen.queryByText('Project Report')).toBeNull();
     expect(screen.queryByText('Lab Task # 05')).toBeNull();
   });
+
+  it('shows only the cover in the project card, with no blank sheet or member initials', () => {
+    render(<HomePage />);
+    expect(document.body.innerHTML).not.toContain('home-cover--behind');
+    ['SM', 'AR', 'HK', 'ZF'].forEach((initials) => {
+      expect(screen.queryByText(initials)).toBeNull();
+    });
+  });
 });

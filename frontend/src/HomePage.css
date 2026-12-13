@@ -524,44 +524,7 @@ body.home-body {
 .home-tool--assignment .home-cover { --cover-tilt: -2deg; }
 .home-tool--lab .home-cover { --cover-tilt: 2deg; left: 54px; }
 
-/* Project: a second, blank sheet behind, and the group's initials. */
-.home-tool--project .home-cover { --cover-tilt: -3deg; left: 44px; top: 34px; }
-
-.home-tool--project .home-cover--behind {
-  --cover-tilt: 6deg;
-  top: 24px;
-  left: 86px;
-  box-shadow: 0 10px 22px -8px rgba(8, 15, 51, 0.16);
-}
-
-.home-members {
-  position: absolute;
-  top: 146px;
-  left: 150px;
-  display: flex;
-}
-
-.home-members span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-left: -5px;
-  border: 2.5px solid #ffffff;
-  border-radius: 50%;
-  background: var(--home-green);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  box-shadow: 0 6px 12px -4px rgba(8, 15, 51, 0.3);
-  transition: margin 0.5s var(--tool-ease);
-}
-
-.home-members span:first-child { margin-left: 0; }
-.home-members span:nth-child(2) { background: #0b8f63; }
-.home-members span:nth-child(3) { background: #36c795; }
-.home-members span:nth-child(4) { background: #087553; }
+.home-tool--project .home-cover { --cover-tilt: -3deg; }
 
 /* Lab: a lab stamp pressed onto the corner of the cover. */
 .home-lab-stamp {
@@ -651,8 +614,8 @@ body.home-body {
   text-align: center;
 }
 
-/* Hover moment: the document rises out of the card; the pair fans apart,
-   the group spreads out, the stamp settles. */
+/* Hover moment: the document rises out of the card and the lab stamp
+   settles. */
 @media (prefers-reduced-motion: no-preference) {
   .home-tool:is(:hover, :focus-within) .home-cover,
   .home-tool:is(:hover, :focus-within) .home-gpa-sheet {
@@ -663,15 +626,6 @@ body.home-body {
     box-shadow:
       0 1px 2px rgba(8, 15, 51, 0.08),
       0 22px 36px -8px rgba(8, 15, 51, 0.22);
-  }
-
-  .home-tool--project:is(:hover, :focus-within) .home-cover--behind {
-    translate: 8px -4px;
-    rotate: 9deg;
-  }
-
-  .home-tool--project:is(:hover, :focus-within) .home-members span:not(:first-child) {
-    margin-left: 0;
   }
 
   .home-tool--lab:is(:hover, :focus-within) .home-lab-stamp {
@@ -1079,7 +1033,6 @@ body.home-body {
   .home .home-tool-cta,
   .home-tool-cta-arrow,
   .home-cover,
-  .home-members span,
   .home-lab-stamp,
   .home-gpa-sheet,
   .home .home-feedback-btn {

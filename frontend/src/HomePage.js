@@ -85,8 +85,6 @@ function HeroSheet({ sheet }) {
   );
 }
 
-const PROJECT_MEMBERS = ['SM', 'AR', 'HK', 'ZF'];
-
 const GPA_ROWS = [
   ['Calculus', 'A'],
   ['Data Structures', 'B+'],
@@ -116,17 +114,7 @@ function ToolPreview({ tool }) {
         {tool.id === 'assignment' && (
           <CoverShot src={assignmentCover} />
         )}
-        {tool.id === 'project' && (
-          <>
-            <span className="home-cover home-cover--behind" />
-            <CoverShot src={projectCover} />
-            <div className="home-members">
-              {PROJECT_MEMBERS.map((initials) => (
-                <span key={initials}>{initials}</span>
-              ))}
-            </div>
-          </>
-        )}
+        {tool.id === 'project' && <CoverShot src={projectCover} />}
         {tool.id === 'lab' && (
           <>
             <CoverShot src={labCover} />
