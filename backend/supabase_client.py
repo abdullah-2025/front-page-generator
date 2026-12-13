@@ -141,13 +141,18 @@ def _warn_missing_column(table: str, column: str, action: str) -> None:
 
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
 
-def is_production_tracking_enabled() -> bool:
-    """Enable analytics inserts only in a confirmed production environment."""
+def is_production_environment() -> bool:
+    """True only in a confirmed production deployment (Vercel, or APP_ENV elsewhere)."""
     vercel_environment = os.environ.get("VERCEL_ENV", "").strip().lower()
     if vercel_environment:
         return vercel_environment == "production"
 
     return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+
+
+def is_production_tracking_enabled() -> bool:
+    """Enable analytics inserts only in a confirmed production environment."""
+    return is_production_environment()
 
 
 def is_download_tracking_enabled() -> bool:

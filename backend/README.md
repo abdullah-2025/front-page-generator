@@ -31,6 +31,17 @@ changing hosted environment variables.
 For hosted deployments, configure the backend and frontend environments
 separately using the exact names in their respective `.env.example` files.
 
+## Allowed origins (CORS)
+
+Browsers may call the API only from origins listed in `ALLOWED_ORIGINS`
+(comma-separated, exact `scheme://host[:port]`; wildcards and paths are rejected
+and logged). Set it on the hosted backend to the production frontend URL
+**before** deploying a backend that includes this setting: if it is empty in
+production, every other site, including the frontend, is blocked and an error is
+logged at startup. Locally, leave it empty to allow `http://localhost:3000` and
+`http://127.0.0.1:3000`. Requests without an `Origin` header (curl, server-side
+calls) are not affected; CORS is a browser rule, not authentication.
+
 ## Production-only visit, GPA, and download tracking
 
 Document generation and GPA calculations work in every environment, but inserts into

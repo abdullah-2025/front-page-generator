@@ -16,6 +16,7 @@ from supabase_client import (
     get_department_distribution, get_document_type_distribution,
     submit_feedback, get_feedback_data, get_feedback_stats,
     update_feedback_status, check_feedback_rate_limit,
+    is_production_environment,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -25,7 +26,50 @@ app = Flask(__name__)
 trusted_proxy_hops = int(os.environ.get('TRUSTED_PROXY_HOPS', '0'))
 if trusted_proxy_hops > 0:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxy_hops, x_proto=0, x_host=0, x_port=0, x_prefix=0)
-CORS(app)  # Enable cross-origin requests from React
+
+# ─── CORS ────────────────────────────────────────────────────────────────────
+# Browsers only let a page on another site call this API if its origin is
+# listed here. Requests without an Origin header (same-origin, curl, servers)
+# are unaffected: CORS is a browser rule, not authentication.
+
+DEV_ALLOWED_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000']
+# scheme://host[:port] only. Rejecting anything else also keeps Flask-Cors from
+# reading an entry such as "*" or "https://*.vercel.app" as a pattern.
+ORIGIN_PATTERN = re.compile(r'^https?://[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$')
+
+
+def get_allowed_origins() -> list[str]:
+    """Return the browser origins allowed to call the API, from ALLOWED_ORIGINS."""
+    origins = []
+    for entry in os.environ.get('ALLOWED_ORIGINS', '').split(','):
+        origin = entry.strip().rstrip('/').lower()
+        if not origin:
+            continue
+        if ORIGIN_PATTERN.match(origin):
+            origins.append(origin)
+        else:
+            logging.warning('Ignoring invalid ALLOWED_ORIGINS entry: %r', entry.strip())
+    if origins:
+        return origins
+
+    if is_production_environment():
+        logging.error('ALLOWED_ORIGINS is not set in production; '
+                      'browsers on every other site will be blocked from the API.')
+        return []
+    return list(DEV_ALLOWED_ORIGINS)
+
+
+def configure_cors(flask_app: Flask, origins: list[str]) -> None:
+    """Allow only the given origins, and only the methods and headers the frontend uses."""
+    CORS(
+        flask_app,
+        resources={r'/api/*': {'origins': origins}},
+        methods=['GET', 'POST', 'PATCH'],
+        allow_headers=['Content-Type', 'Authorization'],
+    )
+
+
+configure_cors(app, get_allowed_origins())
 
 DEPARTMENT_NAMES = {
     'cs': 'COMPUTER SCIENCE DEPARTMENT',
