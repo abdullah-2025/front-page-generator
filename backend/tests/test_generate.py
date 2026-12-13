@@ -55,6 +55,74 @@ def assert_required_cover_fields(test_case, client, endpoint, valid_payload, tra
     tracker.assert_not_called()
 
 
+W_NS = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+
+
+def section_properties(response_data):
+    with zipfile.ZipFile(io.BytesIO(response_data)) as archive:
+        root = ET.fromstring(archive.read('word/document.xml'))
+    return root.find(f'{W_NS}body/{W_NS}sectPr')
+
+
+class CoverPageBorderTests(TestCase):
+    """Every cover type gets the same page border without moving any content."""
+
+    COMMON = {
+        'teacherName': 'Test Teacher', 'subjectName': 'Test Subject',
+        'department': 'cs', 'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+    }
+    REQUESTS = {
+        '/api/generate/assignment': {
+            'studentName': 'Test Student', 'regNumber': '1234567', 'assignmentNumber': '1'},
+        '/api/generate/project': {
+            'assignmentNumber': '1',
+            'members': [{'studentName': 'Test Student', 'regNumber': '1234567'}]},
+        '/api/generate/task': {
+            'studentName': 'Test Student', 'regNumber': '1234567', 'taskNumber': '1'},
+    }
+    # Page layout the border must not disturb (twips).
+    EXPECTED_MARGINS = {
+        'top': '1149', 'right': '1350', 'bottom': '810', 'left': '1440',
+        'header': '720', 'footer': '450', 'gutter': '0',
+    }
+
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.enterContext(patch('app.track_download'))
+
+    def generated_section(self, endpoint):
+        response = self.client.post(endpoint, json={**self.COMMON, **self.REQUESTS[endpoint]})
+        self.assertEqual(response.status_code, 200)
+        return section_properties(response.data)
+
+    def test_all_four_sides_have_a_border_measured_from_the_page_edge(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                borders = self.generated_section(endpoint).find(f'{W_NS}pgBorders')
+                self.assertIsNotNone(borders)
+                self.assertEqual(borders.get(f'{W_NS}offsetFrom'), 'page')
+                for side in ('top', 'left', 'bottom', 'right'):
+                    edge = borders.find(f'{W_NS}{side}')
+                    self.assertIsNotNone(edge, side)
+                    self.assertEqual(edge.get(f'{W_NS}val'), 'single', side)
+                    self.assertEqual(edge.get(f'{W_NS}sz'), '12', side)
+                    self.assertEqual(edge.get(f'{W_NS}space'), '24', side)
+                    self.assertEqual(edge.get(f'{W_NS}color'), '000000', side)
+
+    def test_border_keeps_page_size_and_margins_unchanged(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                section = self.generated_section(endpoint)
+                size = section.find(f'{W_NS}pgSz')
+                self.assertEqual((size.get(f'{W_NS}w'), size.get(f'{W_NS}h')), ('12240', '15840'))
+                margins = section.find(f'{W_NS}pgMar')
+                self.assertEqual(
+                    {key: margins.get(f'{W_NS}{key}') for key in self.EXPECTED_MARGINS},
+                    self.EXPECTED_MARGINS,
+                )
+
+
 class GenerateCoverDepartmentTests(TestCase):
     def setUp(self):
         app.config['TESTING'] = True
