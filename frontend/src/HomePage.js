@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logo from './szabist-new-logo.png';
 import heroGlowLarge from './assets/home/hero-glow-large.svg';
 import heroGlowSmall from './assets/home/hero-glow-small.svg';
 import flaskIcon from './assets/home/icon-flask.svg';
@@ -94,22 +93,19 @@ const GPA_ROWS = [
   ['Physics', 'A-'],
 ];
 
-/* A miniature of the real Word cover: logo, department rule, course title,
-   the numbered document line and the signature rows. */
-function CoverSheet({ course, docLine, className = '' }) {
+/* The real cover this tool produces, rising out of the card so the
+   bottom edge crops it. */
+function CoverShot({ src }) {
   return (
-    <div className={`home-cover ${className}`}>
-      <div className="home-cover-head">
-        <img src={logo} alt="" className="home-cover-logo" />
-        <span className="home-cover-rule home-cover-rule--short" />
-      </div>
-      <span className="home-cover-rule" />
-      <p className="home-cover-course">{course}</p>
-      <p className="home-cover-doc">{docLine}</p>
-      <span className="home-cover-row" />
-      <span className="home-cover-row" />
-      <span className="home-cover-row" />
-    </div>
+    <img
+      className="home-cover home-cover--shot"
+      src={src}
+      alt=""
+      width="176"
+      height="228"
+      decoding="async"
+      draggable="false"
+    />
   );
 }
 
@@ -118,12 +114,12 @@ function ToolPreview({ tool }) {
     <div className={`home-tool-preview home-tool-preview--${tool.id}`} aria-hidden="true">
       <div className="home-tool-preview-stage">
         {tool.id === 'assignment' && (
-          <CoverSheet course="Technical Writing" docLine="Assignment # 02" />
+          <CoverShot src={assignmentCover} />
         )}
         {tool.id === 'project' && (
           <>
-            <CoverSheet className="home-cover--behind" course="" docLine="" />
-            <CoverSheet course="Software Engineering" docLine="Project Report" />
+            <span className="home-cover home-cover--behind" />
+            <CoverShot src={projectCover} />
             <div className="home-members">
               {PROJECT_MEMBERS.map((initials) => (
                 <span key={initials}>{initials}</span>
@@ -133,7 +129,7 @@ function ToolPreview({ tool }) {
         )}
         {tool.id === 'lab' && (
           <>
-            <CoverSheet course="Computer Networks" docLine="Lab Task # 05" />
+            <CoverShot src={labCover} />
             <span className="home-lab-stamp">
               <img src={flaskIcon} alt="" width="26" height="26" />
             </span>

@@ -200,3 +200,30 @@ describe('hero cover pages', () => {
     expect(coverPages()).toHaveLength(0);
   });
 });
+
+describe('tool card previews', () => {
+  const shots = () =>
+    screen
+      .queryAllByRole('presentation', { hidden: true })
+      .filter((img) => img.classList.contains('home-cover--shot'));
+
+  it('shows the matching real cover page in each cover tool card', () => {
+    render(<HomePage />);
+    expect(shots().map((img) => img.getAttribute('src'))).toEqual([
+      'assignment-cover.webp',
+      'project-cover.webp',
+      'lab-cover.webp',
+    ]);
+    shots().forEach((img) => {
+      expect(img).toHaveAttribute('alt', '');
+      expect(img).toHaveAttribute('width', '176');
+      expect(img).toHaveAttribute('height', '228');
+    });
+  });
+
+  it('no longer draws the placeholder miniature covers', () => {
+    render(<HomePage />);
+    expect(screen.queryByText('Project Report')).toBeNull();
+    expect(screen.queryByText('Lab Task # 05')).toBeNull();
+  });
+});

@@ -489,9 +489,8 @@ body.home-body {
   }
 }
 
-/* Illustrations: each preview is a miniature of what the tool really
-   produces, rising out of the card so the bottom edge crops it. Cover text
-   uses a serif because the generated Word file does. */
+/* Illustrations: each cover preview is a real cover the tool produced,
+   rising out of the card so the bottom edge crops it. */
 .home-cover {
   position: absolute;
   top: 30px;
@@ -513,82 +512,14 @@ body.home-body {
     box-shadow 0.5s var(--tool-ease);
 }
 
-.home-cover-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-cover-logo {
+/* A real cover screenshot: same sheet, size and tilt as the old miniature.
+   The 560px source keeps it sharp at 2x and beyond. */
+.home-cover--shot {
   display: block;
-  width: 64px;
   height: auto;
+  padding: 0;
+  user-select: none;
 }
-
-.home-cover-rule {
-  display: block;
-  flex: none;
-  height: 1px;
-  margin: 9px 0 16px;
-  background: #1c2440;
-  opacity: 0.55;
-}
-
-/* Two hairlines standing in for the institute name beside the logo. */
-.home-cover-rule--short {
-  flex: 1;
-  height: 8px;
-  margin: 0;
-  background: linear-gradient(#c9cfdf 0 2px, transparent 2px 6px, #c9cfdf 6px 8px);
-  opacity: 1;
-}
-
-.home-cover-course,
-.home-cover-doc {
-  color: var(--home-ink);
-  font-family: 'Times New Roman', Times, Georgia, serif;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.home-cover-course {
-  font-size: 15px;
-  line-height: 18px;
-  letter-spacing: -0.1px;
-}
-
-.home-cover-doc {
-  margin: 6px 0 18px;
-  font-size: 10.5px;
-  line-height: 14px;
-  text-decoration: underline;
-  text-decoration-color: var(--tool-color);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 2.5px;
-}
-
-/* Signature rows: a label stub above a long rule. */
-.home-cover-row {
-  position: relative;
-  display: block;
-  height: 11px;
-  margin-bottom: 9px;
-  border-bottom: 1px solid #d9deea;
-}
-
-.home-cover-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 38px;
-  height: 4px;
-  border-radius: 2px;
-  background: #c3c9da;
-}
-
-.home-cover-row:nth-of-type(odd)::before { width: 30px; }
 
 .home-tool--assignment .home-cover { --cover-tilt: -2deg; }
 .home-tool--lab .home-cover { --cover-tilt: 2deg; left: 54px; }
@@ -601,10 +532,6 @@ body.home-body {
   top: 24px;
   left: 86px;
   box-shadow: 0 10px 22px -8px rgba(8, 15, 51, 0.16);
-}
-
-.home-cover--behind > * {
-  visibility: hidden;
 }
 
 .home-members {
