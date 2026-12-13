@@ -192,6 +192,13 @@ function ToolPreview({ tool }) {
   );
 }
 
+// Cmd/Ctrl/Shift/Alt and non-left clicks open new tabs or windows: leave those
+// to the browser and only handle a plain left click inside the app.
+function isPlainLeftClick(event) {
+  return event.button === 0
+    && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -207,16 +214,19 @@ export default function HomePage() {
   }, []);
 
   const goTo = (path) => (event) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     navigate(path);
   };
 
   const scrollToTop = (event) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const scrollToTools = (event) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
