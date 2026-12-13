@@ -396,6 +396,20 @@ class GenerationErrorResponseTests(TestCase):
                 with patch('app.TEMPLATE_DIR', missing_dir):
                     self.assert_safe_failure(endpoint, payload, missing_dir)
 
+    def test_error_tracking_failure_is_logged_not_swallowed(self):
+        self.error_tracker.side_effect = RuntimeError('Supabase is down')
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                with patch('app.render_cover_document', side_effect=RuntimeError(self.INTERNAL_DETAIL)), \
+                        self.assertLogs(level='ERROR') as logs:
+                    response = self.client.post(endpoint, json={**self.COMMON, **payload})
+                output = '\n'.join(logs.output)
+                self.assertEqual(response.status_code, 500)
+                self.assertEqual(response.get_json(), {'error': GENERATION_ERROR})
+                self.assertIn(self.INTERNAL_DETAIL, output)  # the original failure
+                self.assertIn('Error tracking failed', output)  # and the tracking failure
+                self.assertIn('Supabase is down', output)
+
     def test_non_object_json_is_a_client_error_not_a_crash(self):
         for endpoint, _ in self.CASES:
             for body in ([1], 'text', 5):
