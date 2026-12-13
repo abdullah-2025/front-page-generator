@@ -164,3 +164,34 @@ describe('cover-page links move focus to the tools section', () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });
+
+describe('hero cover pages', () => {
+  const coverPages = (options) =>
+    screen
+      .queryAllByRole('presentation', options)
+      .filter((img) => img.classList.contains('home-sheet-page'));
+
+  it('shows a real generated cover page for each service', () => {
+    render(<HomePage />);
+    const pages = coverPages({ hidden: true });
+
+    // CRA's Jest transform turns an image import into its file name.
+    expect(pages.map((img) => img.getAttribute('src'))).toEqual([
+      'lab-cover.webp',
+      'project-cover.webp',
+      'assignment-cover.webp',
+    ]);
+    pages.forEach((img) => {
+      expect(img).toHaveAttribute('alt', '');
+      expect(img).toHaveAttribute('width', '280');
+      expect(img).toHaveAttribute('height', '362');
+    });
+    expect(screen.queryByText('Cover page')).toBeNull();
+  });
+
+  it('keeps the decorative cover pages away from screen readers', () => {
+    render(<HomePage />);
+    expect(coverPages({ hidden: true })).toHaveLength(3);
+    expect(coverPages()).toHaveLength(0);
+  });
+});

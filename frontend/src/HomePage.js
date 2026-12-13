@@ -8,49 +8,20 @@ import dotAssignment from './assets/home/dot-assignment.svg';
 import dotProject from './assets/home/dot-project.svg';
 import dotLab from './assets/home/dot-lab.svg';
 import dotGpa from './assets/home/dot-gpa.svg';
+import assignmentCover from './assets/home/covers/assignment-cover.webp';
+import projectCover from './assets/home/covers/project-cover.webp';
+import labCover from './assets/home/covers/lab-cover.webp';
 import FeedbackModal from './FeedbackModal';
 import HomeNav from './HomeNav';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
 
+// Screenshots of real covers made by this generator (assignment, project, lab task).
+// Order matters: the assignment card comes last so it paints on top.
 const HERO_SHEETS = [
-  {
-    id: 'lab',
-    title: 'LAB TASK',
-    accent: '#8b5cf6',
-    fields: [
-      ['Student', 'Ali Raza'],
-      ['Reg. no.', '2312280'],
-      ['Lab task', '05'],
-      ['Course', 'Computer Networks'],
-      ['Date', '14 Dec 2026'],
-    ],
-  },
-  {
-    id: 'project',
-    title: 'PROJECT',
-    accent: '#10b27c',
-    fields: [
-      ['Group', '4 members'],
-      ['Lead', 'Sana Malik'],
-      ['Course', 'Software Engineering'],
-      ['Instructor', 'Dr. Kamran'],
-      ['Section', 'B'],
-    ],
-  },
-  {
-    id: 'assignment',
-    title: 'ASSIGNMENT',
-    accent: '#2f6bff',
-    fields: [
-      ['Student', 'Ali Raza'],
-      ['Reg. no.', '2312280'],
-      ['Subject', 'Technical Writing'],
-      ['Teacher', 'Mr. Nadeem Khokhar'],
-      ['Assignment', '02'],
-      ['Date', '12 Dec 2026'],
-    ],
-  },
+  { id: 'lab', accent: '#8b5cf6', image: labCover },
+  { id: 'project', accent: '#10b27c', image: projectCover },
+  { id: 'assignment', accent: '#2f6bff', image: assignmentCover },
 ];
 
 const TOOLS = [
@@ -103,17 +74,15 @@ function HeroSheet({ sheet }) {
   return (
     <div className={`home-sheet home-sheet--${sheet.id}`}>
       <span className="home-sheet-stripe" style={{ background: sheet.accent }} />
-      <span className="home-sheet-logo" />
-      <p className="home-sheet-title">{sheet.title}</p>
-      <p className="home-sheet-subtitle">Cover page</p>
-      <dl className="home-sheet-fields">
-        {sheet.fields.map(([label, value]) => (
-          <div className="home-sheet-field" key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <img
+        className="home-sheet-page"
+        src={sheet.image}
+        alt=""
+        width="280"
+        height="362"
+        decoding="async"
+        draggable="false"
+      />
     </div>
   );
 }

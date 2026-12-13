@@ -333,8 +333,9 @@ body.home-body {
 
 .home-sheet {
   position: absolute;
+  display: flex;
+  flex-direction: column;
   width: 280px;
-  padding: 36px 26px 30px;
   overflow: hidden;
   border-radius: 8px;
   background: #ffffff;
@@ -360,62 +361,16 @@ body.home-body {
 }
 
 .home-sheet-stripe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
+  flex: none;
   height: 8px;
 }
 
-.home-sheet-logo {
+/* A real cover page screenshot, 2x the card width for sharp text. */
+.home-sheet-page {
   display: block;
-  width: 120px;
-  height: 34px;
-  margin-bottom: 26px;
-  border-radius: 4px;
-  background: #e9eefb;
-}
-
-.home-sheet-title {
-  margin-bottom: 10px;
-  color: var(--home-ink);
-  font-family: var(--home-display);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 22px;
-  letter-spacing: 0.17px;
-}
-
-.home-sheet-subtitle {
-  margin-bottom: 30px;
-  color: var(--home-muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.home-sheet-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.home-sheet-field {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--home-line);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.home-sheet-field dt {
-  color: var(--home-muted);
-}
-
-.home-sheet-field dd {
-  color: var(--home-ink);
-  font-weight: 600;
+  width: 100%;
+  height: auto;
+  user-select: none;
 }
 
 /* ---------- Tools ---------- */
