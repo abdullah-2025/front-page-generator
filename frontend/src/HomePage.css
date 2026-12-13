@@ -4,6 +4,10 @@ body.home-body {
   display: block;
   padding: 0;
   background: #f1f3f9;
+  /* App.css sets overflow-x: hidden on body, which makes body its own scroll
+     container and silently breaks the sticky top bar. clip trims the same
+     overflow without creating one. */
+  overflow-x: clip;
 }
 
 .home {
@@ -53,7 +57,7 @@ body.home-body {
   max-width: 1440px;
   min-height: 760px;
   margin: 0 auto;
-  padding: 24px 64px 0;
+  padding: 88px 64px 0;
 }
 
 .home-hero-glow {
@@ -72,24 +76,56 @@ body.home-body {
   left: 960px;
 }
 
+/* ---------- Top bar ----------
+   Sticky over the hero: transparent on the gradient, solid navy once the page
+   scrolls so the links stay legible over the light sections. The negative
+   margin pulls the hero up underneath it. */
+
 .home-nav {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  --home-nav-height: 76px;
+
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--home-nav-height);
+  margin-bottom: calc(-1 * var(--home-nav-height));
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, backdrop-filter 0.25s ease;
+}
+
+.home-nav--scrolled,
+.home-nav--open {
+  background-color: rgba(14, 29, 99, 0.86);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px rgba(6, 12, 45, 0.28);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+.home-nav-inner {
+  display: flex;
   align-items: center;
-  height: 64px;
+  gap: 32px;
+  max-width: 1440px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 64px;
 }
 
 .home-nav-logo {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 150px;
+  width: 140px;
   height: 44px;
   padding: 6px 14px;
   border-radius: 10px;
   background: #ffffff;
+  box-shadow: 0 4px 14px rgba(6, 12, 45, 0.18);
+  transition: transform 0.15s ease;
+}
+
+.home-nav-logo:hover {
+  transform: translateY(-1px);
 }
 
 .home-nav-logo img {
@@ -99,20 +135,97 @@ body.home-body {
   object-fit: contain;
 }
 
-.home-nav-links {
+.home-nav-menu {
   display: flex;
-  gap: 36px;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-.home-nav-links a {
+.home-nav-links {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.home-nav-link {
+  position: relative;
+  display: block;
+  padding: 10px 16px;
+  border-radius: 10px;
   color: #dce4ff;
   font-size: 15px;
   font-weight: 500;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.home-nav-links a:hover {
+.home-nav-link::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  left: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffd27a;
+  transform: scaleX(0);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-nav-link:hover {
   color: #ffffff;
+}
+
+.home-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.home-nav-cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 11px 20px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1d3fbf;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(8, 15, 51, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-nav-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(8, 15, 51, 0.3);
+}
+
+.home-nav-cta:active,
+.home-nav-logo:active {
+  transform: translateY(0);
+}
+
+/* Only shown below the desktop breakpoint. */
+.home-nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.home-nav-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .home-hero-body {
@@ -923,6 +1036,74 @@ body.home-body {
   .home-hero-glow--small { left: 60%; top: 700px; }
 }
 
+@media (max-width: 860px) {
+  .home-nav {
+    --home-nav-height: 64px;
+  }
+
+  .home-nav-inner {
+    position: relative;
+    padding: 0 20px;
+  }
+
+  .home-nav-logo {
+    width: 124px;
+    height: 40px;
+  }
+
+  .home-nav-toggle {
+    display: inline-flex;
+  }
+
+  /* The links drop into a panel under the bar. */
+  .home-nav-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 8px 20px 20px;
+    background-color: #0e1d63;
+    box-shadow: 0 18px 30px rgba(6, 12, 45, 0.3);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.2s;
+  }
+
+  .home-nav--open .home-nav-menu {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+
+  .home-nav-links {
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+  }
+
+  .home-nav-link {
+    padding: 14px 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0;
+    font-size: 17px;
+  }
+
+  .home-nav-link::after {
+    display: none;
+  }
+
+  .home-nav-cta {
+    justify-content: center;
+    padding: 15px 20px;
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 1200px) {
   .home-tools-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -936,15 +1117,7 @@ body.home-body {
 
   .home-hero-inner {
     min-height: 0;
-    padding: 16px 20px 0;
-  }
-
-  .home-nav {
-    grid-template-columns: 1fr;
-  }
-
-  .home-nav-links {
-    display: none;
+    padding: 80px 20px 0;
   }
 
   .home-hero-copy {
@@ -1020,6 +1193,11 @@ body.home-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-nav,
+  .home-nav-menu,
+  .home-nav-link::after,
+  .home-nav-logo,
+  .home-nav-cta,
   .home,
   .home-cta,
   .home-tool,

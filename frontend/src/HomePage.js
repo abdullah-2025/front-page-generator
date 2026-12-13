@@ -9,6 +9,7 @@ import dotProject from './assets/home/dot-project.svg';
 import dotLab from './assets/home/dot-lab.svg';
 import dotGpa from './assets/home/dot-gpa.svg';
 import FeedbackModal from './FeedbackModal';
+import HomeNav from './HomeNav';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
 
@@ -210,6 +211,11 @@ export default function HomePage() {
     navigate(path);
   };
 
+  const scrollToTop = (event) => {
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const scrollToTools = (event) => {
     event.preventDefault();
     document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -217,21 +223,20 @@ export default function HomePage() {
 
   return (
     <div className="home">
+      <HomeNav
+        onLogoClick={scrollToTop}
+        links={[
+          { label: 'Cover pages', href: '#tools', onClick: scrollToTools },
+          { label: 'GPA calculator', href: '/gpa', onClick: goTo('/gpa') },
+          { label: 'Send feedback', href: '/feedback', onClick: goTo('/feedback') },
+        ]}
+        cta={{ label: 'Make a cover page', href: '#tools', onClick: scrollToTools }}
+      />
+
       <header className="home-hero">
         <div className="home-hero-inner">
           <img className="home-hero-glow home-hero-glow--large" src={heroGlowLarge} alt="" width="1020" height="1020" />
           <img className="home-hero-glow home-hero-glow--small" src={heroGlowSmall} alt="" width="700" height="700" />
-
-          <nav className="home-nav" aria-label="Main">
-            <a className="home-nav-logo" href="/" onClick={goTo('/')}>
-              <img src={logo} alt="SZABIST" />
-            </a>
-            <div className="home-nav-links">
-              <a href="#tools" onClick={scrollToTools}>Cover pages</a>
-              <a href="/gpa" onClick={goTo('/gpa')}>GPA calculator</a>
-              <a href="/feedback" onClick={goTo('/feedback')}>Send feedback</a>
-            </div>
-          </nav>
 
           <div className="home-hero-body">
             <div className="home-hero-copy">
