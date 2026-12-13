@@ -120,3 +120,47 @@ describe('scrolling respects the reduced-motion setting', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   });
 });
+
+describe('cover-page links move focus to the tools section', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+  });
+
+  afterEach(() => {
+    delete Element.prototype.scrollIntoView;
+    jest.restoreAllMocks();
+  });
+
+  const toolsHeading = () => screen.getByRole('heading', { name: 'Pick a tool and get it done' });
+  const triggers = () => [
+    ['nav CTA', screen.getAllByRole('link', { name: 'Make a cover page' })[0]],
+    ['hero CTA', screen.getAllByRole('link', { name: 'Make a cover page' })[1]],
+    ['nav link', within(nav()).getByRole('link', { name: 'Cover pages' })],
+  ];
+
+  test('the heading can take focus but is not a Tab stop', () => {
+    render(<HomePage />);
+    expect(toolsHeading()).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('each cover-page link focuses the tools heading without fighting the scroll', () => {
+    render(<HomePage />);
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+    triggers().forEach(([, link]) => {
+      link.focus();
+      focus.mockClear();
+      click(link);
+      expect(toolsHeading()).toHaveFocus();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+  });
+
+  test('a modifier-click leaves focus where it was', () => {
+    render(<HomePage />);
+    const [, [, heroCta]] = triggers();
+    heroCta.focus();
+    click(heroCta, { metaKey: true });
+    expect(heroCta).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+});

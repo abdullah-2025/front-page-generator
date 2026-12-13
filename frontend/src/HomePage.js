@@ -234,6 +234,9 @@ export default function HomePage() {
     if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     document.getElementById('tools')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    // Move keyboard and screen-reader users along with the scroll. preventScroll
+    // stops focus() from cutting the smooth scroll short with a jump.
+    document.getElementById('home-tools-heading')?.focus({ preventScroll: true });
   };
 
   return (
@@ -286,7 +289,7 @@ export default function HomePage() {
       <main>
         <section className="home-tools" id="tools" aria-labelledby="home-tools-heading">
           <div className="home-tools-heading">
-            <h2 id="home-tools-heading">Pick a tool and get it done</h2>
+            <h2 id="home-tools-heading" tabIndex={-1}>Pick a tool and get it done</h2>
             <p>Made for SZABIST Islamabad students</p>
           </div>
           <div className="home-tools-grid">
