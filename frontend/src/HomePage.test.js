@@ -61,3 +61,62 @@ describe('in-app links', () => {
     expect(heroGpa).toHaveAttribute('href', '/gpa');
   });
 });
+
+describe('scrolling respects the reduced-motion setting', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  function setReducedMotion(reduce) {
+    window.matchMedia = jest.fn((query) => ({
+      matches: reduce && query === '(prefers-reduced-motion: reduce)',
+      media: query,
+    }));
+  }
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    window.scrollTo = jest.fn();
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    delete Element.prototype.scrollIntoView;
+  });
+
+  const scrollTriggers = () => [
+    screen.getAllByRole('link', { name: 'Make a cover page' })[0], // nav CTA
+    screen.getAllByRole('link', { name: 'Make a cover page' })[1], // hero CTA
+    within(nav()).getByRole('link', { name: 'Cover pages' }),
+  ];
+
+  test.each([
+    ['reduce motion on', true, 'auto'],
+    ['reduce motion off', false, 'smooth'],
+  ])('%s: cover-page links scroll with the matching behavior', (_name, reduce, behavior) => {
+    setReducedMotion(reduce);
+    render(<HomePage />);
+    scrollTriggers().forEach((link) => {
+      expect(click(link).defaultPrevented).toBe(true);
+    });
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(3);
+    Element.prototype.scrollIntoView.mock.calls.forEach(([options]) => {
+      expect(options).toEqual({ behavior, block: 'start' });
+    });
+  });
+
+  test.each([
+    ['reduce motion on', true, 'auto'],
+    ['reduce motion off', false, 'smooth'],
+  ])('%s: the logo scrolls to the top with the matching behavior', (_name, reduce, behavior) => {
+    setReducedMotion(reduce);
+    render(<HomePage />);
+    click(screen.getByRole('link', { name: 'SZABIST home' }));
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior });
+  });
+
+  test('browsers without matchMedia still scroll smoothly', () => {
+    window.matchMedia = undefined;
+    render(<HomePage />);
+    click(within(nav()).getByRole('link', { name: 'Cover pages' }));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+});

@@ -199,6 +199,11 @@ function isPlainLeftClick(event) {
     && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
+// Jump instead of animating for people who asked their OS to reduce motion.
+function scrollBehavior() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -222,13 +227,13 @@ export default function HomePage() {
   const scrollToTop = (event) => {
     if (!isPlainLeftClick(event)) return;
     event.preventDefault();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   const scrollToTools = (event) => {
     if (!isPlainLeftClick(event)) return;
     event.preventDefault();
-    document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('tools')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
   return (
