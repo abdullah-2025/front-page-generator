@@ -19,9 +19,9 @@ import './HomePage.css';
 // Screenshots of real covers made by this generator (assignment, project, lab task).
 // Order matters: the assignment card comes last so it paints on top.
 const HERO_SHEETS = [
-  { id: 'lab', accent: '#8b5cf6', image: labCover },
-  { id: 'project', accent: '#10b27c', image: projectCover },
-  { id: 'assignment', accent: '#2f6bff', image: assignmentCover },
+  { id: 'lab', image: labCover },
+  { id: 'project', image: projectCover },
+  { id: 'assignment', image: assignmentCover },
 ];
 
 const TOOLS = [
@@ -73,7 +73,6 @@ const SOCIAL_LINKS = [
 function HeroSheet({ sheet }) {
   return (
     <div className={`home-sheet home-sheet--${sheet.id}`}>
-      <span className="home-sheet-stripe" style={{ background: sheet.accent }} />
       <img
         className="home-sheet-page"
         src={sheet.image}
@@ -234,7 +233,7 @@ export default function HomePage() {
               <h1>Your cover page, ready before the deadline.</h1>
               <p className="home-hero-lede">
                 Fill in a short form and download a SZABIST-formatted Word file for your assignment,
-                project or lab task. Or work out your semester GPA in under a minute.
+                project or lab task. Or calculate your semester GPA in under a minute.
               </p>
               <div className="home-hero-ctas">
                 <a className="home-cta home-cta--primary" href="#tools" onClick={scrollToTools}>

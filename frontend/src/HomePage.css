@@ -333,8 +333,6 @@ body.home-body {
 
 .home-sheet {
   position: absolute;
-  display: flex;
-  flex-direction: column;
   width: 280px;
   overflow: hidden;
   border-radius: 8px;
@@ -355,14 +353,9 @@ body.home-body {
 }
 
 .home-sheet--assignment {
-  top: 25px;
+  top: 40px;
   left: 133px;
   transform: rotate(2deg);
-}
-
-.home-sheet-stripe {
-  flex: none;
-  height: 8px;
 }
 
 /* A real cover page screenshot, 2x the card width for sharp text. */

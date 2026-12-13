@@ -189,6 +189,11 @@ describe('hero cover pages', () => {
     expect(screen.queryByText('Cover page')).toBeNull();
   });
 
+  it('shows the cover pages without coloured top stripes', () => {
+    render(<HomePage />);
+    expect(document.body.innerHTML).not.toContain('home-sheet-stripe');
+  });
+
   it('keeps the decorative cover pages away from screen readers', () => {
     render(<HomePage />);
     expect(coverPages({ hidden: true })).toHaveLength(3);
