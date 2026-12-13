@@ -227,6 +227,12 @@ describe('tool card previews', () => {
     expect(screen.queryByText('Lab Task # 05')).toBeNull();
   });
 
+  it('shows only the cover in the lab task card, with no flask stamp', () => {
+    render(<HomePage />);
+    expect(document.body.innerHTML).not.toContain('home-lab-stamp');
+    expect(document.body.innerHTML).not.toContain('icon-flask');
+  });
+
   it('shows only the cover in the project card, with no blank sheet or member initials', () => {
     render(<HomePage />);
     expect(document.body.innerHTML).not.toContain('home-cover--behind');

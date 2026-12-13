@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import heroGlowLarge from './assets/home/hero-glow-large.svg';
 import heroGlowSmall from './assets/home/hero-glow-small.svg';
-import flaskIcon from './assets/home/icon-flask.svg';
 import dotAssignment from './assets/home/dot-assignment.svg';
 import dotProject from './assets/home/dot-project.svg';
 import dotLab from './assets/home/dot-lab.svg';
@@ -115,14 +114,7 @@ function ToolPreview({ tool }) {
           <CoverShot src={assignmentCover} />
         )}
         {tool.id === 'project' && <CoverShot src={projectCover} />}
-        {tool.id === 'lab' && (
-          <>
-            <CoverShot src={labCover} />
-            <span className="home-lab-stamp">
-              <img src={flaskIcon} alt="" width="26" height="26" />
-            </span>
-          </>
-        )}
+        {tool.id === 'lab' && <CoverShot src={labCover} />}
         {tool.id === 'gpa' && (
           <div className="home-gpa-sheet">
             <div className="home-gpa-result">

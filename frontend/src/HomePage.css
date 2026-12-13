@@ -482,7 +482,7 @@ body.home-body {
 }
 
 /* The illustration is drawn on a fixed 300px stage; shrink it rather than
-   let the edges (GPA bars, flask) clip in narrow four-column cards. */
+   let the edges (GPA rows, cover edges) clip in narrow four-column cards. */
 @container (max-width: 299px) {
   .home-tool-preview-stage {
     transform: scale(0.82);
@@ -522,28 +522,9 @@ body.home-body {
 }
 
 .home-tool--assignment .home-cover { --cover-tilt: -2deg; }
-.home-tool--lab .home-cover { --cover-tilt: 2deg; left: 54px; }
+.home-tool--lab .home-cover { --cover-tilt: 2deg; }
 
 .home-tool--project .home-cover { --cover-tilt: -3deg; }
-
-/* Lab: a lab stamp pressed onto the corner of the cover. */
-.home-lab-stamp {
-  position: absolute;
-  top: 104px;
-  left: 196px;
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 2px solid var(--home-violet);
-  border-radius: 50%;
-  background: #ffffff;
-  outline: 1.5px dashed color-mix(in srgb, var(--home-violet) 55%, transparent);
-  outline-offset: -8px;
-  box-shadow: 0 10px 20px -6px rgba(8, 15, 51, 0.25);
-  rotate: -14deg;
-  transition: rotate 0.5s var(--tool-ease), scale 0.5s var(--tool-ease);
-}
 
 /* GPA: the calculator's own output, a result over graded courses. */
 .home-gpa-sheet {
@@ -614,8 +595,7 @@ body.home-body {
   text-align: center;
 }
 
-/* Hover moment: the document rises out of the card and the lab stamp
-   settles. */
+/* Hover moment: the document rises out of the card. */
 @media (prefers-reduced-motion: no-preference) {
   .home-tool:is(:hover, :focus-within) .home-cover,
   .home-tool:is(:hover, :focus-within) .home-gpa-sheet {
@@ -626,11 +606,6 @@ body.home-body {
     box-shadow:
       0 1px 2px rgba(8, 15, 51, 0.08),
       0 22px 36px -8px rgba(8, 15, 51, 0.22);
-  }
-
-  .home-tool--lab:is(:hover, :focus-within) .home-lab-stamp {
-    rotate: -4deg;
-    scale: 1.06;
   }
 }
 
@@ -1033,7 +1008,6 @@ body.home-body {
   .home .home-tool-cta,
   .home-tool-cta-arrow,
   .home-cover,
-  .home-lab-stamp,
   .home-gpa-sheet,
   .home .home-feedback-btn {
     animation: none;
