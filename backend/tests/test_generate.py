@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import app
 
+GENERATION_ERROR = 'Could not generate the cover page. Please try again.'
+
 
 def document_xml(response_data):
     with zipfile.ZipFile(io.BytesIO(response_data)) as archive:
@@ -336,6 +338,78 @@ class GenerateTaskCoverTests(TestCase):
         with patch('app.render_cover_document', side_effect=RuntimeError('Render failed')):
             response = self.generate()
         self.assertEqual(response.status_code, 500)
-        self.assertEqual(response.get_json()['error'], 'Render failed')
+        self.assertEqual(response.get_json()['error'], GENERATION_ERROR)
         self.error_tracker.assert_called_once()
         self.tracker.assert_not_called()
+
+
+class GenerationErrorResponseTests(TestCase):
+    """Server failures must reach the logs and the admin tracker, never the client."""
+
+    COMMON = {
+        'teacherName': 'Test Teacher', 'subjectName': 'Algorithms',
+        'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+    }
+    CASES = (
+        ('/api/generate/assignment', {'studentName': 'Test Student', 'regNumber': '0123456',
+                                      'assignmentNumber': '1'}),
+        ('/api/generate/project', {'assignmentNumber': '1', 'members': [
+            {'studentName': 'Test Student', 'regNumber': '0123456'}]}),
+        ('/api/generate/task', {'studentName': 'Test Student', 'regNumber': '0123456',
+                                'taskNumber': '1'}),
+    )
+    INTERNAL_DETAIL = 'boom at /var/task/backend/templates/secret.docx'
+
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.tracker = self.enterContext(patch('app.track_download'))
+        self.error_tracker = self.enterContext(patch('app.track_error'))
+
+    def assert_safe_failure(self, endpoint, payload, internal_text):
+        with self.assertLogs(level='ERROR') as logs:
+            response = self.client.post(endpoint, json={**self.COMMON, **payload})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json(), {'error': GENERATION_ERROR})
+        self.assertNotIn(internal_text, response.get_data(as_text=True))
+        self.assertNotIn('/var/task', response.get_data(as_text=True))
+        # Developers still get the real error: in the server log (with traceback) ...
+        self.assertIn(internal_text, '\n'.join(logs.output))
+        self.assertIn('Traceback', '\n'.join(logs.output))
+        # ... and in the admin error tracker.
+        self.assertIn(internal_text, self.error_tracker.call_args.kwargs['error_message'])
+        self.assertEqual(self.error_tracker.call_args.kwargs['input_params']['endpoint'], endpoint)
+        self.tracker.assert_not_called()
+
+    def test_render_failure_hides_internal_error_text(self):
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                self.error_tracker.reset_mock()
+                with patch('app.render_cover_document', side_effect=RuntimeError(self.INTERNAL_DETAIL)):
+                    self.assert_safe_failure(endpoint, payload, self.INTERNAL_DETAIL)
+
+    def test_missing_template_hides_server_path(self):
+        missing_dir = '/var/task/backend/missing-templates'
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                self.error_tracker.reset_mock()
+                with patch('app.TEMPLATE_DIR', missing_dir):
+                    self.assert_safe_failure(endpoint, payload, missing_dir)
+
+    def test_non_object_json_is_a_client_error_not_a_crash(self):
+        for endpoint, _ in self.CASES:
+            for body in ([1], 'text', 5):
+                with self.subTest(endpoint=endpoint, body=body):
+                    response = self.client.post(endpoint, json=body)
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn('error', response.get_json())
+        self.error_tracker.assert_not_called()
+
+    def test_validation_errors_still_return_their_helpful_message(self):
+        response = self.client.post('/api/generate/project', json={
+            **self.COMMON, 'assignmentNumber': '1',
+            'members': [{'studentName': 'Student 2', 'regNumber': '0123456'}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(),
+                         {'error': 'Student name for project member 1 cannot contain numbers.'})
+        self.error_tracker.assert_not_called()

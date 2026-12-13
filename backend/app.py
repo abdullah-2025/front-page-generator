@@ -142,6 +142,45 @@ def sanitise_docx(raw_bytes: bytes) -> bytes:
     return output.read()
 
 
+TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
+
+# Shown to users when generation fails on the server. The real error goes to the
+# server log and the admin error tracker, never to the client.
+GENERATION_ERROR_MESSAGE = 'Could not generate the cover page. Please try again.'
+
+
+def get_template_path(filename: str) -> str:
+    """Return the absolute path of a bundled template, or raise if it is missing."""
+    path = os.path.join(TEMPLATE_DIR, filename)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f'Template file not found: {path}')
+    return path
+
+
+def get_json_object() -> dict:
+    """Return the request's JSON body if it is an object; anything else counts as empty."""
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def cover_generation_failed(error: Exception, details: dict | None = None):
+    """Log and track a generation failure, then return a response with no internals.
+
+    Must be called from inside an ``except`` block so the traceback is logged.
+    """
+    logging.exception('Cover generation failed on %s', request.path)
+    try:
+        track_error(
+            source='backend',
+            error_message=str(error),
+            stack_trace=None,
+            input_params={'endpoint': request.path, **(details or {})},
+        )
+    except Exception:
+        logging.exception('Error tracking failed (non-blocking)')
+    return jsonify({'error': GENERATION_ERROR_MESSAGE}), 500
+
+
 def render_cover_document(template_path: str, context: dict) -> bytes:
     """Render and sanitise one cover-page template."""
     doc = DocxTemplate(template_path)
@@ -210,18 +249,11 @@ def get_required_cover_field_error(data: dict) -> str | None:
 def generate_assignment_cover():
     data = None
     try:
-        data = request.get_json(silent=True) or {}
+        data = get_json_object()
 
         validation_error = get_required_cover_field_error(data)
         if validation_error:
             return jsonify({'error': validation_error}), 400
-
-        # Load the template using absolute path relative to this script
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        template_path = os.path.join(base_dir, 'templates', 'template.docx')
-
-        if not os.path.exists(template_path):
-            return jsonify({'error': f'Template file not found at {template_path}'}), 404
 
         # Prepare the context (data to fill)
         department = normalise_department(data.get('department', 'cs'))
@@ -239,7 +271,7 @@ def generate_assignment_cover():
             'total_marks': data.get('totalMarks', '')
         }
 
-        clean_bytes = render_cover_document(template_path, context)
+        clean_bytes = render_cover_document(get_template_path('template.docx'), context)
 
         # Track the successful download (fire-and-forget)
         try:
@@ -269,37 +301,21 @@ def generate_assignment_cover():
         )
 
     except Exception as e:
-        # Log the generation error to Supabase (fire-and-forget)
-        try:
-            track_error(
-                source='backend',
-                error_message=str(e),
-                stack_trace=None,
-                input_params={'endpoint': request.path} if not data else {
-                    'endpoint': request.path,
-                    'subject': data.get('subjectName'),
-                    'semester': data.get('semester'),
-                },
-            )
-        except Exception:
-            pass
-        return jsonify({'error': str(e)}), 500
+        return cover_generation_failed(e, data and {
+            'subject': data.get('subjectName'),
+            'semester': data.get('semester'),
+        })
 
 
 @app.route('/api/generate/project', methods=['POST'])
 def generate_project_cover():
     data = None
     try:
-        data = request.get_json(silent=True) or {}
+        data = get_json_object()
 
         validation_error = get_required_cover_field_error(data)
         if validation_error:
             return jsonify({'error': validation_error}), 400
-
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        template_path = os.path.join(base_dir, 'templates', 'project_template.docx')
-        if not os.path.exists(template_path):
-            return jsonify({'error': f'Template file not found at {template_path}'}), 404
 
         subject_name = normalise_lab_subject(data.get('subjectName'))
         if not subject_name:
@@ -326,7 +342,7 @@ def generate_project_cover():
             'reg_number': registration_numbers,
         }
 
-        clean_bytes = render_cover_document(template_path, context)
+        clean_bytes = render_cover_document(get_template_path('project_template.docx'), context)
 
         first_member = members[0]
         try:
@@ -357,20 +373,10 @@ def generate_project_cover():
         )
 
     except Exception as e:
-        try:
-            track_error(
-                source='backend',
-                error_message=str(e),
-                stack_trace=None,
-                input_params={'endpoint': '/api/generate/project'} if not data else {
-                    'endpoint': '/api/generate/project',
-                    'subject': data.get('subjectName'),
-                    'semester': data.get('semester'),
-                },
-            )
-        except Exception:
-            pass
-        return jsonify({'error': str(e)}), 500
+        return cover_generation_failed(e, data and {
+            'subject': data.get('subjectName'),
+            'semester': data.get('semester'),
+        })
 
 
 @app.route('/api/generate/task', methods=['POST'])
@@ -402,10 +408,6 @@ def generate_task_cover():
     student_name = student_name.strip()
     reg_number = reg_number.strip()
     try:
-        template_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates', 'task_template.docx')
-        if not os.path.exists(template_path):
-            return jsonify({'error': 'Task template file not found.'}), 404
-
         department = normalise_department(data.get('department', 'cs'))
         context = {
             'student_name': student_name,
@@ -419,7 +421,7 @@ def generate_task_cover():
             'department_name': DEPARTMENT_NAMES[department],
             'program_code': PROGRAM_CODES[department],
         }
-        clean_bytes = render_cover_document(template_path, context)
+        clean_bytes = render_cover_document(get_template_path('task_template.docx'), context)
 
         try:
             track_download(
@@ -444,18 +446,10 @@ def generate_task_cover():
             mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         )
     except Exception as error:
-        try:
-            track_error(
-                source='backend', error_message=str(error), stack_trace=None,
-                input_params={
-                    'endpoint': '/api/generate/task',
-                    'subject': subject_name,
-                    'semester': data.get('semester'),
-                },
-            )
-        except Exception:
-            pass
-        return jsonify({'error': str(error)}), 500
+        return cover_generation_failed(error, {
+            'subject': subject_name,
+            'semester': data.get('semester'),
+        })
 
 
 @app.route('/api/health', methods=['GET'])
@@ -608,7 +602,9 @@ def api_submit_feedback():
         )
 
         if not res.get('success', False):
-            return jsonify({'error': res.get('error', 'Failed to store feedback.')}), 500
+            # The storage error can contain database details; keep it server-side.
+            logging.error('Feedback storage failed: %s', res.get('error'))
+            return jsonify({'error': 'Failed to store feedback. Please try again.'}), 500
 
         return jsonify({
             'ok': True,

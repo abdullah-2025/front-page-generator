@@ -107,6 +107,24 @@ class FeedbackTests(TestCase):
         submit.assert_not_called()
 
 
+class FeedbackErrorResponseTests(TestCase):
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.enterContext(patch('app.check_feedback_rate_limit', return_value=0))
+
+    @patch('app.submit_feedback')
+    def test_storage_failure_hides_database_error(self, submit):
+        internal = 'relation "public.feedback" does not exist (SQLSTATE 42P01)'
+        submit.return_value = {'success': False, 'error': internal}
+        with self.assertLogs(level='ERROR') as logs:
+            response = self.client.post('/api/feedback', json={'rating': 5, 'message': 'Hi!'})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json(), {'error': 'Failed to store feedback. Please try again.'})
+        self.assertNotIn('feedback" does not exist', response.get_data(as_text=True))
+        self.assertIn(internal, '\n'.join(logs.output))
+
+
 class FeedbackStorageTests(TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {'VERCEL_ENV': 'production'}))
