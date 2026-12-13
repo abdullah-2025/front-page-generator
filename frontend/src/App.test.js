@@ -257,10 +257,10 @@ test('task form submits single-student fields and downloads a Task file', async 
 });
 
 test.each([
-  ['assignment', AssignmentPage, 'Assignment'],
-  ['project', ProjectPage, 'Project'],
-  ['task', TaskPage, 'Lab Task'],
-])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label) => {
+  ['assignment', AssignmentPage, 'Assignment', '/api/generate/assignment'],
+  ['project', ProjectPage, 'Project', '/api/generate/project'],
+  ['task', TaskPage, 'Lab Task', '/api/generate/task'],
+])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label, endpoint) => {
   axios.post.mockResolvedValue({ data: new Blob(['document']) });
   Object.defineProperty(window.URL, 'createObjectURL', {
     configurable: true, value: jest.fn(() => 'blob:cover'),
@@ -279,6 +279,7 @@ test.each([
     expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${pageName} cover page in your browser’s Downloads section.`);
     expect(screen.getByText(`${label} cover page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
+    expect(axios.post.mock.calls[attempt][0]).toMatch(new RegExp(`${endpoint}$`));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(generate).toHaveFocus();

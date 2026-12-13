@@ -277,7 +277,7 @@ function GpaCalculatorPage() {
 }
 
 const COVER_PAGE_TYPES = {
-  assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate' },
+  assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate/assignment' },
   project: { label: 'Project', path: '/project', endpoint: '/api/generate/project' },
   task: { label: 'Lab Task', path: '/task', endpoint: '/api/generate/task' },
 };

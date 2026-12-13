@@ -59,7 +59,7 @@ class GenerateCoverDepartmentTests(TestCase):
         self.client = app.test_client()
         self.tracker = self.enterContext(patch('app.track_download'))
 
-    def generate(self, department=None):
+    def generate(self, department=None, endpoint='/api/generate/assignment'):
         payload = {
             'studentName': 'Test Student',
             'regNumber': '1234567',
@@ -72,7 +72,7 @@ class GenerateCoverDepartmentTests(TestCase):
         }
         if department is not None:
             payload['department'] = department
-        return self.client.post('/api/generate', json=payload)
+        return self.client.post(endpoint, json=payload)
 
     def test_default_department_is_computer_science(self):
         response = self.generate()
@@ -117,6 +117,11 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertIn('03', xml)
         self.assertEqual(self.tracker.call_args.kwargs['document_type'], 'assignment')
 
+    def test_legacy_generate_path_is_removed(self):
+        response = self.generate(endpoint='/api/generate')
+        self.assertEqual(response.status_code, 404)
+        self.tracker.assert_not_called()
+
     def test_rejects_missing_required_cover_fields_without_tracking(self):
         payload = {
             'studentName': 'Test Student',
@@ -129,7 +134,7 @@ class GenerateCoverDepartmentTests(TestCase):
             'date': '18 October, 2026',
         }
         assert_required_cover_fields(
-            self, self.client, '/api/generate', payload, self.tracker
+            self, self.client, '/api/generate/assignment', payload, self.tracker
         )
 
 

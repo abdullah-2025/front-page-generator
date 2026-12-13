@@ -206,8 +206,8 @@ def get_required_cover_field_error(data: dict) -> str | None:
 
 # ─── ROUTES ──────────────────────────────────────────────────────────────────
 
-@app.route('/api/generate', methods=['POST'])
-def generate_cover():
+@app.route('/api/generate/assignment', methods=['POST'])
+def generate_assignment_cover():
     data = None
     try:
         data = request.get_json(silent=True) or {}
@@ -275,8 +275,8 @@ def generate_cover():
                 source='backend',
                 error_message=str(e),
                 stack_trace=None,
-                input_params={'endpoint': '/api/generate'} if not data else {
-                    'endpoint': '/api/generate',
+                input_params={'endpoint': request.path} if not data else {
+                    'endpoint': request.path,
                     'subject': data.get('subjectName'),
                     'semester': data.get('semester'),
                 },
