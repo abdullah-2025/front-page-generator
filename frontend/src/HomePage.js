@@ -9,6 +9,7 @@ import dotGpa from './assets/home/dot-gpa.svg';
 import assignmentCover from './assets/home/covers/assignment-cover.webp';
 import projectCover from './assets/home/covers/project-cover.webp';
 import labCover from './assets/home/covers/lab-cover.webp';
+import gpaResult from './assets/home/covers/gpa-result.webp';
 import FeedbackModal from './FeedbackModal';
 import HomeNav, { isPlainLeftClick } from './HomeNav';
 import SiteFooter from './SiteFooter';
@@ -75,12 +76,6 @@ function HeroSheet({ sheet }) {
   );
 }
 
-const GPA_ROWS = [
-  ['Calculus', 'A'],
-  ['Data Structures', 'B+'],
-  ['Physics', 'A-'],
-];
-
 /* The real cover this tool produces, rising out of the card so the
    bottom edge crops it. */
 function CoverShot({ src }) {
@@ -106,22 +101,7 @@ function ToolPreview({ tool }) {
         )}
         {tool.id === 'project' && <CoverShot src={projectCover} />}
         {tool.id === 'lab' && <CoverShot src={labCover} />}
-        {tool.id === 'gpa' && (
-          <div className="home-gpa-sheet">
-            <div className="home-gpa-result">
-              <span>Semester GPA</span>
-              <strong>3.47</strong>
-            </div>
-            <ul className="home-gpa-rows">
-              {GPA_ROWS.map(([course, grade]) => (
-                <li key={course}>
-                  <span>{course}</span>
-                  <b>{grade}</b>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {tool.id === 'gpa' && <CoverShot src={gpaResult} />}
       </div>
     </div>
   );

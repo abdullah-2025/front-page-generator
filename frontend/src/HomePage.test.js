@@ -221,18 +221,25 @@ describe('tool card previews', () => {
       .queryAllByRole('presentation', { hidden: true })
       .filter((img) => img.classList.contains('home-cover--shot'));
 
-  it('shows the matching real cover page in each cover tool card', () => {
+  it('shows a real screenshot in every tool card, the GPA calculator included', () => {
     render(<HomePage />);
     expect(shots().map((img) => img.getAttribute('src'))).toEqual([
       'assignment-cover.webp',
       'project-cover.webp',
       'lab-cover.webp',
+      'gpa-result.webp',
     ]);
     shots().forEach((img) => {
       expect(img).toHaveAttribute('alt', '');
       expect(img).toHaveAttribute('width', '176');
       expect(img).toHaveAttribute('height', '228');
     });
+  });
+
+  it('no longer draws a made-up GPA sheet', () => {
+    render(<HomePage />);
+    expect(screen.queryByText('Semester GPA')).toBeNull();
+    expect(screen.queryByText('Data Structures')).toBeNull();
   });
 
   it('no longer draws the placeholder miniature covers', () => {
