@@ -84,15 +84,15 @@
   margin: 26px 0 0;
   padding: 13px 20px;
   border-radius: 12px;
-  background: var(--primary, #1e3a8a);
+  background: var(--primary, #1e2a5a);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: .1px;
-  box-shadow: 0 4px 10px #1e3a8a18;
+  box-shadow: 0 4px 10px #1e2a5a18;
   transition: background-color 150ms;
 }
-.download-success .download-success__done:hover:not(:disabled) { background: var(--primary-hover, #172554); transform: none; box-shadow: 0 4px 10px #1e3a8a18; }
+.download-success .download-success__done:hover:not(:disabled) { background: var(--primary-hover, #141c3f); transform: none; box-shadow: 0 4px 10px #1e2a5a18; }
 .download-success button:focus-visible { outline: 2px solid var(--border-focus, #3b82f6); outline-offset: 3px; }
 
 .download-success[open] .download-success__card { animation: download-success-enter 280ms ease-out both; }

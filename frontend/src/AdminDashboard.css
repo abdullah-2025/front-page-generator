@@ -41,9 +41,9 @@
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(30, 58, 138, 0.08);
-  border: 1px solid rgba(30, 58, 138, 0.15);
-  color: var(--primary);
+  background: rgba(30, 42, 90, 0.08);
+  border: 1px solid rgba(30, 42, 90, 0.15);
+  color: var(--primary-text);
   font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
@@ -54,7 +54,7 @@
 .admin-login-card h1 {
   font-size: clamp(22px, 5vw, 28px);
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-text);
   margin-bottom: 8px;
   letter-spacing: -0.02em;
 }
@@ -79,7 +79,7 @@
   display: block;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
@@ -161,7 +161,7 @@ button.admin-password-toggle {
 
 button.admin-password-toggle:hover:not(:disabled) {
   background: rgba(15, 23, 42, 0.08) !important;
-  color: var(--primary) !important;
+  color: var(--primary-text) !important;
   transform: translateY(-50%) !important;
   box-shadow: none !important;
 }
@@ -190,13 +190,13 @@ button.admin-password-toggle:active:not(:disabled) {
   justify-content: center;
   gap: 8px;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.28);
+  box-shadow: 0 4px 14px rgba(30, 42, 90, 0.28);
 }
 
 .admin-login-submit:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(30, 58, 138, 0.38);
+  box-shadow: 0 8px 22px rgba(30, 42, 90, 0.38);
 }
 
 .admin-login-submit:active:not(:disabled) {
@@ -264,7 +264,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-login-back:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
-  color: var(--primary);
+  color: var(--primary-text);
   transform: translateX(-2px);
 }
 
@@ -503,7 +503,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-summary-card.card-visits::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
 .admin-summary-card.card-views::before { background: linear-gradient(90deg, #818cf8, #a5b4fc); }
-.admin-summary-card.card-downloads::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.admin-summary-card.card-downloads::before { background: linear-gradient(90deg, #f29f05, #fbbf24); }
 .admin-summary-card.card-gpa::before { background: linear-gradient(90deg, #10b981, #34d399); }
 .admin-summary-card.card-feedback::before { background: linear-gradient(90deg, #ec4899, #8b5cf6); }
 .admin-summary-card.card-errors::before { background: linear-gradient(90deg, #ef4444, #f87171); }
@@ -561,7 +561,7 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-card-icon.icon-downloads {
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(242, 159, 5, 0.12);
   color: #d97706;
 }
 
@@ -637,7 +637,7 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-metric-pill.pill-amber {
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(242, 159, 5, 0.1);
   color: #b45309;
 }
 
@@ -683,7 +683,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-download-type-header h2 {
   margin: 0 0 4px;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 17px;
   font-weight: 750;
 }
@@ -811,7 +811,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-chart-card h3 {
   font-size: 16px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   margin: 0 0 4px 0;
   letter-spacing: -0.01em;
 }
@@ -964,7 +964,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-route-legend-name {
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .admin-route-legend-count {
@@ -999,7 +999,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-table-section > h3 {
   font-size: 16px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   margin-bottom: 16px;
 }
 
@@ -1023,7 +1023,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-table-header h3 {
   font-size: 16px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   margin: 0;
   letter-spacing: -0.01em;
 }
@@ -1128,12 +1128,12 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-view-toggle-btn:hover {
-  color: var(--primary) !important;
+  color: var(--primary-text) !important;
 }
 
 .admin-view-toggle-btn.active {
   background: #ffffff !important;
-  color: var(--primary) !important;
+  color: var(--primary-text) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
 }
 
@@ -1173,7 +1173,7 @@ button.admin-password-toggle:active:not(:disabled) {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #3b82f6, #1e3a8a);
+  background: linear-gradient(135deg, #3b82f6, #1e2a5a);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1236,7 +1236,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-dl-subject-name {
   font-size: 13px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1315,7 +1315,7 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-cell-subject {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
@@ -1341,7 +1341,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-filter-btn:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
   box-shadow: none;
   transform: none;
 }
@@ -1358,9 +1358,9 @@ button.admin-password-toggle:active:not(:disabled) {
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--primary);
-  background: rgba(30, 58, 138, 0.07);
-  border: 1px solid rgba(30, 58, 138, 0.14);
+  color: var(--primary-text);
+  background: rgba(30, 42, 90, 0.07);
+  border: 1px solid rgba(30, 42, 90, 0.14);
   padding: 5px 12px;
   border-radius: 999px;
   margin-bottom: 12px;
@@ -1368,7 +1368,7 @@ button.admin-password-toggle:active:not(:disabled) {
 }
 
 .admin-table-scroll-hint svg {
-  color: var(--primary);
+  color: var(--primary-text);
   flex-shrink: 0;
 }
 
@@ -1555,7 +1555,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-error-card-action {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-text);
   display: flex;
   justify-content: flex-end;
 }
@@ -1578,9 +1578,9 @@ button.admin-password-toggle:active:not(:disabled) {
   font-size: 11.5px !important;
   font-weight: 700 !important;
   border-radius: 6px !important;
-  background: rgba(30, 58, 138, 0.08) !important;
-  color: var(--primary) !important;
-  border: 1px solid rgba(30, 58, 138, 0.15) !important;
+  background: rgba(30, 42, 90, 0.08) !important;
+  color: var(--primary-text) !important;
+  border: 1px solid rgba(30, 42, 90, 0.15) !important;
   box-shadow: none !important;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1731,7 +1731,7 @@ button.admin-password-toggle:active:not(:disabled) {
 
 .admin-copy-btn:hover {
   background: #e2e8f0 !important;
-  color: var(--primary) !important;
+  color: var(--primary-text) !important;
 }
 
 .admin-modal-code-box {
@@ -1817,7 +1817,7 @@ button.admin-password-toggle:active:not(:disabled) {
 .admin-pagination-indicator {
   font-size: 12px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   padding: 5px 12px;
   background: #eff6ff;
   border-radius: 8px;
@@ -1855,7 +1855,7 @@ button.admin-pagination-btn {
 button.admin-pagination-btn:hover:not(:disabled) {
   background: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
-  color: var(--primary) !important;
+  color: var(--primary-text) !important;
   transform: none !important;
   box-shadow: none !important;
 }
@@ -2235,11 +2235,11 @@ button.admin-pagination-btn:disabled {
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.14);
+  background: rgba(242, 159, 5, 0.14);
   color: #d97706;
   font-size: 11.5px;
   font-weight: 700;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border: 1px solid rgba(242, 159, 5, 0.3);
 }
 
 .admin-feedback-toolbar {

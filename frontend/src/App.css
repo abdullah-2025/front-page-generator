@@ -1,15 +1,18 @@
 /* Root Colors & Variables */
 :root {
-  --primary: #1e3a8a;
+  --primary: #1e2a5a;
   /* Deep Navy Blue */
-  --primary-hover: #172554;
+  --primary-hover: #141c3f;
   /* Darker Navy */
-  --accent: #d97706;
+  --accent: #f29f05;
   /* Warm Gold/Amber */
-  --accent-hover: #b45309;
+  --accent-hover: #d98d04;
   /* Darker Gold */
+  /* Text keeps the original navy; --primary is for backgrounds and buttons. */
+  --primary-text: #1e3a8a;
+  --primary-text-hover: #172554;
   /* Same gradient as the landing page hero (.home-hero in HomePage.css). */
-  --bg-gradient: linear-gradient(152.18deg, #2347d6 14.286%, #0c1d63 85.714%);
+  --bg-gradient: linear-gradient(152.18deg, #1e2a5a 14.286%, #141c3f 85.714%);
   --card-bg: rgba(255, 255, 255, 0.98);
   --text-main: #0f172a;
   --text-muted: #475569;
@@ -199,7 +202,7 @@ body {
 
 .gpa-section-heading h2 {
   margin-top: 4px;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 26px;
   line-height: 1.1;
 }
@@ -218,13 +221,13 @@ body {
   padding: 12px 16px;
   border-radius: 16px;
   background: var(--accent);
-  box-shadow: 0 12px 24px rgba(217, 119, 6, 0.24);
+  box-shadow: 0 12px 24px rgba(242, 159, 5, 0.24);
   white-space: nowrap;
 }
 
 .gpa-add-button:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 14px 28px rgba(217, 119, 6, 0.28);
+  box-shadow: 0 14px 28px rgba(242, 159, 5, 0.28);
 }
 
 .gpa-course-list {
@@ -254,7 +257,7 @@ body {
 }
 
 .gpa-mode-toggle span.active {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .gpa-mode-toggle input {
@@ -331,7 +334,7 @@ body {
 }
 
 .gpa-scale-panel h3 {
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 18px;
   margin-bottom: 12px;
 }
@@ -396,7 +399,7 @@ body {
 .gpa-row-index {
   font-size: 13px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .gpa-remove {
@@ -470,7 +473,7 @@ body {
   gap: 10px;
   padding: 18px;
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(30, 58, 138, 0.12), rgba(217, 119, 6, 0.12));
+  background: linear-gradient(135deg, rgba(30, 42, 90, 0.12), rgba(242, 159, 5, 0.12));
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
 
@@ -481,7 +484,7 @@ body {
 
 .gpa-result strong {
   font-size: 28px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .gpa-breakdown {
@@ -556,7 +559,7 @@ body {
 .header-section h1 {
   font-size: 26px;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-text);
   letter-spacing: -0.5px;
   margin-bottom: 8px;
 }
@@ -604,7 +607,7 @@ form {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -629,13 +632,13 @@ form {
   padding: 11px 16px;
   border: 1px solid var(--primary);
   background: transparent;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 14px;
 }
 
 .add-member-button:hover:not(:disabled) {
-  background: rgba(30, 58, 138, 0.08);
-  color: var(--primary-hover);
+  background: rgba(30, 42, 90, 0.08);
+  color: var(--primary-text-hover);
   box-shadow: none;
 }
 
@@ -668,7 +671,7 @@ form {
 .form-group label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-text);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -740,13 +743,13 @@ button {
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   margin-top: 10px;
-  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2);
+  box-shadow: 0 4px 12px rgba(30, 42, 90, 0.2);
 }
 
 button:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(30, 58, 138, 0.35);
+  box-shadow: 0 6px 20px rgba(30, 42, 90, 0.35);
 }
 
 button:active:not(:disabled) {
