@@ -122,6 +122,24 @@ class CoverPageBorderTests(TestCase):
                     self.EXPECTED_MARGINS,
                 )
 
+    def test_department_name_is_centered_without_indent(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                response = self.client.post(endpoint, json={**self.COMMON, **self.REQUESTS[endpoint]})
+                self.assertEqual(response.status_code, 200)
+                with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+                    header = ET.fromstring(archive.read('word/header1.xml'))
+                paragraph = next(
+                    p for p in header.iter(f'{W_NS}p')
+                    if 'COMPUTER SCIENCE DEPARTMENT' in ''.join(t.text or '' for t in p.iter(f'{W_NS}t'))
+                )
+                props = paragraph.find(f'{W_NS}pPr')
+                self.assertEqual(props.find(f'{W_NS}jc').get(f'{W_NS}val'), 'center')
+                indent = props.find(f'{W_NS}ind')
+                if indent is not None:
+                    for attr in ('left', 'right', 'start', 'end', 'firstLine', 'hanging'):
+                        self.assertIn(indent.get(f'{W_NS}{attr}', '0'), ('0',), attr)
+
 
 class GenerateCoverDepartmentTests(TestCase):
     def setUp(self):
