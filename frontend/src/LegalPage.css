@@ -69,7 +69,8 @@
 
 .legal-article p,
 .legal-article ul {
-  max-width: 68ch;
+  /* em, not ch: DM Sans has a wide "0", so 60ch still fits ~86 letters. 36em is ~75. */
+  max-width: 36em;
   margin: 0 0 16px;
   text-wrap: pretty;
 }
