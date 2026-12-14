@@ -14,6 +14,7 @@ import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
 import DownloadSuccessModal from './DownloadSuccessModal';
 import HomePage from './HomePage';
+import PrivacyPage from './PrivacyPage';
 import BackButton from './BackButton';
 
 const createEmptyCourse = (id) => ({
@@ -823,6 +824,7 @@ function App() {
         <Route path="/task" element={<TaskPage />} />
         <Route path="/gpa" element={<GpaPageWrapper />} />
         <Route path="/feedback" element={<FeedbackPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/admin" element={<AdminPage />} />
       </Routes>
       <FloatingFeedbackButton />

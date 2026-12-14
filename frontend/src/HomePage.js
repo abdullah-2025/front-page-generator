@@ -12,6 +12,7 @@ import labCover from './assets/home/covers/lab-cover.webp';
 import FeedbackModal from './FeedbackModal';
 import HomeNav, { isPlainLeftClick } from './HomeNav';
 import SiteFooter from './SiteFooter';
+import { LEGAL_LINKS } from './LegalPage';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
 
@@ -269,7 +270,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter legalLinks={LEGAL_LINKS} />
 
       <FeedbackModal
         isOpen={isFeedbackOpen}
