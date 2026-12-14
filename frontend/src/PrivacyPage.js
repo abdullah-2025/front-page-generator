@@ -56,10 +56,10 @@ export default function PrivacyPage() {
 
       <h2>When you send feedback</h2>
       <p>
-        We store your rating, your message, the name and email you choose to give (both optional),
-        the page you sent it from, your session ID and your device type. To stop spam, we also keep
-        a one-way hash of your IP address with a short count of recent attempts. The hash
-        can&apos;t be turned back into your IP address.
+        We store your rating, your message, the topic you pick, the name and email you choose to
+        give (both optional), the page you sent it from, your session ID and your device type. To
+        stop spam, we also keep a one-way hash of your IP address, not the address itself, with a
+        count of recent attempts. It is deleted after about 10 minutes.
       </p>
 
       <h2>When something breaks</h2>
@@ -84,7 +84,9 @@ export default function PrivacyPage() {
       <h2>Where it is kept and who can see it</h2>
       <p>
         The site is hosted on Vercel and the records above are stored in a Supabase database. Only
-        the developer can see them, through a password-protected admin page.
+        the developer can see them, through a password-protected admin page. Like any web host,
+        Vercel also keeps standard server logs for a short time, which include IP addresses and
+        browser details.
       </p>
 
       <h2>How long we keep it</h2>

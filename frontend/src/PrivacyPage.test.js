@@ -59,6 +59,16 @@ test('opening a legal page from the bottom of home starts at the top', () => {
   scrollTo.mockRestore();
 });
 
+test('describes the IP hash and hosting logs honestly', () => {
+  renderAt('/privacy');
+  const text = article().textContent;
+  expect(text).not.toMatch(/can.t be turned back/i);
+  expect(text).toContain('not the address itself');
+  expect(text).toContain('10 minutes');
+  expect(text).toContain('server logs');
+  expect(text).toContain('the topic you pick');
+});
+
 test('no floating feedback bubble on legal pages', () => {
   renderAt('/privacy');
   expect(screen.queryByRole('button', { name: 'Share Feedback or Suggestions' })).toBeNull();
