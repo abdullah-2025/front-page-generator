@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import app
 
+GENERATION_ERROR = 'Could not generate the cover page. Please try again.'
+
 
 def document_xml(response_data):
     with zipfile.ZipFile(io.BytesIO(response_data)) as archive:
@@ -53,13 +55,99 @@ def assert_required_cover_fields(test_case, client, endpoint, valid_payload, tra
     tracker.assert_not_called()
 
 
+W_NS = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+
+
+def section_properties(response_data):
+    with zipfile.ZipFile(io.BytesIO(response_data)) as archive:
+        root = ET.fromstring(archive.read('word/document.xml'))
+    return root.find(f'{W_NS}body/{W_NS}sectPr')
+
+
+class CoverPageBorderTests(TestCase):
+    """Every cover type gets the same page border without moving any content."""
+
+    COMMON = {
+        'teacherName': 'Test Teacher', 'subjectName': 'Test Subject',
+        'department': 'cs', 'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+    }
+    REQUESTS = {
+        '/api/generate/assignment': {
+            'studentName': 'Test Student', 'regNumber': '1234567', 'assignmentNumber': '1'},
+        '/api/generate/project': {
+            'assignmentNumber': '1',
+            'members': [{'studentName': 'Test Student', 'regNumber': '1234567'}]},
+        '/api/generate/task': {
+            'studentName': 'Test Student', 'regNumber': '1234567', 'taskNumber': '1'},
+    }
+    # Page layout the border must not disturb (twips).
+    EXPECTED_MARGINS = {
+        'top': '1149', 'right': '1350', 'bottom': '810', 'left': '1440',
+        'header': '720', 'footer': '450', 'gutter': '0',
+    }
+
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.enterContext(patch('app.track_download'))
+
+    def generated_section(self, endpoint):
+        response = self.client.post(endpoint, json={**self.COMMON, **self.REQUESTS[endpoint]})
+        self.assertEqual(response.status_code, 200)
+        return section_properties(response.data)
+
+    def test_all_four_sides_have_a_border_measured_from_the_page_edge(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                borders = self.generated_section(endpoint).find(f'{W_NS}pgBorders')
+                self.assertIsNotNone(borders)
+                self.assertEqual(borders.get(f'{W_NS}offsetFrom'), 'page')
+                for side in ('top', 'left', 'bottom', 'right'):
+                    edge = borders.find(f'{W_NS}{side}')
+                    self.assertIsNotNone(edge, side)
+                    self.assertEqual(edge.get(f'{W_NS}val'), 'single', side)
+                    self.assertEqual(edge.get(f'{W_NS}sz'), '12', side)
+                    self.assertEqual(edge.get(f'{W_NS}space'), '24', side)
+                    self.assertEqual(edge.get(f'{W_NS}color'), '000000', side)
+
+    def test_border_keeps_page_size_and_margins_unchanged(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                section = self.generated_section(endpoint)
+                size = section.find(f'{W_NS}pgSz')
+                self.assertEqual((size.get(f'{W_NS}w'), size.get(f'{W_NS}h')), ('12240', '15840'))
+                margins = section.find(f'{W_NS}pgMar')
+                self.assertEqual(
+                    {key: margins.get(f'{W_NS}{key}') for key in self.EXPECTED_MARGINS},
+                    self.EXPECTED_MARGINS,
+                )
+
+    def test_department_name_is_centered_without_indent(self):
+        for endpoint in self.REQUESTS:
+            with self.subTest(endpoint=endpoint):
+                response = self.client.post(endpoint, json={**self.COMMON, **self.REQUESTS[endpoint]})
+                self.assertEqual(response.status_code, 200)
+                with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+                    header = ET.fromstring(archive.read('word/header1.xml'))
+                paragraph = next(
+                    p for p in header.iter(f'{W_NS}p')
+                    if 'COMPUTER SCIENCE DEPARTMENT' in ''.join(t.text or '' for t in p.iter(f'{W_NS}t'))
+                )
+                props = paragraph.find(f'{W_NS}pPr')
+                self.assertEqual(props.find(f'{W_NS}jc').get(f'{W_NS}val'), 'center')
+                indent = props.find(f'{W_NS}ind')
+                if indent is not None:
+                    for attr in ('left', 'right', 'start', 'end', 'firstLine', 'hanging'):
+                        self.assertIn(indent.get(f'{W_NS}{attr}', '0'), ('0',), attr)
+
+
 class GenerateCoverDepartmentTests(TestCase):
     def setUp(self):
         app.config['TESTING'] = True
         self.client = app.test_client()
         self.tracker = self.enterContext(patch('app.track_download'))
 
-    def generate(self, department=None):
+    def generate(self, department=None, endpoint='/api/generate/assignment'):
         payload = {
             'studentName': 'Test Student',
             'regNumber': '1234567',
@@ -72,7 +160,7 @@ class GenerateCoverDepartmentTests(TestCase):
         }
         if department is not None:
             payload['department'] = department
-        return self.client.post('/api/generate', json=payload)
+        return self.client.post(endpoint, json=payload)
 
     def test_default_department_is_computer_science(self):
         response = self.generate()
@@ -117,6 +205,11 @@ class GenerateCoverDepartmentTests(TestCase):
         self.assertIn('03', xml)
         self.assertEqual(self.tracker.call_args.kwargs['document_type'], 'assignment')
 
+    def test_legacy_generate_path_is_removed(self):
+        response = self.generate(endpoint='/api/generate')
+        self.assertEqual(response.status_code, 404)
+        self.tracker.assert_not_called()
+
     def test_rejects_missing_required_cover_fields_without_tracking(self):
         payload = {
             'studentName': 'Test Student',
@@ -129,7 +222,7 @@ class GenerateCoverDepartmentTests(TestCase):
             'date': '18 October, 2026',
         }
         assert_required_cover_fields(
-            self, self.client, '/api/generate', payload, self.tracker
+            self, self.client, '/api/generate/assignment', payload, self.tracker
         )
 
 
@@ -242,6 +335,19 @@ class GenerateProjectCoverTests(TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn('error', response.get_json())
 
+    def test_accepts_six_members_and_rejects_more(self):
+        def make_members(count):
+            return [{'studentName': f'Student {chr(65 + i)}', 'regNumber': f'{1000000 + i}'}
+                    for i in range(count)]
+
+        response = self.generate(members=make_members(6))
+        self.assertEqual(response.status_code, 200)
+
+        response = self.generate(members=make_members(7))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(),
+                         {'error': 'A project can have at most 6 members.'})
+
     def test_rejects_missing_required_cover_fields_without_tracking(self):
         assert_required_cover_fields(
             self, self.client, '/api/generate/project', self.payload(), self.tracker
@@ -331,6 +437,92 @@ class GenerateTaskCoverTests(TestCase):
         with patch('app.render_cover_document', side_effect=RuntimeError('Render failed')):
             response = self.generate()
         self.assertEqual(response.status_code, 500)
-        self.assertEqual(response.get_json()['error'], 'Render failed')
+        self.assertEqual(response.get_json()['error'], GENERATION_ERROR)
         self.error_tracker.assert_called_once()
         self.tracker.assert_not_called()
+
+
+class GenerationErrorResponseTests(TestCase):
+    """Server failures must reach the logs and the admin tracker, never the client."""
+
+    COMMON = {
+        'teacherName': 'Test Teacher', 'subjectName': 'Algorithms',
+        'semester': '1', 'section': 'A', 'date': '19 October, 2026',
+    }
+    CASES = (
+        ('/api/generate/assignment', {'studentName': 'Test Student', 'regNumber': '0123456',
+                                      'assignmentNumber': '1'}),
+        ('/api/generate/project', {'assignmentNumber': '1', 'members': [
+            {'studentName': 'Test Student', 'regNumber': '0123456'}]}),
+        ('/api/generate/task', {'studentName': 'Test Student', 'regNumber': '0123456',
+                                'taskNumber': '1'}),
+    )
+    INTERNAL_DETAIL = 'boom at /var/task/backend/templates/secret.docx'
+
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.tracker = self.enterContext(patch('app.track_download'))
+        self.error_tracker = self.enterContext(patch('app.track_error'))
+
+    def assert_safe_failure(self, endpoint, payload, internal_text):
+        with self.assertLogs(level='ERROR') as logs:
+            response = self.client.post(endpoint, json={**self.COMMON, **payload})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json(), {'error': GENERATION_ERROR})
+        self.assertNotIn(internal_text, response.get_data(as_text=True))
+        self.assertNotIn('/var/task', response.get_data(as_text=True))
+        # Developers still get the real error: in the server log (with traceback) ...
+        self.assertIn(internal_text, '\n'.join(logs.output))
+        self.assertIn('Traceback', '\n'.join(logs.output))
+        # ... and in the admin error tracker.
+        self.assertIn(internal_text, self.error_tracker.call_args.kwargs['error_message'])
+        self.assertEqual(self.error_tracker.call_args.kwargs['input_params']['endpoint'], endpoint)
+        self.tracker.assert_not_called()
+
+    def test_render_failure_hides_internal_error_text(self):
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                self.error_tracker.reset_mock()
+                with patch('app.render_cover_document', side_effect=RuntimeError(self.INTERNAL_DETAIL)):
+                    self.assert_safe_failure(endpoint, payload, self.INTERNAL_DETAIL)
+
+    def test_missing_template_hides_server_path(self):
+        missing_dir = '/var/task/backend/missing-templates'
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                self.error_tracker.reset_mock()
+                with patch('app.TEMPLATE_DIR', missing_dir):
+                    self.assert_safe_failure(endpoint, payload, missing_dir)
+
+    def test_error_tracking_failure_is_logged_not_swallowed(self):
+        self.error_tracker.side_effect = RuntimeError('Supabase is down')
+        for endpoint, payload in self.CASES:
+            with self.subTest(endpoint=endpoint):
+                with patch('app.render_cover_document', side_effect=RuntimeError(self.INTERNAL_DETAIL)), \
+                        self.assertLogs(level='ERROR') as logs:
+                    response = self.client.post(endpoint, json={**self.COMMON, **payload})
+                output = '\n'.join(logs.output)
+                self.assertEqual(response.status_code, 500)
+                self.assertEqual(response.get_json(), {'error': GENERATION_ERROR})
+                self.assertIn(self.INTERNAL_DETAIL, output)  # the original failure
+                self.assertIn('Error tracking failed', output)  # and the tracking failure
+                self.assertIn('Supabase is down', output)
+
+    def test_non_object_json_is_a_client_error_not_a_crash(self):
+        for endpoint, _ in self.CASES:
+            for body in ([1], 'text', 5):
+                with self.subTest(endpoint=endpoint, body=body):
+                    response = self.client.post(endpoint, json=body)
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn('error', response.get_json())
+        self.error_tracker.assert_not_called()
+
+    def test_validation_errors_still_return_their_helpful_message(self):
+        response = self.client.post('/api/generate/project', json={
+            **self.COMMON, 'assignmentNumber': '1',
+            'members': [{'studentName': 'Student 2', 'regNumber': '0123456'}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(),
+                         {'error': 'Student name for project member 1 cannot contain numbers.'})
+        self.error_tracker.assert_not_called()

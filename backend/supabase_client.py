@@ -131,15 +131,28 @@ def _is_missing_department_column(error: Exception) -> bool:
     return _is_missing_column(error, "department")
 
 
+def _warn_missing_column(table: str, column: str, action: str) -> None:
+    """Record that an analytics fallback ran, so a pending migration is noticed."""
+    logger.warning(
+        "%s.%s column is missing; %s. Apply the pending Supabase migration.",
+        table, repr(column), action,
+    )
+
+
 # ─── Tracking helpers (fire-and-forget) ─────────────────────────────────────
 
-def is_production_tracking_enabled() -> bool:
-    """Enable analytics inserts only in a confirmed production environment."""
+def is_production_environment() -> bool:
+    """True only in a confirmed production deployment (Vercel, or APP_ENV elsewhere)."""
     vercel_environment = os.environ.get("VERCEL_ENV", "").strip().lower()
     if vercel_environment:
         return vercel_environment == "production"
 
     return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+
+
+def is_production_tracking_enabled() -> bool:
+    """Enable analytics inserts only in a confirmed production environment."""
+    return is_production_environment()
 
 
 def is_download_tracking_enabled() -> bool:
@@ -238,6 +251,8 @@ def track_download(session_id: str | None, subject: str | None,
             )
             if missing_column:
                 # Keep analytics working while an additive migration is pending.
+                _warn_missing_column("downloads", missing_column,
+                                     "saving the download without it")
                 pending_payload = {
                     key: value for key, value in pending_payload.items()
                     if key != missing_column
@@ -565,6 +580,8 @@ def get_downloads_data() -> list:
                 None,
             )
             if missing_column:
+                _warn_missing_column("downloads", missing_column,
+                                     "reading downloads without it")
                 optional_fields.remove(missing_column)
                 continue
             logger.exception("Failed to fetch downloads data")
@@ -723,6 +740,8 @@ def get_department_distribution(downloads: list | None = None) -> list:
         ]
     except Exception as error:
         if _is_missing_department_column(error):
+            _warn_missing_column("downloads", "department",
+                                 "showing an empty department chart")
             return []
         logger.exception("Failed to fetch department distribution")
         return []

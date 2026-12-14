@@ -107,6 +107,24 @@ class FeedbackTests(TestCase):
         submit.assert_not_called()
 
 
+class FeedbackErrorResponseTests(TestCase):
+    def setUp(self):
+        app.config['TESTING'] = True
+        self.client = app.test_client()
+        self.enterContext(patch('app.check_feedback_rate_limit', return_value=0))
+
+    @patch('app.submit_feedback')
+    def test_storage_failure_hides_database_error(self, submit):
+        internal = 'relation "public.feedback" does not exist (SQLSTATE 42P01)'
+        submit.return_value = {'success': False, 'error': internal}
+        with self.assertLogs(level='ERROR') as logs:
+            response = self.client.post('/api/feedback', json={'rating': 5, 'message': 'Hi!'})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.get_json(), {'error': 'Failed to store feedback. Please try again.'})
+        self.assertNotIn('feedback" does not exist', response.get_data(as_text=True))
+        self.assertIn(internal, '\n'.join(logs.output))
+
+
 class FeedbackStorageTests(TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {'VERCEL_ENV': 'production'}))
@@ -147,12 +165,15 @@ class FeedbackStorageTests(TestCase):
             MagicMock(),
         ]
 
-        track_download(
-            session_id='session-1', subject='Algorithms', semester='3', section='A',
-            assignment_number='1', teacher_name='Teacher', student_name='Student',
-            registration_number='1234567', department='ai',
-        )
+        with self.assertLogs('supabase_client', level='WARNING') as logs:
+            track_download(
+                session_id='session-1', subject='Algorithms', semester='3', section='A',
+                assignment_number='1', teacher_name='Teacher', student_name='Student',
+                registration_number='1234567', department='ai',
+            )
 
+        self.assertIn("'department'", logs.output[0])
+        self.assertIn('migration', logs.output[0])
         self.assertEqual(client.table.return_value.insert.call_count, 2)
         fallback_payload = client.table.return_value.insert.call_args_list[1].args[0]
         self.assertNotIn('department', fallback_payload)
@@ -221,6 +242,37 @@ class FeedbackStorageTests(TestCase):
             {'department': 'se', 'label': 'Software Engineering', 'count': 1},
             {'department': 'ai', 'label': 'Artificial Intelligence', 'count': 2},
         ])
+    @patch('supabase_client._get_client')
+    def test_downloads_read_falls_back_and_warns_before_migration(self, get_client):
+        client = get_client.return_value
+        query = client.table.return_value.select.return_value.order.return_value.order.return_value
+        query.range.return_value = query
+        query.execute.side_effect = [
+            RuntimeError("Could not find the 'department' column in the schema cache"),
+            MagicMock(data=[{'id': 1}], count=1),
+        ]
+
+        with self.assertLogs('supabase_client', level='WARNING') as logs:
+            downloads = get_downloads_data()
+
+        self.assertEqual(downloads, [{'id': 1, 'document_type': 'assignment'}])
+        self.assertNotIn('department', client.table.return_value.select.call_args_list[1].args[0])
+        self.assertIn("'department'", logs.output[0])
+        self.assertIn('migration', logs.output[0])
+
+    @patch('supabase_client._get_client')
+    def test_department_distribution_warns_when_column_is_missing(self, get_client):
+        query = get_client.return_value.table.return_value.select.return_value.not_.is_.return_value.order.return_value
+        query.range.return_value = query
+        query.execute.side_effect = RuntimeError(
+            "Could not find the 'department' column in the schema cache")
+
+        with self.assertLogs('supabase_client', level='WARNING') as logs:
+            self.assertEqual(get_department_distribution(), [])
+
+        self.assertIn("'department'", logs.output[0])
+        self.assertIn('migration', logs.output[0])
+
     @patch('supabase_client._get_client')
     def test_downloads_are_fetched_in_pages_without_a_hundred_row_cap(self, get_client):
         client = get_client.return_value

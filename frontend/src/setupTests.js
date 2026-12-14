@@ -14,3 +14,7 @@ HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
   this.dispatchEvent(new Event('close'));
 };
+
+// JSDOM does not implement scrolling; without a stub every page that scrolls
+// to the top on mount logs "Not implemented: window.scrollTo".
+window.scrollTo = jest.fn();

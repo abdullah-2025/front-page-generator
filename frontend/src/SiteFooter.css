@@ -1,0 +1,129 @@
+/* Site-wide footer. Rendered inside `.home`, so it inherits the home gutter
+   and display font; the fallbacks cover any page that is not. */
+
+.site-footer {
+  padding: 48px var(--home-gutter, 64px) 32px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #141c3f;
+  color: #b8c3ea;
+}
+
+.site-footer-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.site-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.site-footer-name {
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--home-display, 'Bricolage Grotesque', sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.site-footer-tagline {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+
+.site-footer-social,
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.site-footer-social {
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.site-footer a {
+  color: #c9d4ff;
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: 4px;
+  transition: color 0.15s ease;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.site-footer a:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid #ffd27a;
+  outline-offset: 3px;
+}
+
+.site-footer-social a {
+  font-size: 14px;
+}
+
+.site-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 24px;
+}
+
+.site-footer-credit {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+
+.site-footer-heart {
+  display: inline-block;
+  color: #f29f05;
+  vertical-align: -2px;
+}
+
+.site-footer-legal a {
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .site-footer {
+    padding-top: 40px;
+    padding-bottom: 28px;
+  }
+
+  .site-footer-top,
+  .site-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .site-footer-top {
+    gap: 20px;
+  }
+
+  .site-footer-social {
+    justify-content: flex-start;
+    gap: 8px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-footer a {
+    transition: none;
+  }
+}

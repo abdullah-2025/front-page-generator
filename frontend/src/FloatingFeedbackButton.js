@@ -17,7 +17,9 @@ function RoutedFeedbackButton() {
 function FeedbackButton({ pathname }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  if (pathname === '/' || pathname.startsWith('/admin') || /^\/feedback(?:\/|$)/i.test(pathname)) {
+  // These pages already have a feedback button in the site nav.
+  const hasNavFeedback = pathname === '/' || pathname === '/privacy' || pathname === '/terms';
+  if (hasNavFeedback || pathname.startsWith('/admin') || /^\/feedback(?:\/|$)/i.test(pathname)) {
     return null;
   }
 

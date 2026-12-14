@@ -11,6 +11,7 @@ jest.mock('react-router-dom', () => ({
   Route: ({ path, element }) => (path === '/' ? <div>{element}</div> : null),
   useInRouterContext: () => false,
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/' }),
   MemoryRouter: ({ children }) => <div>{children}</div>,
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
@@ -37,100 +38,64 @@ function fillRequiredCoverDetails(container) {
   });
 }
 
-test('renders the main screen feature cards', () => {
+test('renders the home page tools', () => {
   render(<App />);
   expect(screen.getByRole('heading', {
-    name: 'Cover pages and GPA calculation, made simple',
+    level: 1,
+    name: 'Your cover page, ready before the deadline.',
   })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /assignment cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /project cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /lab task cover page/i })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /gpa calculator/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Pick a tool and get it done' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create assignment cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create project cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create lab task cover' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Calculate my GPA' })).toBeInTheDocument();
 });
 
-test('shows the announcement once per browser session, including the first visit', () => {
+test.each([
+  ['Create assignment cover', '/assignment'],
+  ['Create project cover', '/project'],
+  ['Create lab task cover', '/task'],
+  ['Calculate my GPA', '/gpa'],
+])('"%s" opens %s', (buttonName, path) => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: buttonName }));
+  expect(mockNavigate).toHaveBeenCalledWith(path);
+});
+
+test('hero and nav links route within the app', () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole('link', { name: 'Calculate GPA' }));
+  expect(mockNavigate).toHaveBeenCalledWith('/gpa');
+  fireEvent.click(screen.getByRole('link', { name: 'Assignment' }), { button: 0 });
+  expect(mockNavigate).toHaveBeenCalledWith('/assignment');
+});
+
+test('home page swaps the body to the full-bleed layout and restores it on leave', () => {
+  const { unmount } = render(<App />);
+  expect(document.body).toHaveClass('home-body');
+  unmount();
+  expect(document.body).not.toHaveClass('home-body');
+});
+
+test('does not show a What\'s New popup on app start', () => {
   jest.useFakeTimers();
-
-  const firstVisit = render(<App />);
-  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
-  act(() => jest.advanceTimersByTime(1199));
-  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
-  act(() => jest.advanceTimersByTime(1));
-  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
-  expect(sessionStorage.getItem('whats_new_presented_this_session')).toBe('v1');
-
-  fireEvent.click(screen.getByRole('button', { name: 'Maybe Later' }));
-  firstVisit.unmount();
-
   render(<App />);
-  act(() => jest.advanceTimersByTime(1200));
-  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
-  jest.useRealTimers();
-});
-
-test('shows the announcement again after a fresh browser session', () => {
-  jest.useFakeTimers();
-  const firstVisit = render(<App />);
-  act(() => jest.advanceTimersByTime(1200));
-  fireEvent.click(screen.getByRole('button', { name: 'Maybe Later' }));
-  firstVisit.unmount();
-
-  sessionStorage.clear();
-  render(<App />);
-  act(() => jest.advanceTimersByTime(1200));
-  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
-  jest.useRealTimers();
-});
-
-test('does not present the announcement twice if the main screen remounts', () => {
-  jest.useFakeTimers();
-  const firstMount = render(<App />);
-  act(() => jest.advanceTimersByTime(1200));
-  expect(screen.getByRole('dialog', { name: /what's new/i })).toBeInTheDocument();
-
-  firstMount.unmount();
-  render(<App />);
-  act(() => jest.advanceTimersByTime(1200));
-  expect(screen.queryByRole('dialog', { name: /what's new/i })).not.toBeInTheDocument();
-  jest.useRealTimers();
-});
-
-test('Explore New Features keeps its scroll and focus behavior for the session', () => {
-  jest.useFakeTimers();
-  const requestAnimationFrame = jest.spyOn(window, 'requestAnimationFrame')
-    .mockImplementation((callback) => callback());
-  render(<App />);
-  const featureGrid = screen.getByLabelText('Available tools');
-  featureGrid.scrollIntoView = jest.fn();
-  const projectCard = screen.getByRole('button', { name: /project cover page generator/i });
-
-  act(() => jest.advanceTimersByTime(1200));
-  fireEvent.click(screen.getByRole('button', { name: 'Explore New Features' }));
-
-  expect(featureGrid.scrollIntoView).toHaveBeenCalledWith({
-    behavior: 'smooth',
-    block: 'center',
-  });
-  expect(projectCard).toHaveFocus();
-  expect(sessionStorage.getItem('whats_new_presented_this_session')).toBe('v1');
-  requestAnimationFrame.mockRestore();
-  jest.useRealTimers();
-});
-
-test('task card opens the task route', () => {
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /lab task cover page generator/i }));
-  expect(mockNavigate).toHaveBeenCalledWith('/task');
-});
-
-test('home has one feedback entry point that opens the form', () => {
-  render(<App />);
-  const feedbackButtons = screen.getAllByRole('button', { name: /feedback/i });
-  expect(feedbackButtons).toHaveLength(1);
-  fireEvent.click(feedbackButtons[0]);
-  expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
+  act(() => jest.advanceTimersByTime(5000));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  jest.useRealTimers();
+});
+
+test('home feedback buttons (top bar and feedback band) open the form, with no floating trigger', () => {
+  render(<App />);
+  expect(screen.queryByRole('button', { name: 'Share Feedback or Suggestions' })).not.toBeInTheDocument();
+  const feedbackButtons = screen.getAllByRole('button', { name: 'Send feedback' });
+  expect(feedbackButtons).toHaveLength(2);
+  feedbackButtons.forEach((button) => {
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
 
 test('assignment form defaults to CS and allows switching programs', () => {
@@ -199,6 +164,23 @@ test('project form adds and removes member fields dynamically', () => {
   expect(screen.getAllByLabelText('Student Name')).toHaveLength(1);
   expect(screen.queryByDisplayValue('Second Student')).not.toBeInTheDocument();
   expect(screen.queryByDisplayValue('0234567')).not.toBeInTheDocument();
+});
+
+test('project form allows at most 6 members', () => {
+  render(<ProjectPage />);
+
+  for (let i = 0; i < 5; i += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+  }
+
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(6);
+  expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();
+  expect(screen.getByText('Maximum of 6 members reached.')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove member 6' }));
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(5);
+  expect(screen.getByRole('button', { name: 'Add Member' })).toBeInTheDocument();
+  expect(screen.queryByText('Maximum of 6 members reached.')).not.toBeInTheDocument();
 });
 
 test('project form submits ordered members to the project endpoint', async () => {
@@ -296,10 +278,10 @@ test('task form submits single-student fields and downloads a Task file', async 
 });
 
 test.each([
-  ['assignment', AssignmentPage, 'Assignment'],
-  ['project', ProjectPage, 'Project'],
-  ['task', TaskPage, 'Lab Task'],
-])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label) => {
+  ['assignment', AssignmentPage, 'Assignment', '/api/generate/assignment'],
+  ['project', ProjectPage, 'Project', '/api/generate/project'],
+  ['task', TaskPage, 'Lab Task', '/api/generate/task'],
+])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label, endpoint) => {
   axios.post.mockResolvedValue({ data: new Blob(['document']) });
   Object.defineProperty(window.URL, 'createObjectURL', {
     configurable: true, value: jest.fn(() => 'blob:cover'),
@@ -318,6 +300,7 @@ test.each([
     expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${pageName} cover page in your browser’s Downloads section.`);
     expect(screen.getByText(`${label} cover page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
+    expect(axios.post.mock.calls[attempt][0]).toMatch(new RegExp(`${endpoint}$`));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(generate).toHaveFocus();

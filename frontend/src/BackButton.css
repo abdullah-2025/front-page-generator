@@ -1,0 +1,74 @@
+/* Shared back button: same position on every sub-screen.
+   Absolute (not fixed) so it scrolls away with the page instead of
+   floating over form fields on small screens. */
+.page-back-button {
+  --back-offset: 24px;
+
+  position: absolute;
+  top: max(var(--back-offset), env(safe-area-inset-top));
+  left: max(var(--back-offset), env(safe-area-inset-left));
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 42px;
+  margin: 0;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.page-back-button svg {
+  transition: transform 0.2s ease;
+}
+
+/* :not(:disabled) matches the specificity of the global button rules in App.css. */
+.page-back-button:hover:not(:disabled),
+.page-back-button:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+  transform: none;
+}
+
+.page-back-button:hover:not(:disabled) svg {
+  transform: translateX(-2px);
+}
+
+.page-back-button:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+/* Reserve room above page content so it never sits under the button
+   (button bottom = offset + 42px; body already pads 40px / 24px). */
+.has-page-back-button {
+  margin-top: 48px;
+}
+
+@media (max-width: 640px) {
+  .page-back-button {
+    --back-offset: 16px;
+  }
+
+  .has-page-back-button {
+    margin-top: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-back-button,
+  .page-back-button svg {
+    transition: none;
+  }
+}

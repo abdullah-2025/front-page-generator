@@ -1,0 +1,954 @@
+/* Home page (Figma: "Home v2 — Modern"). Full-bleed layout, so the
+   centred-card body styles from App.css are switched off while it is mounted. */
+body.home-body {
+  display: block;
+  padding: 0;
+  background: #f1f3f9;
+  /* App.css sets overflow-x: hidden on body, which makes body its own scroll
+     container and silently breaks the sticky top bar. clip trims the same
+     overflow without creating one. */
+  overflow-x: clip;
+}
+
+.home {
+  --home-ink: #0e1530;
+  --home-body-text: #4a5270;
+  --home-muted: #8a90a6;
+  --home-line: #e3e7f1;
+  --home-navy: #1e2a5a;
+  --home-amber: #f29f05;
+  --home-amber-ink: #3a2400;
+  --home-gutter: max(64px, calc((100% - 1312px) / 2));
+  --home-display: 'Bricolage Grotesque', 'Outfit', sans-serif;
+
+  width: 100%;
+  min-height: 100vh;
+  background: #f1f3f9;
+  color: var(--home-ink);
+  font-family: 'DM Sans', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variation-settings: 'opsz' 14;
+  animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home :where(h1, h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.home a {
+  text-decoration: none;
+}
+
+.home :focus-visible {
+  outline: 3px solid #ffd27a;
+  outline-offset: 3px;
+}
+
+/* ---------- Hero ---------- */
+
+.home-hero {
+  overflow: hidden;
+  background: linear-gradient(152.18deg, #1e2a5a 14.286%, #141c3f 85.714%);
+}
+
+.home-hero-inner {
+  position: relative;
+  max-width: 1440px;
+  min-height: 760px;
+  margin: 0 auto;
+  padding: 88px 64px 0;
+}
+
+.home-hero-glow {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.home-hero-glow--large {
+  top: -120px;
+  left: 600px;
+}
+
+.home-hero-glow--small {
+  top: 280px;
+  left: 960px;
+}
+
+/* ---------- Top bar ----------
+   A floating pill that sticks over the page, lined up with the content edges.
+   Over the hero it is a faint outline so the gradient shows through; once the
+   page scrolls it turns solid navy so the links stay legible over the light
+   sections. The negative margin pulls the hero up underneath it. */
+
+.home-nav {
+  --home-nav-height: 68px;
+  --home-nav-offset: 16px;
+  --home-nav-inset: 10px;
+
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: calc(var(--home-nav-height) + var(--home-nav-offset));
+  margin-bottom: calc(-1 * (var(--home-nav-height) + var(--home-nav-offset)));
+  padding: var(--home-nav-offset) var(--home-gutter) 0;
+  /* Clicks fall through the strip around the pill; the pill turns them back on. */
+  pointer-events: none;
+}
+
+.home-nav-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--home-nav-height);
+  padding: 0 var(--home-nav-inset);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.06);
+  pointer-events: auto;
+  transition:
+    background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-nav--scrolled .home-nav-inner,
+.home-nav--open .home-nav-inner {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(30, 42, 90, 0.9);
+  box-shadow: 0 12px 32px rgba(6, 12, 45, 0.28);
+  /* Keeps the links readable over whatever scrolls underneath. */
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+.home-nav-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 148px;
+  height: 46px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(6, 12, 45, 0.16);
+  transition: transform 0.15s ease;
+}
+
+.home-nav-logo:hover {
+  transform: translateY(-1px);
+}
+
+.home-nav-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.home-nav-menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.home-nav-links {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.home-nav-link {
+  position: relative;
+  display: block;
+  padding: 10px 16px;
+  border-radius: 999px;
+  color: #dce4ff;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.home-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* The page you are on: brighter label with an amber dot under it. */
+.home-nav-link[aria-current='page'] {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.home-nav-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--home-amber);
+}
+
+/* `.home` prefix: App.css styles every <button> (full width, navy hover). */
+.home .home-nav-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  height: 46px;
+  margin: 0;
+  padding: 0 22px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--home-amber);
+  color: var(--home-amber-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: normal;
+  box-shadow: 0 6px 16px rgba(6, 12, 45, 0.22);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.home .home-nav-action:hover:not(:disabled) {
+  background: var(--home-amber);
+  box-shadow: 0 10px 22px rgba(6, 12, 45, 0.3);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.home .home-nav-action:active:not(:disabled),
+.home-nav-logo:active {
+  transform: translateY(0);
+}
+
+/* Only shown below the desktop breakpoint. */
+.home .home-nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.home .home-nav-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  transform: none;
+}
+
+.home-hero-body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 600px minmax(0, 620px);
+  column-gap: 96px;
+  padding-top: 42px;
+}
+
+.home-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+  margin-top: 60px;
+}
+
+.home-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.home-badge-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--home-amber);
+  color: var(--home-amber-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home-hero-copy h1 {
+  color: #ffffff;
+  font-family: var(--home-display);
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 76px;
+  letter-spacing: -1.8px;
+}
+
+.home-hero-lede {
+  color: #c9d4ff;
+  font-size: 19px;
+  line-height: 30px;
+}
+
+.home-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.home-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 17px 28px;
+  border-radius: 14px;
+  font-size: 17px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.home-cta:hover {
+  transform: translateY(-2px);
+}
+
+.home-cta--primary {
+  background: #ffffff;
+  color: #1d3fbf;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(8, 15, 51, 0.25);
+}
+
+.home-cta--primary:hover {
+  box-shadow: 0 16px 36px rgba(8, 15, 51, 0.32);
+}
+
+.home-cta--secondary {
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.home-cta--secondary:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Hero illustration: coordinates are taken from the Figma frame. */
+.home-hero-visual {
+  position: relative;
+  width: 620px;
+  height: 560px;
+}
+
+.home-sheet {
+  position: absolute;
+  width: 280px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 30px 60px rgba(8, 15, 51, 0.35);
+}
+
+.home-sheet--lab {
+  top: 59px;
+  left: 63px;
+  transform: rotate(-8deg);
+}
+
+.home-sheet--project {
+  top: 56px;
+  left: 257px;
+  transform: rotate(7deg);
+}
+
+.home-sheet--assignment {
+  top: 40px;
+  left: 133px;
+  transform: rotate(2deg);
+}
+
+/* A real cover page screenshot, 2x the card width for sharp text. */
+.home-sheet-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* ---------- Tools ---------- */
+
+.home-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 96px var(--home-gutter) 48px;
+  scroll-margin-top: 24px;
+}
+
+.home-tools-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.home-tools-heading h2 {
+  color: var(--home-ink);
+  font-family: var(--home-display);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 50px;
+  letter-spacing: -0.66px;
+}
+
+.home-tools-heading p {
+  color: var(--home-body-text);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.home-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+/* The whole card is the click target: the CTA's ::after stretches over it,
+   so hover, press and focus all read as one control. */
+.home-tool {
+  --tool-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e4e8f2;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(8, 15, 51, 0.04), 0 10px 30px rgba(8, 15, 51, 0.06);
+  container-type: inline-size;
+  transition:
+    transform 0.35s var(--tool-ease),
+    box-shadow 0.35s var(--tool-ease),
+    border-color 0.35s var(--tool-ease);
+}
+
+.home-tool:hover,
+.home-tool:focus-within {
+  border-color: color-mix(in srgb, var(--tool-color) 28%, #e4e8f2);
+  box-shadow:
+    0 2px 4px rgba(8, 15, 51, 0.04),
+    0 22px 44px -12px color-mix(in srgb, var(--tool-color) 32%, transparent);
+}
+
+.home-tool:hover {
+  transform: translateY(-4px);
+}
+
+.home-tool:active {
+  transform: translateY(-1px);
+  transition-duration: 0.12s;
+}
+
+.home-tool--assignment,
+.home-tool--project,
+.home-tool--lab,
+.home-tool--gpa { --tool-color: var(--home-navy); --tool-tint: #eef1f8; --tool-ink: #ffffff; }
+
+/* A faint dot grid gives the sheets a desk to sit on; it fades out toward
+   the card body so the seam between the two halves stays soft. */
+.home-tool-preview {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  background-color: var(--tool-tint);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--tool-color) 22%, transparent) 1px,
+    transparent 1.4px
+  );
+  background-size: 16px 16px;
+  background-position: center 4px;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tool-color) 10%, transparent);
+}
+
+.home-tool-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 30%, var(--tool-tint) 100%);
+  pointer-events: none;
+}
+
+.home-tool-preview-stage {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: 300px;
+  height: 190px;
+  margin-left: -150px;
+  transform-origin: 50% 40%;
+}
+
+/* The illustration is drawn on a fixed 300px stage; shrink it rather than
+   let the edges (GPA rows, cover edges) clip in narrow four-column cards. */
+@container (max-width: 299px) {
+  .home-tool-preview-stage {
+    transform: scale(0.82);
+  }
+}
+
+/* Illustrations: each cover preview is a real cover the tool produced,
+   rising out of the card so the bottom edge crops it. */
+.home-cover {
+  position: absolute;
+  top: 30px;
+  left: 62px;
+  display: flex;
+  flex-direction: column;
+  width: 176px;
+  height: 249px;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(8, 15, 51, 0.08),
+    0 14px 28px -6px rgba(8, 15, 51, 0.18);
+  rotate: var(--cover-tilt, 0deg);
+  transition:
+    translate 0.5s var(--tool-ease),
+    rotate 0.5s var(--tool-ease),
+    box-shadow 0.5s var(--tool-ease);
+}
+
+/* A real cover screenshot: same sheet, size and tilt as the old miniature.
+   The 560px source keeps it sharp at 2x and beyond. */
+.home-cover--shot {
+  display: block;
+  height: auto;
+  padding: 0;
+  user-select: none;
+}
+
+.home-tool--assignment .home-cover { --cover-tilt: -2deg; }
+.home-tool--lab .home-cover { --cover-tilt: 2deg; }
+
+.home-tool--project .home-cover { --cover-tilt: -3deg; }
+.home-tool--gpa .home-cover { --cover-tilt: 3deg; }
+
+/* Hover moment: the document rises out of the card. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-tool:is(:hover, :focus-within) .home-cover {
+    translate: 0 -8px;
+  }
+
+  .home-tool:is(:hover, :focus-within) .home-cover {
+    box-shadow:
+      0 1px 2px rgba(8, 15, 51, 0.08),
+      0 22px 36px -8px rgba(8, 15, 51, 0.22);
+  }
+}
+
+.home-tool-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px 24px;
+}
+
+.home-tool-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--home-ink);
+  font-family: var(--home-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.11px;
+}
+
+/* margin-bottom + gap gives the design's 28px above the button;
+   the button's auto top margin aligns buttons across cards. */
+.home-tool-body p {
+  margin-bottom: 18px;
+  color: var(--home-body-text);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* `.home` prefix: App.css styles every <button> (full width, navy hover). */
+.home .home-tool-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding: 13px 16px;
+  border: 0;
+  letter-spacing: normal;
+  white-space: nowrap;
+  box-shadow: inset 0 -2px 0 rgba(8, 15, 51, 0.12);
+  border-radius: 12px;
+  background: var(--tool-color);
+  color: var(--tool-ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* App.css gives every button a hover/active transform. A transform or filter
+   makes the button the containing block for ::after, collapsing the stretched
+   hit area, so neither may be set on this button in any state. */
+.home .home-tool-cta:is(:hover, :active, :focus) {
+  transform: none;
+}
+
+/* Stretched hit area: the card itself becomes the button. */
+.home .home-tool-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+.home-tool-cta-arrow {
+  flex: none;
+  transition: transform 0.35s var(--tool-ease);
+}
+
+.home .home-tool:hover .home-tool-cta {
+  /* Darken under the white text so contrast rises. */
+  background: color-mix(in srgb, var(--tool-color) 85%, #000000);
+  box-shadow:
+    inset 0 -2px 0 rgba(8, 15, 51, 0.12),
+    0 8px 18px -6px color-mix(in srgb, var(--tool-color) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-tool:hover .home-tool-cta-arrow,
+  .home-tool-cta:focus-visible .home-tool-cta-arrow {
+    transform: translateX(4px);
+  }
+}
+
+.home .home-tool:active .home-tool-cta {
+  background: color-mix(in srgb, var(--tool-color) 75%, #000000);
+  box-shadow: inset 0 1px 0 rgba(8, 15, 51, 0.12);
+}
+
+.home .home-tool-cta:focus-visible {
+  outline: 3px solid var(--tool-color);
+  outline-offset: 3px;
+}
+
+/* Narrow four-column cards (just above the two-column breakpoint). */
+@container (max-width: 279px) {
+  .home-tool-body {
+    padding: 20px 20px 22px;
+  }
+
+  .home .home-tool-cta {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+
+/* ---------- Feedback band ---------- */
+
+.home-feedback {
+  padding: 24px var(--home-gutter) 96px;
+}
+
+.home-feedback-band {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 40px;
+  border-radius: 24px;
+  background: linear-gradient(152.18deg, #1e2a5a 14.286%, #141c3f 85.714%);
+}
+
+.home-feedback-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-feedback-text h2 {
+  color: #ffffff;
+  font-family: var(--home-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+  letter-spacing: -0.14px;
+}
+
+.home-feedback-text p {
+  color: #c9d4ff;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home .home-feedback-btn {
+  flex-shrink: 0;
+  width: auto;
+  margin: 0;
+  padding: 15px 24px;
+  border: 0;
+  letter-spacing: normal;
+  box-shadow: none;
+  border-radius: 12px;
+  background: var(--home-amber);
+  color: var(--home-amber-ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.home .home-feedback-btn:hover:not(:disabled) {
+  background: var(--home-amber);
+  box-shadow: none;
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1280px) {
+  .home-hero-copy {
+    max-width: 600px;
+  }
+
+  .home-hero-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+    padding-bottom: 72px;
+  }
+
+  .home-hero-visual {
+    left: 50%;
+    margin: 48px 0 0 -310px;
+  }
+
+  .home-hero-glow--large { left: 30%; top: 360px; }
+  .home-hero-glow--small { left: 60%; top: 700px; }
+}
+
+/* The nav collapses earlier than the rest of the page: four links plus the
+   feedback button need about 830px. Keep in sync with DESKTOP_MIN_WIDTH in HomeNav.js. */
+@media (max-width: 1023px) {
+  .home-nav {
+    --home-nav-height: 60px;
+    --home-nav-offset: 12px;
+    --home-nav-inset: 8px;
+  }
+
+  .home-nav-logo {
+    width: 124px;
+    height: 42px;
+    padding: 6px 14px;
+  }
+
+  .home .home-nav-toggle {
+    display: inline-flex;
+  }
+
+  /* The links drop into a rounded panel under the pill. */
+  .home-nav-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 28px;
+    background-color: #1e2a5a;
+    box-shadow: 0 18px 36px rgba(6, 12, 45, 0.32);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.2s;
+  }
+
+  .home-nav--open .home-nav-menu {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+
+  .home-nav-links {
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .home-nav-link {
+    padding: 14px 16px;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+
+  .home-nav-link[aria-current='page'] {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .home-nav-link[aria-current='page']::after {
+    top: 50%;
+    right: 18px;
+    bottom: auto;
+    left: auto;
+    margin: -3px 0 0;
+    width: 6px;
+    height: 6px;
+  }
+
+  .home .home-nav-action {
+    height: 52px;
+    border-radius: 20px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .home-tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home {
+    --home-gutter: 20px;
+  }
+
+  .home-hero-inner {
+    min-height: 0;
+    padding: 80px 20px 0;
+  }
+
+  .home-hero-copy {
+    gap: 22px;
+    margin-top: 36px;
+  }
+
+  .home-hero-copy h1 {
+    font-size: 44px;
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
+
+  .home-hero-lede {
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .home-hero-ctas {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .home-cta {
+    width: 100%;
+  }
+
+  /* Scale the fixed-coordinate illustration down rather than re-laying it out. */
+  .home-hero-visual {
+    margin: 24px 0 -269px -310px;
+    transform: scale(0.52);
+    transform-origin: top center;
+  }
+
+  .home-tools {
+    gap: 28px;
+    padding-top: 64px;
+  }
+
+  .home-tools-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .home-tools-heading h2 {
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .home-tools-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-feedback {
+    padding-bottom: 64px;
+  }
+
+  .home-feedback-band {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px 24px;
+  }
+
+  .home-feedback-text h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-nav-inner,
+  .home-nav-menu,
+  .home-nav-link,
+  .home-nav-logo,
+  .home .home-nav-action,
+  .home,
+  .home-cta,
+  .home-tool,
+  .home .home-tool-cta,
+  .home-tool-cta-arrow,
+  .home-cover,
+  .home .home-feedback-btn {
+    animation: none;
+    transition: none;
+  }
+
+  .home-cta:hover,
+  .home-tool:hover,
+  .home-tool:active,
+  .home .home-feedback-btn:hover:not(:disabled),
+  .home .home-nav-action:hover:not(:disabled),
+  .home-nav-logo:hover {
+    transform: none;
+  }
+}
