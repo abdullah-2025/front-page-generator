@@ -242,10 +242,15 @@ def normalise_lab_subject(value) -> str:
     return f'{subject}(Lab)' if subject else ''
 
 
+MAX_PROJECT_MEMBERS = 6
+
+
 def normalise_project_members(value) -> list[dict]:
     """Validate and normalise the ordered project-member payload."""
     if not isinstance(value, list) or not value:
         raise ValueError('At least one project member is required.')
+    if len(value) > MAX_PROJECT_MEMBERS:
+        raise ValueError(f'A project can have at most {MAX_PROJECT_MEMBERS} members.')
 
     members = []
     for index, member in enumerate(value, start=1):

@@ -162,6 +162,23 @@ test('project form adds and removes member fields dynamically', () => {
   expect(screen.queryByDisplayValue('0234567')).not.toBeInTheDocument();
 });
 
+test('project form allows at most 6 members', () => {
+  render(<ProjectPage />);
+
+  for (let i = 0; i < 5; i += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+  }
+
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(6);
+  expect(screen.queryByRole('button', { name: 'Add Member' })).not.toBeInTheDocument();
+  expect(screen.getByText('Maximum of 6 members reached.')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove member 6' }));
+  expect(screen.getAllByLabelText('Student Name')).toHaveLength(5);
+  expect(screen.getByRole('button', { name: 'Add Member' })).toBeInTheDocument();
+  expect(screen.queryByText('Maximum of 6 members reached.')).not.toBeInTheDocument();
+});
+
 test('project form submits ordered members to the project endpoint', async () => {
   axios.post.mockResolvedValue({ data: new Blob(['project']) });
   Object.defineProperty(window.URL, 'createObjectURL', {

@@ -317,6 +317,19 @@ class GenerateProjectCoverTests(TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn('error', response.get_json())
 
+    def test_accepts_six_members_and_rejects_more(self):
+        def make_members(count):
+            return [{'studentName': f'Student {chr(65 + i)}', 'regNumber': f'{1000000 + i}'}
+                    for i in range(count)]
+
+        response = self.generate(members=make_members(6))
+        self.assertEqual(response.status_code, 200)
+
+        response = self.generate(members=make_members(7))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(),
+                         {'error': 'A project can have at most 6 members.'})
+
     def test_rejects_missing_required_cover_fields_without_tracking(self):
         assert_required_cover_fields(
             self, self.client, '/api/generate/project', self.payload(), self.tracker

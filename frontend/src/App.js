@@ -276,6 +276,8 @@ function GpaCalculatorPage() {
   );
 }
 
+const MAX_PROJECT_MEMBERS = 6;
+
 const COVER_PAGE_TYPES = {
   assignment: { label: 'Assignment', path: '/assignment', endpoint: '/api/generate/assignment' },
   project: { label: 'Project', path: '/project', endpoint: '/api/generate/project' },
@@ -370,10 +372,11 @@ function CoverPageForm({ type }) {
   const addMember = () => {
     const id = nextMemberId.current;
     nextMemberId.current += 1;
-    setMembers((currentMembers) => [
-      ...currentMembers,
-      { id, studentName: '', regNumber: '' }
-    ]);
+    setMembers((currentMembers) =>
+      currentMembers.length >= MAX_PROJECT_MEMBERS
+        ? currentMembers
+        : [...currentMembers, { id, studentName: '', regNumber: '' }]
+    );
   };
 
   const removeMember = (memberId) => {
@@ -511,9 +514,15 @@ function CoverPageForm({ type }) {
                   </div>
                 </div>
               ))}
-              <button type="button" className="add-member-button" onClick={addMember}>
-                Add Member
-              </button>
+              {members.length < MAX_PROJECT_MEMBERS ? (
+                <button type="button" className="add-member-button" onClick={addMember}>
+                  Add Member
+                </button>
+              ) : (
+                <p className="member-limit-note">
+                  Maximum of {MAX_PROJECT_MEMBERS} members reached.
+                </p>
+              )}
             </div>
           ) : (
             <div className="form-row">
