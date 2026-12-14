@@ -10,7 +10,7 @@ import assignmentCover from './assets/home/covers/assignment-cover.webp';
 import projectCover from './assets/home/covers/project-cover.webp';
 import labCover from './assets/home/covers/lab-cover.webp';
 import FeedbackModal from './FeedbackModal';
-import HomeNav from './HomeNav';
+import HomeNav, { isPlainLeftClick } from './HomeNav';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
 
@@ -136,13 +136,6 @@ function ToolPreview({ tool }) {
   );
 }
 
-// Cmd/Ctrl/Shift/Alt and non-left clicks open new tabs or windows: leave those
-// to the browser and only handle a plain left click inside the app.
-function isPlainLeftClick(event) {
-  return event.button === 0
-    && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-}
-
 // Jump instead of animating for people who asked their OS to reduce motion.
 function scrollBehavior() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -185,15 +178,7 @@ export default function HomePage() {
 
   return (
     <div className="home">
-      <HomeNav
-        onLogoClick={scrollToTop}
-        links={[
-          { label: 'Cover pages', href: '#tools', onClick: scrollToTools },
-          { label: 'GPA calculator', href: '/gpa', onClick: goTo('/gpa') },
-          { label: 'Send feedback', href: '/feedback', onClick: goTo('/feedback') },
-        ]}
-        cta={{ label: 'Make a cover page', href: '#tools', onClick: scrollToTools }}
-      />
+      <HomeNav onLogoClick={scrollToTop} />
 
       <header className="home-hero">
         <div className="home-hero-inner">

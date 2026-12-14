@@ -11,6 +11,7 @@ jest.mock('react-router-dom', () => ({
   Route: ({ path, element }) => (path === '/' ? <div>{element}</div> : null),
   useInRouterContext: () => false,
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/' }),
   MemoryRouter: ({ children }) => <div>{children}</div>,
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
@@ -65,8 +66,8 @@ test('hero and nav links route within the app', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('link', { name: 'Calculate GPA' }));
   expect(mockNavigate).toHaveBeenCalledWith('/gpa');
-  fireEvent.click(screen.getByRole('link', { name: 'Send feedback' }));
-  expect(mockNavigate).toHaveBeenCalledWith('/feedback');
+  fireEvent.click(screen.getByRole('link', { name: 'Assignment' }), { button: 0 });
+  expect(mockNavigate).toHaveBeenCalledWith('/assignment');
 });
 
 test('home page swaps the body to the full-bleed layout and restores it on leave', () => {
@@ -84,14 +85,17 @@ test('does not show a What\'s New popup on app start', () => {
   jest.useRealTimers();
 });
 
-test('home has one feedback entry point that opens the form', () => {
+test('home feedback buttons (top bar and feedback band) open the form, with no floating trigger', () => {
   render(<App />);
-  const feedbackButtons = screen.getAllByRole('button', { name: /feedback/i });
-  expect(feedbackButtons).toHaveLength(1);
-  fireEvent.click(feedbackButtons[0]);
-  expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Share Feedback or Suggestions' })).not.toBeInTheDocument();
+  const feedbackButtons = screen.getAllByRole('button', { name: 'Send feedback' });
+  expect(feedbackButtons).toHaveLength(2);
+  feedbackButtons.forEach((button) => {
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
 
 test('assignment form defaults to CS and allows switching programs', () => {

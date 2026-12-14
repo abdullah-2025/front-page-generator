@@ -7,7 +7,9 @@ jest.mock('./trackingApi', () => ({ trackVisit: jest.fn() }));
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/' }),
 }));
+jest.mock('./feedbackApi', () => ({ submitUserFeedback: jest.fn() }));
 
 const nav = () => screen.getByRole('navigation', { name: 'Main' });
 
@@ -25,18 +27,18 @@ beforeEach(() => {
 describe('in-app links', () => {
   const links = () => [
     within(nav()).getByRole('link', { name: 'GPA calculator' }),
-    within(nav()).getByRole('link', { name: 'Send feedback' }),
+    within(nav()).getByRole('link', { name: 'Assignment' }),
     screen.getByRole('link', { name: 'Calculate GPA' }),
   ];
 
   test('a plain click navigates inside the app', () => {
     render(<HomePage />);
-    const [gpa, feedback, heroGpa] = links();
+    const [gpa, assignment, heroGpa] = links();
 
     expect(click(gpa).defaultPrevented).toBe(true);
-    expect(click(feedback).defaultPrevented).toBe(true);
+    expect(click(assignment).defaultPrevented).toBe(true);
     expect(click(heroGpa).defaultPrevented).toBe(true);
-    expect(mockNavigate.mock.calls).toEqual([['/gpa'], ['/feedback'], ['/gpa']]);
+    expect(mockNavigate.mock.calls).toEqual([['/gpa'], ['/assignment'], ['/gpa']]);
   });
 
   test.each([
@@ -55,10 +57,26 @@ describe('in-app links', () => {
 
   test('links keep real hrefs so the browser has somewhere to open', () => {
     render(<HomePage />);
-    const [gpa, feedback, heroGpa] = links();
+    const [gpa, assignment, heroGpa] = links();
     expect(gpa).toHaveAttribute('href', '/gpa');
-    expect(feedback).toHaveAttribute('href', '/feedback');
+    expect(assignment).toHaveAttribute('href', '/assignment');
     expect(heroGpa).toHaveAttribute('href', '/gpa');
+  });
+});
+
+describe('top bar', () => {
+  test('ends with a feedback button instead of a cover-page link', () => {
+    render(<HomePage />);
+    expect(within(nav()).getByRole('button', { name: 'Send feedback' })).toBeInTheDocument();
+    expect(within(nav()).queryByRole('link', { name: 'Make a cover page' })).toBeNull();
+    expect(within(nav()).queryByRole('link', { name: 'Send feedback' })).toBeNull();
+  });
+
+  test('the feedback button opens the feedback dialog without leaving the page', () => {
+    render(<HomePage />);
+    fireEvent.click(within(nav()).getByRole('button', { name: 'Send feedback' }));
+    expect(screen.getByRole('dialog', { name: 'Share Your Feedback' })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
 
@@ -83,9 +101,7 @@ describe('scrolling respects the reduced-motion setting', () => {
   });
 
   const scrollTriggers = () => [
-    screen.getAllByRole('link', { name: 'Make a cover page' })[0], // nav CTA
-    screen.getAllByRole('link', { name: 'Make a cover page' })[1], // hero CTA
-    within(nav()).getByRole('link', { name: 'Cover pages' }),
+    screen.getByRole('link', { name: 'Make a cover page' }), // hero CTA
   ];
 
   test.each([
@@ -97,7 +113,7 @@ describe('scrolling respects the reduced-motion setting', () => {
     scrollTriggers().forEach((link) => {
       expect(click(link).defaultPrevented).toBe(true);
     });
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(3);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
     Element.prototype.scrollIntoView.mock.calls.forEach(([options]) => {
       expect(options).toEqual({ behavior, block: 'start' });
     });
@@ -116,7 +132,7 @@ describe('scrolling respects the reduced-motion setting', () => {
   test('browsers without matchMedia still scroll smoothly', () => {
     window.matchMedia = undefined;
     render(<HomePage />);
-    click(within(nav()).getByRole('link', { name: 'Cover pages' }));
+    click(screen.getByRole('link', { name: 'Make a cover page' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   });
 });
@@ -133,9 +149,7 @@ describe('cover-page links move focus to the tools section', () => {
 
   const toolsHeading = () => screen.getByRole('heading', { name: 'Pick a tool and get it done' });
   const triggers = () => [
-    ['nav CTA', screen.getAllByRole('link', { name: 'Make a cover page' })[0]],
-    ['hero CTA', screen.getAllByRole('link', { name: 'Make a cover page' })[1]],
-    ['nav link', within(nav()).getByRole('link', { name: 'Cover pages' })],
+    ['hero CTA', screen.getByRole('link', { name: 'Make a cover page' })],
   ];
 
   test('the heading can take focus but is not a Tab stop', () => {
@@ -157,7 +171,7 @@ describe('cover-page links move focus to the tools section', () => {
 
   test('a modifier-click leaves focus where it was', () => {
     render(<HomePage />);
-    const [, [, heroCta]] = triggers();
+    const [[, heroCta]] = triggers();
     heroCta.focus();
     click(heroCta, { metaKey: true });
     expect(heroCta).toHaveFocus();
