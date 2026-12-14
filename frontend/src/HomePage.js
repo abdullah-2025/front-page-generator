@@ -11,6 +11,7 @@ import projectCover from './assets/home/covers/project-cover.webp';
 import labCover from './assets/home/covers/lab-cover.webp';
 import FeedbackModal from './FeedbackModal';
 import HomeNav, { isPlainLeftClick } from './HomeNav';
+import SiteFooter from './SiteFooter';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
 
@@ -54,17 +55,6 @@ const TOOLS = [
     cta: 'Calculate my GPA',
     path: '/gpa',
     dot: dotGpa,
-  },
-];
-
-const SOCIAL_LINKS = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/abdullah-ak2025/' },
-  { label: 'GitHub', href: 'https://github.com/abdullah-2025' },
-  { label: 'Portfolio', href: 'https://iam-abdullah.vercel.app/' },
-  { label: 'Email', href: 'mailto:abdulllah.develop@gmail.com' },
-  {
-    label: 'WhatsApp',
-    href: 'https://wa.me/923165314019?text=Hi%20Abdullah%2C%20I%27m%20contacting%20you%20about%20the%20Cover%20Page%20Generator.',
   },
 ];
 
@@ -279,23 +269,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="home-footer">
-        <p className="home-footer-name">Built with <span role="img" aria-label="love">❤️</span> by Abdullah Khan · Full-Stack Developer</p>
-        <nav className="home-footer-social" aria-label="Connect with the developer">
-          {SOCIAL_LINKS.map((link) => {
-            const isExternal = link.href.startsWith('http');
-            return (
-              <a
-                key={link.label}
-                href={link.href}
-                {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                {link.label}
-              </a>
-            );
-          })}
-        </nav>
-      </footer>
+      <SiteFooter />
 
       <FeedbackModal
         isOpen={isFeedbackOpen}
