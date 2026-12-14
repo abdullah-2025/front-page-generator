@@ -48,6 +48,17 @@ test('lists what is stored, matching the code', () => {
   expect(text).not.toMatch(/masked|first 3 digits/i);
 });
 
+test('opening a legal page from the bottom of home starts at the top', () => {
+  const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  renderAt('/');
+  scrollTo.mockClear();
+  const legal = screen.getByRole('navigation', { name: 'Legal' });
+  fireEvent.click(within(legal).getByRole('link', { name: 'Privacy Policy' }), { button: 0 });
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
+  expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  scrollTo.mockRestore();
+});
+
 test('no floating feedback bubble on legal pages', () => {
   renderAt('/privacy');
   expect(screen.queryByRole('button', { name: 'Share Feedback or Suggestions' })).toBeNull();

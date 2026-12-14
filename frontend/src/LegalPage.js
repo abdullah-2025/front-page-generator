@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import HomeNav from './HomeNav';
 import SiteFooter from './SiteFooter';
@@ -19,6 +19,11 @@ const SITE_NAME = 'SZABIST Cover Page Generator';
  */
 export default function LegalPage({ title, updated, children }) {
   const { pathname } = useLocation();
+
+  // The router keeps the old scroll position; a document should open at its title.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     trackVisit(pathname);
