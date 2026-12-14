@@ -15,10 +15,7 @@ body.home-body {
   --home-body-text: #4a5270;
   --home-muted: #8a90a6;
   --home-line: #e3e7f1;
-  /* Cover tools share one navy family, told apart by shade. */
   --home-navy: #1e2a5a;
-  --home-navy-2: #2e3f7f;
-  --home-navy-3: #3b4f99;
   --home-amber: #f29f05;
   --home-amber-ink: #3a2400;
   --home-gutter: max(64px, calc((100% - 1312px) / 2));
@@ -474,11 +471,10 @@ body.home-body {
   transition-duration: 0.12s;
 }
 
-.home-tool--assignment { --tool-color: var(--home-navy); --tool-tint: #eef1f8; --tool-ink: #ffffff; }
-.home-tool--project { --tool-color: var(--home-navy-2); --tool-tint: #ebeef8; --tool-ink: #ffffff; }
-.home-tool--lab { --tool-color: var(--home-navy-3); --tool-tint: #e8ecf8; --tool-ink: #ffffff; }
-/* Dark ink on amber: hover and press lighten instead of darken to keep contrast. */
-.home-tool--gpa { --tool-color: var(--home-amber); --tool-tint: #fff4de; --tool-ink: var(--home-amber-ink); --tool-shade: #ffffff; }
+.home-tool--assignment,
+.home-tool--project,
+.home-tool--lab,
+.home-tool--gpa { --tool-color: var(--home-navy); --tool-tint: #eef1f8; --tool-ink: #ffffff; }
 
 /* A faint dot grid gives the sheets a desk to sit on; it fades out toward
    the card body so the seam between the two halves stays soft. */
@@ -623,7 +619,7 @@ body.home-body {
   padding: 0 7px;
   border-radius: 6px;
   background: var(--tool-tint);
-  color: var(--tool-ink);
+  color: var(--tool-color);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -717,8 +713,8 @@ body.home-body {
 }
 
 .home .home-tool:hover .home-tool-cta {
-  /* Shift away from the text colour so contrast rises: darken under white text, lighten under dark text. */
-  background: color-mix(in srgb, var(--tool-color) 85%, var(--tool-shade, #000000));
+  /* Darken under the white text so contrast rises. */
+  background: color-mix(in srgb, var(--tool-color) 85%, #000000);
   box-shadow:
     inset 0 -2px 0 rgba(8, 15, 51, 0.12),
     0 8px 18px -6px color-mix(in srgb, var(--tool-color) 60%, transparent);
@@ -732,7 +728,7 @@ body.home-body {
 }
 
 .home .home-tool:active .home-tool-cta {
-  background: color-mix(in srgb, var(--tool-color) 75%, var(--tool-shade, #000000));
+  background: color-mix(in srgb, var(--tool-color) 75%, #000000);
   box-shadow: inset 0 1px 0 rgba(8, 15, 51, 0.12);
 }
 
