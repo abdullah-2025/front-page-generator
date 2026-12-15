@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FeedbackModal from './FeedbackModal';
-import logo from './szabist-new-logo.png';
+import logo from './szabist-logo.webp';
 
 // Past this scroll offset the bar gets a solid backdrop so its links stay
 // readable over the light sections below the hero.

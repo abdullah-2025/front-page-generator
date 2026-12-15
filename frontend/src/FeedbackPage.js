@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logo from './szabist-new-logo.png';
+import logo from './szabist-logo.webp';
 import { FeedbackFormContent } from './FeedbackModal';
 import { trackVisit } from './trackingApi';
 import BackButton from './BackButton';
