@@ -1,0 +1,60 @@
+/* Moved from FeedbackModal.css: the button is always visible, while the
+   modal's styles now load with the lazy modal chunk. */
+.floating-feedback-trigger {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  display: flex;
+  width: auto;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: #1e2a5a;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.floating-feedback-trigger:hover:not(:disabled) {
+  background: #2563eb;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.4);
+}
+
+.floating-feedback-trigger:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.floating-feedback-icon {
+  display: flex;
+  align-items: center;
+  color: #fbbf24;
+}
+
+@media (max-width: 640px) {
+  .floating-feedback-trigger {
+    bottom: 18px;
+    right: 18px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-feedback-trigger {
+    transition: none;
+  }
+  .floating-feedback-trigger:hover:not(:disabled) {
+    transform: none;
+  }
+}

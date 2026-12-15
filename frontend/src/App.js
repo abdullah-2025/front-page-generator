@@ -1,22 +1,37 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import axios from 'axios';
-import logo from './szabist-new-logo.png';
+import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 import { trackVisit, trackGpa } from './trackingApi';
 import { getSessionId } from './sessionId';
-import { supabase } from './supabaseClient';
-import { getApiUrl, getAdminEmail } from './env';
-import AdminLogin from './AdminLogin';
-import AdminDashboard from './AdminDashboard';
+import { getApiUrl } from './env';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
-import DownloadSuccessModal from './DownloadSuccessModal';
 import HomePage from './HomePage';
 import PrivacyPage from './PrivacyPage';
 import TermsPage from './TermsPage';
 import BackButton from './BackButton';
+import lazyWithPreload from './lazyWithPreload';
+
+const AdminPage = lazy(() => import('./AdminPage'));
+
+// The success dialog (and its confetti engine) only matter after a download,
+// so they live in their own chunk. Generating a cover starts loading it while
+// the request is in flight, so the dialog is ready when the file arrives.
+// If its chunk cannot load, the dialog just closes: the file has already
+// downloaded, so only the confirmation is lost.
+const DownloadSuccessModal = lazyWithPreload(() => import('./DownloadSuccessModal'), {
+  onError: (props) => props.onClose(),
+});
+
+function AdminRouteFallback() {
+  return (
+    <main className="admin-route-loading" role="status">
+      Loading admin panel…
+    </main>
+  );
+}
 
 const createEmptyCourse = (id) => ({
   id,
@@ -150,7 +165,7 @@ function GpaCalculatorPage() {
       <BackButton />
       <section className="gpa-hero">
         <div>
-          <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
+          <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.gpaHero} alt="SZABIST Logo" className="gpa-logo" />
           <p className="gpa-eyebrow">SZABIST grade scale</p>
           <h1>SZABIST GPA Calculator</h1>
           <p className="gpa-lede">
@@ -402,6 +417,9 @@ function CoverPageForm({ type }) {
     }
 
     setLoading(true);
+    DownloadSuccessModal.preload().catch(() => {
+      // Ignored: the dialog retries the import when it renders.
+    });
 
     try {
       const apiUrl = getApiUrl();
@@ -432,14 +450,19 @@ function CoverPageForm({ type }) {
         delete payload.assignmentNumber;
       }
 
-      const response = await axios.post(
-        `${apiUrl}${coverType.endpoint}`,
-        payload,
-        { responseType: 'blob' }  // Important: receive file as binary
-      );
+      const response = await fetch(`${apiUrl}${coverType.endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      // fetch only rejects on network failure; treat HTTP errors the same way.
+      if (!response.ok) {
+        throw new Error(`Cover generation failed with HTTP ${response.status}`);
+      }
+      const fileData = await response.blob();
 
       // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(new Blob([fileData]));
       const link = document.createElement('a');
       link.href = url;
       const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;
@@ -467,7 +490,7 @@ function CoverPageForm({ type }) {
 
       <div className="container has-page-back-button">
         <div className="header-section">
-          <img src={logo} alt="SZABIST Logo" className="app-logo" />
+          <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.coverForm} alt="SZABIST Logo" className="app-logo" />
           <h1>{coverType.label} Cover Page</h1>
           <p className="subtitle">Create {coverType.label.toLowerCase()} cover page in seconds.</p>
         </div>
@@ -706,14 +729,16 @@ function CoverPageForm({ type }) {
           </button>
         </form>
       </div>
-      <DownloadSuccessModal
-        isOpen={downloadFileName !== null}
-        pageType={type}
-        onClose={() => {
-          setDownloadFileName(null);
-          generateButtonRef.current?.focus();
-        }}
-      />
+      {downloadFileName !== null && (
+        <DownloadSuccessModal
+          isOpen
+          pageType={type}
+          onClose={() => {
+            setDownloadFileName(null);
+            generateButtonRef.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -728,84 +753,6 @@ export function ProjectPage() {
 
 export function TaskPage() {
   return <CoverPageForm type="task" />;
-}
-
-function AdminPage() {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [accessDenied, setAccessDenied] = useState(false);
-
-  useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
-      if (existingSession) {
-        const adminEmail = getAdminEmail();
-        if (adminEmail && existingSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-          setAccessDenied(true);
-        } else {
-          setSession(existingSession);
-        }
-      }
-      setLoading(false);
-    });
-
-    // Listen for auth state changes (sign-in, sign-out, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        if (newSession) {
-          const adminEmail = getAdminEmail();
-          if (adminEmail && newSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-            setAccessDenied(true);
-            setSession(null);
-          } else {
-            setSession(newSession);
-            setAccessDenied(false);
-          }
-        } else {
-          setSession(null);
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (loading) {
-    return (
-      <main className="admin-page">
-        <div className="admin-loading">
-          <div className="admin-spinner" />
-          <p>Checking authentication…</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (accessDenied) {
-    return (
-      <div className="admin-access-denied">
-        <h1>Access Denied</h1>
-        <p>Your account is not authorised to access the admin dashboard.</p>
-        <a href="/">← Back to Home</a>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return <AdminLogin onLoginSuccess={() => {}} />;
-  }
-
-  return (
-    <AdminDashboard
-      session={session}
-      onLogout={() => setSession(null)}
-    />
-  );
 }
 
 
@@ -827,7 +774,14 @@ function App() {
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin"
+          element={(
+            <Suspense fallback={<AdminRouteFallback />}>
+              <AdminPage />
+            </Suspense>
+          )}
+        />
       </Routes>
       <FloatingFeedbackButton />
     </>

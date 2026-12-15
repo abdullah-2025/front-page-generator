@@ -72,10 +72,10 @@ describe('top bar', () => {
     expect(within(nav()).queryByRole('link', { name: 'Send feedback' })).toBeNull();
   });
 
-  test('the feedback button opens the feedback dialog without leaving the page', () => {
+  test('the feedback button opens the feedback dialog without leaving the page', async () => {
     render(<HomePage />);
     fireEvent.click(within(nav()).getByRole('button', { name: 'Send feedback' }));
-    expect(screen.getByRole('dialog', { name: 'Share Your Feedback' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Share Your Feedback' })).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

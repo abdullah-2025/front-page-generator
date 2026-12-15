@@ -66,11 +66,11 @@ test('a modifier-click on a link is left to the browser', () => {
   expect(location()).toBe('/');
 });
 
-test('feedback button opens the feedback dialog and closes the menu', () => {
+test('feedback button opens the feedback dialog and closes the menu', async () => {
   setupNav();
   fireEvent.click(toggle());
   fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
-  expect(screen.getByRole('dialog', { name: 'Share Your Feedback' })).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'Share Your Feedback' })).toBeInTheDocument();
   expect(toggle()).toHaveAttribute('aria-expanded', 'false');
 });
 

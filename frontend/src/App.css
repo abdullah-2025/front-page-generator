@@ -881,3 +881,12 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* Shown for a moment while the lazy admin chunk downloads. */
+.admin-route-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: 'Outfit', sans-serif;
+  color: #1e2a5a;
+}
