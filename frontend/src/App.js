@@ -8,13 +8,22 @@ import { getSessionId } from './sessionId';
 import { getApiUrl } from './env';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
-import DownloadSuccessModal from './DownloadSuccessModal';
 import HomePage from './HomePage';
 import PrivacyPage from './PrivacyPage';
 import TermsPage from './TermsPage';
 import BackButton from './BackButton';
+import lazyWithPreload from './lazyWithPreload';
 
 const AdminPage = lazy(() => import('./AdminPage'));
+
+// The success dialog (and its confetti engine) only matter after a download,
+// so they live in their own chunk. Generating a cover starts loading it while
+// the request is in flight, so the dialog is ready when the file arrives.
+// If its chunk cannot load, the dialog just closes: the file has already
+// downloaded, so only the confirmation is lost.
+const DownloadSuccessModal = lazyWithPreload(() => import('./DownloadSuccessModal'), {
+  onError: (props) => props.onClose(),
+});
 
 function AdminRouteFallback() {
   return (
@@ -408,6 +417,9 @@ function CoverPageForm({ type }) {
     }
 
     setLoading(true);
+    DownloadSuccessModal.preload().catch(() => {
+      // Ignored: the dialog retries the import when it renders.
+    });
 
     try {
       const apiUrl = getApiUrl();
@@ -717,14 +729,16 @@ function CoverPageForm({ type }) {
           </button>
         </form>
       </div>
-      <DownloadSuccessModal
-        isOpen={downloadFileName !== null}
-        pageType={type}
-        onClose={() => {
-          setDownloadFileName(null);
-          generateButtonRef.current?.focus();
-        }}
-      />
+      {downloadFileName !== null && (
+        <DownloadSuccessModal
+          isOpen
+          pageType={type}
+          onClose={() => {
+            setDownloadFileName(null);
+            generateButtonRef.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 }
