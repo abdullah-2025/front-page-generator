@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import axios from 'axios';
 import logo from './szabist-new-logo.png';
@@ -6,10 +6,7 @@ import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 import { trackVisit, trackGpa } from './trackingApi';
 import { getSessionId } from './sessionId';
-import { supabase } from './supabaseClient';
-import { getApiUrl, getAdminEmail } from './env';
-import AdminLogin from './AdminLogin';
-import AdminDashboard from './AdminDashboard';
+import { getApiUrl } from './env';
 import FloatingFeedbackButton from './FloatingFeedbackButton';
 import FeedbackPage from './FeedbackPage';
 import DownloadSuccessModal from './DownloadSuccessModal';
@@ -17,6 +14,16 @@ import HomePage from './HomePage';
 import PrivacyPage from './PrivacyPage';
 import TermsPage from './TermsPage';
 import BackButton from './BackButton';
+
+const AdminPage = lazy(() => import('./AdminPage'));
+
+function AdminRouteFallback() {
+  return (
+    <main className="admin-route-loading" role="status">
+      Loading admin panel…
+    </main>
+  );
+}
 
 const createEmptyCourse = (id) => ({
   id,
@@ -730,84 +737,6 @@ export function TaskPage() {
   return <CoverPageForm type="task" />;
 }
 
-function AdminPage() {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [accessDenied, setAccessDenied] = useState(false);
-
-  useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
-      if (existingSession) {
-        const adminEmail = getAdminEmail();
-        if (adminEmail && existingSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-          setAccessDenied(true);
-        } else {
-          setSession(existingSession);
-        }
-      }
-      setLoading(false);
-    });
-
-    // Listen for auth state changes (sign-in, sign-out, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        if (newSession) {
-          const adminEmail = getAdminEmail();
-          if (adminEmail && newSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-            setAccessDenied(true);
-            setSession(null);
-          } else {
-            setSession(newSession);
-            setAccessDenied(false);
-          }
-        } else {
-          setSession(null);
-        }
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (loading) {
-    return (
-      <main className="admin-page">
-        <div className="admin-loading">
-          <div className="admin-spinner" />
-          <p>Checking authentication…</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (accessDenied) {
-    return (
-      <div className="admin-access-denied">
-        <h1>Access Denied</h1>
-        <p>Your account is not authorised to access the admin dashboard.</p>
-        <a href="/">← Back to Home</a>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return <AdminLogin onLoginSuccess={() => {}} />;
-  }
-
-  return (
-    <AdminDashboard
-      session={session}
-      onLogout={() => setSession(null)}
-    />
-  );
-}
-
 
 function GpaPageWrapper() {
   useEffect(() => { trackVisit('/gpa'); }, []);
@@ -827,7 +756,14 @@ function App() {
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin"
+          element={(
+            <Suspense fallback={<AdminRouteFallback />}>
+              <AdminPage />
+            </Suspense>
+          )}
+        />
       </Routes>
       <FloatingFeedbackButton />
     </>
