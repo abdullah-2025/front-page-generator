@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import axios from 'axios';
 import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
@@ -439,14 +438,19 @@ function CoverPageForm({ type }) {
         delete payload.assignmentNumber;
       }
 
-      const response = await axios.post(
-        `${apiUrl}${coverType.endpoint}`,
-        payload,
-        { responseType: 'blob' }  // Important: receive file as binary
-      );
+      const response = await fetch(`${apiUrl}${coverType.endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      // fetch only rejects on network failure; treat HTTP errors the same way.
+      if (!response.ok) {
+        throw new Error(`Cover generation failed with HTTP ${response.status}`);
+      }
+      const fileData = await response.blob();
 
       // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(new Blob([fileData]));
       const link = document.createElement('a');
       link.href = url;
       const registrationNumber = isProject ? members[0].regNumber : formData.regNumber;

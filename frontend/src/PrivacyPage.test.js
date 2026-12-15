@@ -8,7 +8,6 @@ jest.mock('react-router-dom', () => {
   global.TextEncoder = require('util').TextEncoder;
   return jest.requireActual('react-router');
 });
-jest.mock('axios', () => ({ post: jest.fn() }));
 jest.mock('./trackingApi', () => ({ trackVisit: jest.fn(), trackGpa: jest.fn() }));
 
 function LocationProbe() {

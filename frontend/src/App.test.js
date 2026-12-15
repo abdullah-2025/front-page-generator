@@ -1,7 +1,6 @@
 import React from 'react';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-jest.mock('axios', () => ({ post: jest.fn() }));
 jest.mock('./trackingApi', () => ({ trackVisit: jest.fn(), trackGpa: jest.fn() }));
 
 const mockNavigate = jest.fn();
@@ -16,11 +15,28 @@ jest.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
 }));
 
-import axios from 'axios';
 import App, { AssignmentPage, ProjectPage, TaskPage } from './App';
+
+// Minimal stand-in for the fetch Response the generate flow reads.
+const fileResponse = (body) => ({
+  ok: true,
+  status: 200,
+  blob: () => Promise.resolve(new Blob([body])),
+});
+
+const generateRequest = (call) => {
+  const [url, init] = global.fetch.mock.calls[call];
+  return { url, init, payload: JSON.parse(init.body) };
+};
+
+const expectJsonPost = (init) => {
+  expect(init.method).toBe('POST');
+  expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
+  global.fetch = jest.fn();
   localStorage.clear();
   sessionStorage.clear();
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -137,7 +153,7 @@ test.each([
   expect(container.querySelectorAll('.required-indicator')).toHaveLength(3);
 
   fireEvent.click(screen.getByRole('button', { name: buttonName }));
-  expect(axios.post).not.toHaveBeenCalled();
+  expect(global.fetch).not.toHaveBeenCalled();
   expect(screen.getByText('Semester is required.')).toBeInTheDocument();
   expect(screen.getByText('Section is required.')).toBeInTheDocument();
   expect(screen.getByText('Date is required.')).toBeInTheDocument();
@@ -184,7 +200,7 @@ test('project form allows at most 6 members', () => {
 });
 
 test('project form submits ordered members to the project endpoint', async () => {
-  axios.post.mockResolvedValue({ data: new Blob(['project']) });
+  global.fetch.mockResolvedValue(fileResponse('project'));
   Object.defineProperty(window.URL, 'createObjectURL', {
     configurable: true,
     value: jest.fn(() => 'blob:project-cover'),
@@ -218,16 +234,16 @@ test('project form submits ordered members to the project endpoint', async () =>
 
   fireEvent.submit(container.querySelector('form'));
 
-  await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
-  const [url, payload, options] = axios.post.mock.calls[0];
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+  const { url, init, payload } = generateRequest(0);
   expect(url).toMatch(/\/api\/generate\/project$/);
+  expectJsonPost(init);
   expect(payload.members).toEqual([
     { studentName: 'First Student', regNumber: '0123456' },
     { studentName: 'Second Student', regNumber: '7654321' },
   ]);
   expect(payload.studentName).toBeUndefined();
   expect(payload.regNumber).toBeUndefined();
-  expect(options).toEqual({ responseType: 'blob' });
 });
 
 test('task form has one student and keeps the existing number limits', () => {
@@ -249,7 +265,7 @@ test('task form has one student and keeps the existing number limits', () => {
 });
 
 test('task form submits single-student fields and downloads a Task file', async () => {
-  axios.post.mockResolvedValueOnce({ data: new Blob(['task']) });
+  global.fetch.mockResolvedValueOnce(fileResponse('task'));
   Object.defineProperty(window.URL, 'createObjectURL', {
     configurable: true, value: jest.fn(() => 'blob:task-cover'),
   });
@@ -263,15 +279,15 @@ test('task form submits single-student fields and downloads a Task file', async 
   fillRequiredCoverDetails(container);
   fireEvent.submit(container.querySelector('form'));
   await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-  const [url, payload, options] = axios.post.mock.calls[0];
+  const { url, init, payload } = generateRequest(0);
   expect(url).toMatch(/\/api\/generate\/task$/);
+  expectJsonPost(init);
   expect(payload).toEqual(expect.objectContaining({
     studentName: 'Test Student', regNumber: '0123456', taskNumber: '2',
     date: '19 October, 2026', department: 'cs',
   }));
   expect(payload.members).toBeUndefined();
   expect(payload.assignmentNumber).toBeUndefined();
-  expect(options).toEqual({ responseType: 'blob' });
   expect(click.mock.instances[0].download).toBe('0123456_Lab Task_2.docx');
   expect(screen.getByRole('button', { name: 'Generate Lab Task Cover Page' })).toBeEnabled();
   click.mockRestore();
@@ -282,7 +298,7 @@ test.each([
   ['project', ProjectPage, 'Project', '/api/generate/project'],
   ['task', TaskPage, 'Lab Task', '/api/generate/task'],
 ])('%s confirms successful downloads, preserves values, and supports another download', async (type, Page, label, endpoint) => {
-  axios.post.mockResolvedValue({ data: new Blob(['document']) });
+  global.fetch.mockResolvedValue(fileResponse('document'));
   Object.defineProperty(window.URL, 'createObjectURL', {
     configurable: true, value: jest.fn(() => 'blob:cover'),
   });
@@ -300,7 +316,7 @@ test.each([
     expect(dialog).toHaveAccessibleDescription(`Thanks for downloading. Find your ${pageName} cover page in your browser’s Downloads section.`);
     expect(screen.getByText(`${label} cover page generated`)).toBeInTheDocument();
     expect(click.mock.instances[attempt].download).toBe(`0123456_${label}_2.docx`);
-    expect(axios.post.mock.calls[attempt][0]).toMatch(new RegExp(`${endpoint}$`));
+    expect(generateRequest(attempt).url).toMatch(new RegExp(`${endpoint}$`));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(generate).toHaveFocus();
@@ -312,7 +328,7 @@ test.each([
 
 test('pending and failed requests do not show a success confirmation', async () => {
   let rejectRequest;
-  axios.post.mockReturnValueOnce(new Promise((resolve, reject) => { rejectRequest = reject; }));
+  global.fetch.mockReturnValueOnce(new Promise((resolve, reject) => { rejectRequest = reject; }));
   const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
   const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   const { container } = render(<AssignmentPage />);
@@ -326,4 +342,25 @@ test('pending and failed requests do not show a success confirmation', async () 
   expect(screen.getByRole('button', { name: 'Generate Assignment Cover Page' })).toBeEnabled();
   alert.mockRestore();
   consoleError.mockRestore();
+});
+
+test('a server error response shows the failure alert, not a download', async () => {
+  // The body is still a readable blob, so only the status check stops a download.
+  global.fetch.mockResolvedValueOnce({ ...fileResponse('{"error":"boom"}'), ok: false, status: 500 });
+  Object.defineProperty(window.URL, 'createObjectURL', {
+    configurable: true, value: jest.fn(() => 'blob:error'),
+  });
+  const alert = jest.spyOn(window, 'alert').mockImplementation(() => {});
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const { container } = render(<AssignmentPage />);
+  fillRequiredCoverDetails(container);
+  fireEvent.click(screen.getByRole('button', { name: 'Generate Assignment Cover Page' }));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith('Failed to generate assignment cover page. Please try again.'));
+  expect(click).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Generate Assignment Cover Page' })).toBeEnabled();
+  alert.mockRestore();
+  consoleError.mockRestore();
+  click.mockRestore();
 });

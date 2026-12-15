@@ -117,7 +117,6 @@ test('App does not load the admin panel module until /admin is visited', () => {
   jest.isolateModules(() => {
     const adminPageFactory = jest.fn(() => () => null);
     jest.doMock('./AdminPage', adminPageFactory);
-    jest.doMock('axios', () => ({ post: jest.fn() }));
     // CRA's Jest can't resolve react-router v7's package exports; the other
     // App tests mock it the same way.
     jest.doMock('react-router-dom', () => ({
