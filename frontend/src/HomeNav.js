@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import FeedbackModal from './FeedbackModal';
+import FeedbackModal from './LazyFeedbackModal';
 import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 
 // Past this scroll offset the bar gets a solid backdrop so its links stay

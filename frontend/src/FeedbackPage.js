@@ -1,9 +1,23 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
-import { FeedbackFormContent } from './FeedbackModal';
 import { trackVisit } from './trackingApi';
 import BackButton from './BackButton';
+import lazyWithPreload from './lazyWithPreload';
+import './FeedbackPage.css';
+
+// The form lives in the lazy FeedbackModal chunk, shared with the modal.
+const FeedbackFormContent = lazyWithPreload(
+  () => import('./FeedbackModal').then((module) => ({ default: module.FeedbackFormContent })),
+  {
+    fallback: <p className="feedback-form-loading" role="status">Loading feedback form…</p>,
+    errorFallback: (
+      <p className="feedback-form-loading" role="alert">
+        The feedback form could not load. Check your connection and reload the page.
+      </p>
+    ),
+  }
+);
 
 export default function FeedbackPage() {
   const navigate = useNavigate();

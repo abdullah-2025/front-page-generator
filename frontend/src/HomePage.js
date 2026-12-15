@@ -22,7 +22,7 @@ import gpaResult from './assets/home/covers/gpa-result.webp';
 import gpaResult200 from './assets/home/covers/gpa-result-200.webp';
 import gpaResult360 from './assets/home/covers/gpa-result-360.webp';
 import gpaResult440 from './assets/home/covers/gpa-result-440.webp';
-import FeedbackModal from './FeedbackModal';
+import FeedbackModal from './LazyFeedbackModal';
 import HomeNav, { isPlainLeftClick } from './HomeNav';
 import SiteFooter from './SiteFooter';
 import { LEGAL_LINKS } from './LegalPage';

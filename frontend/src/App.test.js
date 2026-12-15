@@ -101,17 +101,18 @@ test('does not show a What\'s New popup on app start', () => {
   jest.useRealTimers();
 });
 
-test('home feedback buttons (top bar and feedback band) open the form, with no floating trigger', () => {
+test('home feedback buttons (top bar and feedback band) open the form, with no floating trigger', async () => {
   render(<App />);
   expect(screen.queryByRole('button', { name: 'Share Feedback or Suggestions' })).not.toBeInTheDocument();
   const feedbackButtons = screen.getAllByRole('button', { name: 'Send feedback' });
   expect(feedbackButtons).toHaveLength(2);
-  feedbackButtons.forEach((button) => {
+  for (const button of feedbackButtons) {
     fireEvent.click(button);
-    expect(screen.getByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
+    // The modal is lazy-loaded, so it appears after its chunk resolves.
+    expect(await screen.findByRole('dialog', { name: /share your feedback/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /close feedback modal/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
+  }
 });
 
 test('assignment form defaults to CS and allows switching programs', () => {

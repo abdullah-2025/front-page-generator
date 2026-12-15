@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useInRouterContext, useLocation } from 'react-router-dom';
-import FeedbackModal from './FeedbackModal';
+import FeedbackModal from './LazyFeedbackModal';
+import './FloatingFeedbackButton.css';
 
 export default function FloatingFeedbackButton() {
   const inRouter = useInRouterContext();
