@@ -29,7 +29,19 @@ body.home-body {
   /* The self-hosted DM Sans and Bricolage files are pinned at opsz 14
      (scripts/build_fonts.py). Change both together. */
   font-variation-settings: 'opsz' 14;
-  animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Slide only, no fade: starting the page root at opacity 0 hid the hero
+     from Largest Contentful Paint (Lighthouse reported NO_LCP). */
+  animation: homeEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes homeEnter {
+  from {
+    transform: translateY(20px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 .home :where(h1, h2, h3, p, dl, dd) {
