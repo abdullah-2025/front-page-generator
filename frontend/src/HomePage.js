@@ -7,15 +7,42 @@ import dotProject from './assets/home/dot-project.svg';
 import dotLab from './assets/home/dot-lab.svg';
 import dotGpa from './assets/home/dot-gpa.svg';
 import assignmentCover from './assets/home/covers/assignment-cover.webp';
+import assignmentCover200 from './assets/home/covers/assignment-cover-200.webp';
+import assignmentCover360 from './assets/home/covers/assignment-cover-360.webp';
+import assignmentCover440 from './assets/home/covers/assignment-cover-440.webp';
 import projectCover from './assets/home/covers/project-cover.webp';
+import projectCover200 from './assets/home/covers/project-cover-200.webp';
+import projectCover360 from './assets/home/covers/project-cover-360.webp';
+import projectCover440 from './assets/home/covers/project-cover-440.webp';
 import labCover from './assets/home/covers/lab-cover.webp';
+import labCover200 from './assets/home/covers/lab-cover-200.webp';
+import labCover360 from './assets/home/covers/lab-cover-360.webp';
+import labCover440 from './assets/home/covers/lab-cover-440.webp';
 import gpaResult from './assets/home/covers/gpa-result.webp';
+import gpaResult200 from './assets/home/covers/gpa-result-200.webp';
+import gpaResult360 from './assets/home/covers/gpa-result-360.webp';
+import gpaResult440 from './assets/home/covers/gpa-result-440.webp';
 import FeedbackModal from './FeedbackModal';
 import HomeNav, { isPlainLeftClick } from './HomeNav';
 import SiteFooter from './SiteFooter';
 import { LEGAL_LINKS } from './LegalPage';
 import { trackVisit } from './trackingApi';
 import './HomePage.css';
+
+// srcset variants are built by scripts/build_responsive_images.py.
+const coverSrcSet = (w200, w360, w440, w560) =>
+  `${w200} 200w, ${w360} 360w, ${w440} 440w, ${w560} 560w`;
+
+const COVER_SRCSET = {
+  assignment: coverSrcSet(assignmentCover200, assignmentCover360, assignmentCover440, assignmentCover),
+  project: coverSrcSet(projectCover200, projectCover360, projectCover440, projectCover),
+  lab: coverSrcSet(labCover200, labCover360, labCover440, labCover),
+  gpa: coverSrcSet(gpaResult200, gpaResult360, gpaResult440, gpaResult),
+};
+
+// Hero sheets are 280px wide; below 721px the hero is scaled to 0.52 (146px).
+const HERO_SHEET_SIZES = '(max-width: 720px) 146px, 280px';
+const COVER_SHOT_SIZES = '176px';
 
 // Screenshots of real covers made by this generator (assignment, project, lab task).
 // Order matters: the assignment card comes last so it paints on top.
@@ -66,6 +93,8 @@ function HeroSheet({ sheet }) {
       <img
         className="home-sheet-page"
         src={sheet.image}
+        srcSet={COVER_SRCSET[sheet.id]}
+        sizes={HERO_SHEET_SIZES}
         alt=""
         width="280"
         height="362"
@@ -78,11 +107,13 @@ function HeroSheet({ sheet }) {
 
 /* The real cover this tool produces, rising out of the card so the
    bottom edge crops it. */
-function CoverShot({ src }) {
+function CoverShot({ src, srcSet }) {
   return (
     <img
       className="home-cover home-cover--shot"
       src={src}
+      srcSet={srcSet}
+      sizes={COVER_SHOT_SIZES}
       alt=""
       width="176"
       height="228"
@@ -97,11 +128,11 @@ function ToolPreview({ tool }) {
     <div className={`home-tool-preview home-tool-preview--${tool.id}`} aria-hidden="true">
       <div className="home-tool-preview-stage">
         {tool.id === 'assignment' && (
-          <CoverShot src={assignmentCover} />
+          <CoverShot src={assignmentCover} srcSet={COVER_SRCSET.assignment} />
         )}
-        {tool.id === 'project' && <CoverShot src={projectCover} />}
-        {tool.id === 'lab' && <CoverShot src={labCover} />}
-        {tool.id === 'gpa' && <CoverShot src={gpaResult} />}
+        {tool.id === 'project' && <CoverShot src={projectCover} srcSet={COVER_SRCSET.project} />}
+        {tool.id === 'lab' && <CoverShot src={labCover} srcSet={COVER_SRCSET.lab} />}
+        {tool.id === 'gpa' && <CoverShot src={gpaResult} srcSet={COVER_SRCSET.gpa} />}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FeedbackModal from './FeedbackModal';
-import logo from './szabist-logo.webp';
+import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 
 // Past this scroll offset the bar gets a solid backdrop so its links stay
 // readable over the light sections below the hero.
@@ -131,7 +131,7 @@ export default function HomeNav({ onLogoClick }) {
       <nav className={barClass} aria-label="Main" ref={navRef}>
         <div className="home-nav-inner">
           <a className="home-nav-logo" href="/" onClick={handleLogoClick}>
-            <img src={logo} alt="SZABIST home" />
+            <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.nav} alt="SZABIST home" />
           </a>
 
           <button

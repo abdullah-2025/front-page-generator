@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import logo from './szabist-logo.webp';
+import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 import { FeedbackFormContent } from './FeedbackModal';
 import { trackVisit } from './trackingApi';
 import BackButton from './BackButton';
@@ -17,7 +17,7 @@ export default function FeedbackPage() {
       <BackButton />
 
       <header className="main-screen-header" style={{ marginBottom: 16 }}>
-        <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
+        <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.gpaHero} alt="SZABIST Logo" className="gpa-logo" />
         <p className="main-screen-eyebrow">User Voice & Suggestions</p>
         <h1 style={{ fontSize: 'clamp(26px, 4vw, 36px)' }}>Share Your Feedback</h1>
         <p className="subtitle">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import axios from 'axios';
-import logo from './szabist-logo.webp';
+import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 import './App.css';
 import { calculateSemesterGpa, getGradeFromMarks, SZABIST_GRADE_SCALE } from './gpaUtils';
 import { trackVisit, trackGpa } from './trackingApi';
@@ -157,7 +157,7 @@ function GpaCalculatorPage() {
       <BackButton />
       <section className="gpa-hero">
         <div>
-          <img src={logo} alt="SZABIST Logo" className="gpa-logo" />
+          <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.gpaHero} alt="SZABIST Logo" className="gpa-logo" />
           <p className="gpa-eyebrow">SZABIST grade scale</p>
           <h1>SZABIST GPA Calculator</h1>
           <p className="gpa-lede">
@@ -474,7 +474,7 @@ function CoverPageForm({ type }) {
 
       <div className="container has-page-back-button">
         <div className="header-section">
-          <img src={logo} alt="SZABIST Logo" className="app-logo" />
+          <img src={LOGO_SRC} srcSet={LOGO_SRCSET} sizes={LOGO_SIZES.coverForm} alt="SZABIST Logo" className="app-logo" />
           <h1>{coverType.label} Cover Page</h1>
           <p className="subtitle">Create {coverType.label.toLowerCase()} cover page in seconds.</p>
         </div>
