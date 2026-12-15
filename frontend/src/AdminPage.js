@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import { getAdminEmail } from './env';
 import AdminLogin from './AdminLogin';
@@ -12,6 +12,30 @@ function AdminPage() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
+
+  const checkExistingSession = useCallback(() => {
+    setLoading(true);
+    setSessionCheckFailed(false);
+
+    supabase.auth.getSession()
+      .then(({ data: { session: existingSession } }) => {
+        if (existingSession) {
+          const adminEmail = getAdminEmail();
+          if (adminEmail && existingSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
+            setAccessDenied(true);
+          } else {
+            setSession(existingSession);
+          }
+        }
+      })
+      .catch((error) => {
+        // Network or Supabase failure: without this the spinner never stops.
+        console.error('Admin session check failed:', error);
+        setSessionCheckFailed(true);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -19,22 +43,13 @@ function AdminPage() {
       return;
     }
 
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
-      if (existingSession) {
-        const adminEmail = getAdminEmail();
-        if (adminEmail && existingSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
-          setAccessDenied(true);
-        } else {
-          setSession(existingSession);
-        }
-      }
-      setLoading(false);
-    });
+    checkExistingSession();
 
     // Listen for auth state changes (sign-in, sign-out, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
+        // The listener has a definite answer, so any earlier failure is stale.
+        setSessionCheckFailed(false);
         if (newSession) {
           const adminEmail = getAdminEmail();
           if (adminEmail && newSession.user?.email?.toLowerCase() !== adminEmail.toLowerCase()) {
@@ -51,7 +66,7 @@ function AdminPage() {
     );
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [checkExistingSession]);
 
   if (loading) {
     return (
@@ -59,6 +74,18 @@ function AdminPage() {
         <div className="admin-loading">
           <div className="admin-spinner" />
           <p>Checking authentication…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (sessionCheckFailed) {
+    return (
+      <main className="admin-page">
+        <div className="admin-error-state" role="alert">
+          <h2>Unable to reach sign-in</h2>
+          <p>We couldn’t check your sign-in. Check your connection and try again.</p>
+          <button type="button" onClick={checkExistingSession}>Try again</button>
         </div>
       </main>
     );

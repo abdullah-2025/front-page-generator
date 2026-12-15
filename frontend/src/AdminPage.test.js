@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 const mockGetSession = jest.fn();
 const mockUnsubscribe = jest.fn();
@@ -58,6 +58,44 @@ test('denies access to a signed-in user who is not the admin', async () => {
   mockGetSession.mockResolvedValue({ data: { session: sessionFor('student@example.com') } });
   render(<AdminPage />);
   expect(await screen.findByRole('heading', { name: 'Access Denied' })).toBeInTheDocument();
+});
+
+test('stops loading and offers a retry when the session check fails', async () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockGetSession
+    .mockRejectedValueOnce(new Error('Failed to fetch'))
+    .mockResolvedValueOnce({ data: { session: null } });
+
+  render(<AdminPage />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'We couldn’t check your sign-in. Check your connection and try again.'
+  );
+  expect(screen.queryByText('Checking authentication…')).not.toBeInTheDocument();
+  expect(consoleError).toHaveBeenCalledWith(
+    'Admin session check failed:',
+    expect.any(Error)
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(await screen.findByText('Admin login form')).toBeInTheDocument();
+  expect(mockGetSession).toHaveBeenCalledTimes(2);
+  consoleError.mockRestore();
+});
+
+test('clears the failure screen when the auth listener later reports a session', async () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockGetSession.mockRejectedValueOnce(new Error('Failed to fetch'));
+
+  render(<AdminPage />);
+  await screen.findByRole('alert');
+
+  act(() => mockAuthCallback('SIGNED_IN', sessionFor('admin@example.com')));
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('Dashboard for admin@example.com')).toBeInTheDocument();
+  consoleError.mockRestore();
 });
 
 test('reacts to auth changes and unsubscribes on unmount', async () => {
