@@ -10,6 +10,37 @@ const FeedbackModal = lazyWithPreload(() => import('./FeedbackModal'), {
   onError: (props) => props.onClose(),
 });
 
+// Start downloading the modal when the user shows intent to open it, so it is
+// usually ready by the click and opens without the lazy-loading delay.
+// Failures are ignored here: opening the modal retries the import.
+export function preloadFeedbackModal() {
+  FeedbackModal.preload().catch(() => {});
+}
+
+// Only a hovering mouse or pen counts. On touch screens a finger reaches the
+// button only a moment before the tap (too late to help) and also while just
+// scrolling past it, which would download the modal for nothing.
+export const isHoverIntent = (event) =>
+  event.pointerType === 'mouse' || event.pointerType === 'pen';
+
+// Keyboard focus shows as :focus-visible; focus from a tap or click does not.
+export const isKeyboardFocus = (event) => {
+  try {
+    return event.target.matches(':focus-visible');
+  } catch {
+    return false; // browser without :focus-visible support
+  }
+};
+
+export const feedbackPreloadHandlers = {
+  onPointerEnter: (event) => {
+    if (isHoverIntent(event)) preloadFeedbackModal();
+  },
+  onFocus: (event) => {
+    if (isKeyboardFocus(event)) preloadFeedbackModal();
+  },
+};
+
 export default function LazyFeedbackModal(props) {
   if (!props.isOpen) return null;
   return <FeedbackModal {...props} />;

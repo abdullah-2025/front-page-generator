@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import FeedbackModal from './LazyFeedbackModal';
+import FeedbackModal, { feedbackPreloadHandlers } from './LazyFeedbackModal';
 import { LOGO_SRC, LOGO_SRCSET, LOGO_SIZES } from './logoImage';
 
 // Past this scroll offset the bar gets a solid backdrop so its links stay
@@ -161,7 +161,13 @@ export default function HomeNav({ onLogoClick }) {
                 </li>
               ))}
             </ul>
-            <button type="button" className="home-nav-action" onClick={openFeedback} aria-haspopup="dialog">
+            <button
+              type="button"
+              className="home-nav-action"
+              onClick={openFeedback}
+              aria-haspopup="dialog"
+              {...feedbackPreloadHandlers}
+            >
               <FeedbackIcon />
               Send feedback
             </button>

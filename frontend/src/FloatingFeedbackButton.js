@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useInRouterContext, useLocation } from 'react-router-dom';
-import FeedbackModal from './LazyFeedbackModal';
+import FeedbackModal, { feedbackPreloadHandlers } from './LazyFeedbackModal';
 import './FloatingFeedbackButton.css';
 
 export default function FloatingFeedbackButton() {
@@ -42,6 +42,7 @@ function FeedbackButton({ pathname }) {
         type="button"
         className="floating-feedback-trigger"
         onClick={() => setIsOpen(true)}
+        {...feedbackPreloadHandlers}
         aria-label="Share Feedback or Suggestions"
         title="Share Feedback or Suggestions"
         aria-haspopup="dialog"
