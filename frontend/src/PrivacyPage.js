@@ -74,11 +74,21 @@ export default function PrivacyPage() {
         identify you.
       </p>
 
+      <h2>Advertising</h2>
+      <p>
+        This site is configured to use Google AdSense. Ads will appear only after Google approves
+        the site and ads are enabled. When ads are served, Google and its advertising partners may
+        use cookies or similar technologies to deliver, measure and personalize ads, subject to
+        your settings and any consent choices that apply. Learn more about
+        {' '}<a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+          how Google uses information from sites and apps that use its services
+        </a>.
+      </p>
+
       <h2>What we don&apos;t do</h2>
       <ul>
         <li>No accounts and no passwords for students.</li>
-        <li>No ads, and no cookies set by this site.</li>
-        <li>We never sell your information or share it with anyone for marketing.</li>
+        <li>We do not sell your information or share it with third parties for our own marketing.</li>
       </ul>
 
       <h2>Where it is kept and who can see it</h2>
